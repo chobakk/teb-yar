@@ -14,6 +14,7 @@ const MENU = [
   ['حسابداری', 'book', [['journal', 'اسناد حسابداری', 'accounting.view'], ['accounts', 'کدینگ حساب‌ها', 'accounting.view'], ['ledgers', 'دفاتر', 'accounting.view'], ['statements', 'صورت‌های مالی', 'accounting.reports'], ['periods', 'دوره‌های مالی', 'accounting.close']]],
   ['گزارش‌ها', 'chart', [['month-report', 'گزارش پایان ماه', 'reports.profit'], ['reports', 'همه گزارش‌ها', 'reports.view']]],
   ['مدیریت', 'settings', [['users', 'کاربران و دسترسی‌ها', 'users.manage'], ['settings', 'تنظیمات', 'settings.manage'], ['backup', 'پشتیبان‌گیری و به‌روزرسانی', 'backup.manage'], ['activity', 'تاریخچه فعالیت‌ها', 'audit.view']]],
+  ['راهنما', 'info', [['help', 'راهنما']]],
 ];
 const PAGES = Object.fromEntries(MENU.flatMap(g => g[2]).map(([page, title, permission]) => [page, { title, permission }]));
 const TYPES = { product: 'کالا', customer: 'مشتری', supplier: 'تأمین‌کننده', sale: 'فاکتور فروش', purchase: 'فاکتور خرید', receipt: 'دریافت', payment: 'پرداخت', check: 'چک', journal: 'سند حسابداری', page: 'صفحه' };
@@ -207,7 +208,7 @@ function startShell() {
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
     const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
     const [page = '', ...rest] = path.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch { return s; } });
-    if (!page) { const first = groups[0]?.[2][0][0]; return first ? location.replace(`#/${first}`) : main.replaceChildren(emptyState('هنوز هیچ دسترسی‌ای به شما داده نشده است. از مدیر فروشگاه بخواهید دسترسی بدهد.')); }
+    if (!page) { const first = groups[0][2][0][0]; return first !== 'help' ? location.replace(`#/${first}`) : main.replaceChildren(emptyState('هنوز هیچ دسترسی‌ای به شما داده نشده است. از مدیر فروشگاه بخواهید دسترسی بدهد.')); }
     for (const a of nav.querySelectorAll('a')) {
       const on = a.hash === `#/${page}`;
       on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
