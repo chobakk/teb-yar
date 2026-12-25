@@ -104,6 +104,9 @@ func auditDetail(c *core.Ctx) (any, error) {
 			}
 		}
 		if !c.Can("products.cost") {
+			if strings.HasPrefix(core.S(r, "entity"), "purchase") { // every amount of a purchase tells its price
+				v = nil
+			}
 			hideCosts(v)
 		}
 		delete(r, k+"_json")

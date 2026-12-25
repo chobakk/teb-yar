@@ -1,10 +1,12 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"runtime/debug"
@@ -76,6 +78,9 @@ func (c *Ctx) allowed(perm string) error {
 	if perm == "" {
 		return nil
 	}
+	if c.User.mustChange {
+		return errStatus(403, "اول گذرواژهٔ خود را عوض کنید.")
+	}
 	return c.Need(strings.Split(perm, "|")...)
 }
 
@@ -121,7 +126,8 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, perm string, fn Hand
 		if err := c.allowed(perm); err != nil {
 			return err
 		}
-		touch := c.sessionHash != "" && c.lastSeen < c.Now.Add(-time.Minute).Format(stampFmt)
+		// A last use in the future means that the clock was set back; the session would otherwise not end until then.
+		touch := c.sessionHash != "" && (c.lastSeen < c.Now.Add(-time.Minute).Format(stampFmt) || c.lastSeen > c.Stamp())
 		if touch {
 			if _, err := c.Tx.Exec("UPDATE sessions SET last_seen=? WHERE token_hash=?", c.Stamp(), c.sessionHash); err != nil {
 				return err
@@ -196,6 +202,8 @@ func (a *App) respond(c *Ctx, v any, err error) {
 			status, msg = ue.Status, ue.Msg
 		} else if m := constraintMessage(err); m != "" {
 			status, msg = 409, m
+		} else if m := fileTrouble(err); m != "" {
+			msg = m
 		}
 		if status >= 500 || status == 409 {
 			a.Log("error", c.R.Method+" "+c.R.URL.Path, err.Error())
@@ -208,6 +216,22 @@ func (a *App) respond(c *Ctx, v any, err error) {
 		v = M{"ok": true}
 	}
 	json.NewEncoder(c.W).Encode(v)
+}
+
+// fileTrouble says what keeps the database file from being used, when the user can do something about it; "" for other errors.
+func fileTrouble(err error) string {
+	s := err.Error()
+	switch {
+	case strings.Contains(s, "database is locked"):
+		return "برنامهٔ دیگری فایل اطلاعات را باز نگه داشته است. آن برنامه را ببندید و دوباره امتحان کنید."
+	case strings.Contains(s, "disk is full"):
+		return "دیسک پر است و چیزی ثبت نشد. کمی جا باز کنید و دوباره امتحان کنید."
+	case strings.Contains(s, "readonly database"), strings.Contains(s, "unable to open database file"):
+		return "در پوشهٔ برنامه نمی‌توان نوشت. پوشهٔ برنامه را به جایی مثل Documents ببرید و دوباره امتحان کنید."
+	case strings.Contains(s, "disk image is malformed"), strings.Contains(s, "file is not a database"):
+		return "فایل اطلاعات خراب شده است. آخرین فایل پشتیبان را بازیابی کنید. اگر برنامه باز نمی‌شود، فایل خراب را از پوشهٔ برنامه بردارید و فایل پشتیبان را با همان نام جای آن بگذارید."
+	}
+	return ""
 }
 
 func constraintMessage(err error) string {
@@ -264,8 +288,11 @@ func (c *Ctx) Today() string { return c.Now.Format("2006-01-02") }
 
 // Bind decodes the JSON body into v.
 func (c *Ctx) Bind(v any) error {
-	d := json.NewDecoder(c.R.Body)
-	if err := d.Decode(v); err != nil && !errors.Is(err, io.EOF) {
+	var body bytes.Buffer
+	if err := checkNumbers(io.TeeReader(c.R.Body, &body)); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(body.Bytes(), v); err != nil && body.Len() > 0 {
 		var te *json.UnmarshalTypeError
 		if errors.As(err, &te) {
 			return Errf("مقدار «%s» درست نیست.", te.Field)
@@ -273,6 +300,29 @@ func (c *Ctx) Bind(v any) error {
 		return Errf("اطلاعات فرستاده‌شده درست نیست.")
 	}
 	return nil
+}
+
+// MaxNumber is the largest amount (rial) or quantity (thousandths) the program works with. Thousands of such numbers can be added up without overflow.
+const MaxNumber = 1_000_000_000_000_000
+
+var errTooBig = Errf("یکی از عددها بیش از اندازه بزرگ است. شاید بارکد در خانهٔ مبلغ یا تعداد خوانده شده باشد.")
+
+// checkNumbers refuses a request with an absurd number: once such a number is in the books, their sums overflow and no report opens any more.
+func checkNumbers(body io.Reader) error {
+	d := json.NewDecoder(body)
+	d.UseNumber()
+	for {
+		t, err := d.Token()
+		if err != nil { // the end, or a mistake that decoding reports
+			io.Copy(io.Discard, body)
+			return nil
+		}
+		if n, ok := t.(json.Number); ok {
+			if f, err := n.Float64(); err != nil || math.Abs(f) > MaxNumber {
+				return errTooBig
+			}
+		}
+	}
 }
 
 func (c *Ctx) Q(name string) string { return strings.TrimSpace(c.R.URL.Query().Get(name)) }

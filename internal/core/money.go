@@ -229,6 +229,9 @@ func (c *Ctx) saveCheck(kind string, docID int64, d MoneyDoc) (Line, error) {
 		if err != nil {
 			return Line{}, err
 		}
+		if err := c.checkDocBranch("check", pt.EndorseID); err != nil {
+			return Line{}, err
+		}
 		if S(ch, "direction") != "in" || S(ch, "status") != "open" {
 			return Line{}, Errf("این چک نزد صندوق نیست و نمی‌توان آن را خرج کرد.")
 		}

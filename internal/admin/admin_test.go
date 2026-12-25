@@ -54,7 +54,7 @@ func TestUsers(t *testing.T) {
 	if me := get[core.M](sara, "/api/me"); me["must_change_password"] != true {
 		t.Fatal("first password must be changed", me)
 	}
-	sara.Do("GET", "/api/users", nil, 403, nil)
+	wantError(t, sara.Do("GET", "/api/users", nil, 403, nil), "گذرواژه")
 
 	var sessions []core.M
 	admin.Do("GET", "/api/sessions", nil, 200, &sessions)
@@ -107,6 +107,7 @@ func TestRolesAndEscalation(t *testing.T) {
 	rolePath := "/api/roles/" + strconv.FormatInt(role.ID, 10)
 	admin.Do("POST", "/api/users", core.M{"username": "lead", "full_name": "سرپرست", "password": "secret2", "role_ids": []int64{role.ID}}, 200, nil)
 	lead := coretest.Login(t, a, "lead", "secret2")
+	lead.Do("POST", "/api/me/password", core.M{"old": "secret2", "new": "secret4"}, 200, nil)
 
 	// Someone who manages users but is not an administrator cannot become one.
 	for _, r := range [][3]any{

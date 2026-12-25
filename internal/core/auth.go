@@ -13,11 +13,12 @@ import (
 )
 
 type User struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
-	FullName string `json:"full_name"`
-	BranchID *int64 `json:"branch_id"` // nil = every branch
-	perms    map[string]bool
+	ID         int64  `json:"id"`
+	Username   string `json:"username"`
+	FullName   string `json:"full_name"`
+	BranchID   *int64 `json:"branch_id"` // nil = every branch
+	perms      map[string]bool
+	mustChange bool // the password was given by someone else and is not changed yet
 }
 
 func (u *User) Has(p string) bool { return u != nil && u.perms[p] }
@@ -67,7 +68,7 @@ func ValidatePassword(pw string) error {
 func loadUser(tx *Tx, id int64) (*User, error) {
 	u := &User{perms: map[string]bool{}}
 	var active bool
-	err := tx.QueryRow("SELECT id,username,full_name,branch_id,active FROM users WHERE id=?", id).Scan(&u.ID, &u.Username, &u.FullName, &u.BranchID, &active)
+	err := tx.QueryRow("SELECT id,username,full_name,branch_id,active,must_change_password FROM users WHERE id=?", id).Scan(&u.ID, &u.Username, &u.FullName, &u.BranchID, &active, &u.mustChange)
 	if err != nil || !active {
 		return nil, errStatus(401, "کاربر فعال نیست.")
 	}
@@ -142,12 +143,8 @@ func (c *Ctx) startSession(userID int64) (M, error) {
 }
 
 func (c *Ctx) sessionInfo() (M, error) {
-	must, err := c.Tx.Int("SELECT must_change_password FROM users WHERE id=?", c.User.ID)
-	if err != nil {
-		return nil, err
-	}
 	set, err := c.PublicSettings()
-	return M{"user": c.User, "permissions": c.User.permList(), "settings": set, "must_change_password": must == 1}, err
+	return M{"user": c.User, "permissions": c.User.permList(), "settings": set, "must_change_password": c.User.mustChange}, err
 }
 
 // login returns the answer or a user error. Failed attempts must be committed, so the error is carried in the second value.
@@ -163,7 +160,8 @@ func (c *Ctx) login(username, password string) (M, error, error) {
 		return nil, nil, err
 	}
 	id := I(row, "id")
-	if S(row, "locked_until") > c.Stamp() {
+	// A later time than five minutes from now means that the computer's clock was set back.
+	if u := S(row, "locked_until"); u > c.Stamp() && u <= c.Now.Add(5*time.Minute).Format(stampFmt) {
 		return nil, errStatus(400, "به‌خاطر چند بار رمز اشتباه، ورود چند دقیقه بسته است."), nil
 	}
 	if !CheckPassword(S(row, "password_hash"), password) {

@@ -170,7 +170,8 @@ func bestSellers(s scope) (any, error) {
 }
 
 func activities(s scope) (any, error) {
-	return s.Tx.Rows("SELECT a.at,COALESCE(u.full_name,a.username) AS user,a.summary FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE a.summary<>'' AND a.action NOT IN('login','logout','login_failed') ORDER BY a.id DESC LIMIT 8")
+	branch, args := s.BranchSQL("u.branch_id") // a user of one branch sees the work of that branch only
+	return s.Tx.Rows("SELECT a.at,COALESCE(u.full_name,a.username) AS user,a.summary FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE a.summary<>'' AND a.action NOT IN('login','logout','login_failed')"+branch+" ORDER BY a.id DESC LIMIT 8", args...)
 }
 
 // firstSteps guides a new shop until its first sale; nil afterwards.

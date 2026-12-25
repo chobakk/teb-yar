@@ -247,7 +247,7 @@ func Background(a *core.App) {
 func autoCheck(a *core.App) {
 	due := false
 	if a.Do(0, func(c *core.Ctx) error {
-		due = c.Setting("update_auto_check") == "1" && c.Setting("setup_done") == "1" && c.Setting("update_last_check") < c.Today()
+		due = c.Setting("update_auto_check") == "1" && c.Setting("setup_done") == "1" && !strings.HasPrefix(c.Setting("update_last_check"), c.Today())
 		return nil
 	}) != nil || !due {
 		return

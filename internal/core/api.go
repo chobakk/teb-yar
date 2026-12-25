@@ -40,6 +40,7 @@ func registerBaseRoutes(a *App) {
 				return nil, err
 			}
 		}
+		c.Audit("create", "user", id, "راه‌اندازی برنامه و ثبت مدیر", nil, M{"username": in.Username, "full_name": in.Full_name})
 		return c.startSession(id)
 	})
 	a.Handle("POST /api/login", "-", func(c *Ctx) (any, error) {
@@ -82,7 +83,7 @@ func registerBaseRoutes(a *App) {
 	a.Handle("POST /api/export/xlsx", "export.use", exportXLSX)
 	a.Handle("POST /api/attachments", "", func(c *Ctx) (any, error) {
 		owner, name := c.Q("owner_type"), c.Q("name")
-		if err := c.attachmentAccess(owner, true); err != nil {
+		if err := c.attachmentAccess(owner, c.QInt("owner_id"), true); err != nil {
 			return nil, err
 		}
 		b, err := io.ReadAll(io.LimitReader(c.R.Body, 15<<20+1))
@@ -94,10 +95,11 @@ func registerBaseRoutes(a *App) {
 			return nil, Errf("فقط تصویر یا PDF پیوست می‌شود.")
 		}
 		id, err := c.Tx.Insert("attachments", M{"owner_type": owner, "owner_id": c.QInt("owner_id"), "name": name, "mime": mime, "size": len(b), "data": b, "created_at": c.Stamp(), "user_id": c.UserID()})
+		c.Audit("add_attachment", owner, c.QInt("owner_id"), "افزودن پیوست "+name, nil, M{"name": name, "size": len(b)})
 		return M{"id": id}, err
 	})
 	a.Handle("GET /api/attachments", "", func(c *Ctx) (any, error) {
-		if err := c.attachmentAccess(c.Q("owner_type"), false); err != nil {
+		if err := c.attachmentAccess(c.Q("owner_type"), c.QInt("owner_id"), false); err != nil {
 			return nil, err
 		}
 		return c.Tx.Rows("SELECT id,name,mime,size,created_at FROM attachments WHERE owner_type=? AND owner_id=? ORDER BY id", c.Q("owner_type"), c.QInt("owner_id"))
@@ -108,11 +110,12 @@ func registerBaseRoutes(a *App) {
 			return nil, err
 		}
 		var owner, name, mime string
+		var ownerID int64
 		var data []byte
-		if err := c.Tx.QueryRow("SELECT owner_type,name,mime,data FROM attachments WHERE id=?", id).Scan(&owner, &name, &mime, &data); err != nil {
+		if err := c.Tx.QueryRow("SELECT owner_type,owner_id,name,mime,data FROM attachments WHERE id=?", id).Scan(&owner, &ownerID, &name, &mime, &data); err != nil {
 			return nil, ErrNotFound
 		}
-		if err := c.attachmentAccess(owner, false); err != nil {
+		if err := c.attachmentAccess(owner, ownerID, false); err != nil {
 			return nil, err
 		}
 		return c.File(name, mime, data, true)
@@ -126,7 +129,7 @@ func registerBaseRoutes(a *App) {
 		if err != nil {
 			return nil, err
 		}
-		if err := c.attachmentAccess(S(r, "owner_type"), true); err != nil {
+		if err := c.attachmentAccess(S(r, "owner_type"), I(r, "owner_id"), true); err != nil {
 			return nil, err
 		}
 		c.Audit("delete_attachment", S(r, "owner_type"), I(r, "owner_id"), "حذف پیوست "+S(r, "name"), r, nil)
@@ -146,7 +149,39 @@ var attachmentPerms = map[string][2]string{
 // historyPerms are the documents without attachments whose changes their own users may read; the rest need audit.view.
 var historyPerms = map[string]string{"party_adjustment": "parties.adjust", "sale_return": "sales.view", "purchase_return": "purchases.view", "purchase_order": "purchases.view", "fund_transfer": "treasury.view", "check_event": "checks.view"}
 
-func (c *Ctx) attachmentAccess(owner string, write bool) error {
+// inBranch tells for the documents of a branch whether document ?1 belongs to branch ?2. The other types are shared by the whole shop.
+var inBranch = func() map[string]string {
+	const money = "EXISTS(SELECT 1 FROM receipts d WHERE d.check_id=k.id AND d.branch_id=?2 UNION ALL SELECT 1 FROM payments d WHERE d.check_id=k.id AND d.branch_id=?2)"
+	out := map[string]string{
+		"check":         "SELECT 1 FROM checks k WHERE k.id=?1 AND " + money,
+		"check_event":   "SELECT 1 FROM check_events e JOIN checks k ON k.id=e.check_id WHERE e.id=?1 AND " + money,
+		"transfer":      "SELECT 1 FROM transfers t JOIN warehouses w ON w.id IN(t.from_warehouse_id,t.to_warehouse_id) WHERE t.id=?1 AND w.branch_id=?2",
+		"shift":         "SELECT 1 FROM cash_shifts s JOIN cashboxes b ON b.id=s.cashbox_id WHERE s.id=?1 AND b.branch_id=?2",
+		"fund_transfer": "SELECT 1 FROM fund_transfers t WHERE t.id=?1 AND NOT EXISTS(SELECT 1 FROM cashboxes b WHERE b.branch_id<>?2 AND (t.from_type='cashbox' AND t.from_id=b.id OR t.to_type='cashbox' AND t.to_id=b.id))",
+	}
+	for typ, table := range map[string]string{"sale": "sales", "sale_return": "sales_returns", "purchase": "purchases", "purchase_return": "purchase_returns", "receipt": "receipts", "payment": "payments", "expense": "expenses", "income": "incomes", "journal": "journal_entries"} {
+		out[typ] = "SELECT 1 FROM " + table + " WHERE id=?1 AND branch_id=?2"
+	}
+	for typ, table := range map[string]string{"stock_document": "stock_documents", "stock_count": "stock_counts", "consignment": "consignments"} {
+		out[typ] = "SELECT 1 FROM " + table + " d JOIN warehouses w ON w.id=d.warehouse_id WHERE d.id=?1 AND w.branch_id=?2"
+	}
+	return out
+}()
+
+// checkDocBranch refuses the files and the history of a document of another branch.
+func (c *Ctx) checkDocBranch(typ string, id int64) error {
+	q := inBranch[typ]
+	if q == "" || c.User == nil || c.User.BranchID == nil {
+		return nil
+	}
+	n, err := c.Tx.Int(q, id, *c.User.BranchID)
+	if err == nil && n == 0 {
+		err = c.CheckBranch(0)
+	}
+	return err
+}
+
+func (c *Ctx) attachmentAccess(owner string, id int64, write bool) error {
 	p, ok := attachmentPerms[owner]
 	if !ok {
 		return Errf("نوع پیوست درست نیست.")
@@ -155,8 +190,13 @@ func (c *Ctx) attachmentAccess(owner string, write bool) error {
 	if write {
 		i = 1
 	}
-	if p[i] == "" {
-		return nil
+	if owner == "purchase" { // the scanned invoice shows the purchase prices
+		if err := c.Need("products.cost"); err != nil {
+			return err
+		}
+	}
+	if err := c.checkDocBranch(owner, id); err != nil || p[i] == "" {
+		return err
 	}
 	return c.Need(p[i])
 }
@@ -284,6 +324,10 @@ func pickParty(c *Ctx, kind string) (any, error) {
 		return nil, err
 	}
 	for _, r := range rows {
+		if !c.Can(kind + "s.view") { // the name is enough to fill in a form
+			delete(r, "phone")
+			continue
+		}
 		if r["balance"], err = c.PartyBalance(Party{kind, I(r, "id")}); err != nil {
 			return nil, err
 		}
@@ -310,13 +354,17 @@ func globalSearch(c *Ctx) (any, error) {
 	w, args := SearchLike("search", q)
 	n := "%" + Norm(q) + "%"
 	bs, ba := c.BranchSQL("branch_id")
+	checks, ca := "", []any{n, n}
+	if bs != "" {
+		checks, ca = " AND id IN(SELECT check_id FROM receipts WHERE 1"+bs+" UNION SELECT check_id FROM payments WHERE 1"+bs+")", append(append(ca, ba...), ba...)
+	}
 	for _, err := range []error{
 		add("products.view", "کالا", "#/products/", "SELECT id,name AS label,code AS sub FROM products WHERE 1"+w+" ORDER BY name COLLATE FA", args...),
 		add("customers.view", "مشتری", "#/customers/", "SELECT id,name AS label,phone AS sub FROM customers WHERE 1"+w+" ORDER BY name COLLATE FA", args...),
 		add("suppliers.view", "تأمین‌کننده", "#/suppliers/", "SELECT id,name AS label,phone AS sub FROM suppliers WHERE 1"+w+" ORDER BY name COLLATE FA", args...),
 		add("sales.view", "فاکتور فروش", "#/sales/", "SELECT id,'فاکتور '||number AS label,doc_date AS sub FROM sales WHERE number LIKE ?"+bs+" ORDER BY id DESC", append([]any{n}, ba...)...),
 		add("purchases.view", "فاکتور خرید", "#/purchases/", "SELECT id,'خرید '||number AS label,doc_date AS sub FROM purchases WHERE (number LIKE ? OR supplier_invoice_no LIKE ?)"+bs+" ORDER BY id DESC", append([]any{n, n}, ba...)...),
-		add("checks.view", "چک", "#/checks/", "SELECT id,'چک '||number AS label,due_date AS sub FROM checks WHERE number LIKE ? OR sayad_id LIKE ? ORDER BY id DESC", n, n),
+		add("checks.view", "چک", "#/checks/", "SELECT id,'چک '||number AS label,due_date AS sub FROM checks WHERE (number LIKE ? OR sayad_id LIKE ?)"+checks+" ORDER BY id DESC", ca...),
 	} {
 		if err != nil {
 			return nil, err
@@ -332,6 +380,9 @@ func history(c *Ctx) (any, error) {
 		perm = attachmentPerms[t][0]
 	}
 	if err := c.Need(perm, "audit.view"); err != nil {
+		return nil, err
+	}
+	if err := c.checkDocBranch(t, id); err != nil {
 		return nil, err
 	}
 	vs, err := c.Tx.Rows("SELECT v.version,v.snapshot,v.reason,v.created_at,COALESCE(u.full_name,'سیستم') AS username FROM document_versions v LEFT JOIN users u ON u.id=v.user_id WHERE doc_type=? AND doc_id=? ORDER BY v.id DESC", t, id)

@@ -126,6 +126,9 @@ func (c *Ctx) Post(e Entry) (int64, error) {
 		if l.Debit == 0 && l.Credit == 0 {
 			continue
 		}
+		if max(l.Debit, l.Credit) > MaxNumber || min(l.Debit, l.Credit) < -MaxNumber {
+			return 0, errTooBig
+		}
 		if l.AccountID == 0 {
 			if l.AccountID, err = c.AccountID(l.Acc); err != nil {
 				return 0, err

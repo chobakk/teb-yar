@@ -3,7 +3,7 @@ import { h, api, fmt, button, badge, dataTable, filterBar, modal, pageHead, tabs
 const ACTIONS = {
   login: 'ورود', logout: 'خروج', login_failed: 'ورود ناموفق', end_session: 'بیرون کردن کاربر', password: 'تغییر رمز', create: 'ثبت', edit: 'ویرایش', update: 'ویرایش', save: 'ثبت', void: 'ابطال', delete: 'حذف', activate: 'فعال کردن', deactivate: 'غیرفعال کردن',
   settings: 'تغییر تنظیمات', backup: 'پشتیبان‌گیری', restore: 'بازیابی', import: 'ورود از اکسل', return: 'مرجوعی', pay: 'پرداخت', allocate: 'تسویه', points: 'تغییر امتیاز', cancel: 'لغو', post: 'ثبت نهایی', reverse: 'برگشت سند', close: 'بستن دوره', reopen: 'باز کردن دوره', opening: 'سند افتتاحیه',
-  open_shift: 'باز کردن شیفت', close_shift: 'بستن شیفت', reopen_shift: 'باز کردن دوباره شیفت', delete_attachment: 'حذف پیوست', delete_note: 'حذف یادداشت', check_deposit: 'واگذاری چک به بانک', check_clear: 'وصول چک', check_bounce: 'برگشت چک', check_endorse: 'خرج کردن چک', check_undo: 'برگرداندن تغییر چک',
+  open_shift: 'باز کردن شیفت', close_shift: 'بستن شیفت', reopen_shift: 'باز کردن دوباره شیفت', add_note: 'افزودن یادداشت', add_attachment: 'افزودن پیوست', delete_attachment: 'حذف پیوست', delete_note: 'حذف یادداشت', check_deposit: 'واگذاری چک به بانک', check_clear: 'وصول چک', check_bounce: 'برگشت چک', check_endorse: 'خرج کردن چک', check_undo: 'برگرداندن تغییر چک',
 };
 const ENTITIES = {
   user: 'کاربر', role: 'نقش', settings: 'تنظیمات', payment_method: 'روش پرداخت', loyalty: 'باشگاه مشتریان', branch: 'شعبه', warehouse: 'انبار', backup: 'پشتیبان', program: 'برنامه', product: 'کالا', customer: 'مشتری', supplier: 'تأمین‌کننده', customer_group: 'گروه مشتری',

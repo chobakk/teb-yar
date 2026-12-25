@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -52,6 +53,7 @@ func Open(path string) (*App, error) {
 func OpenWith(path string, beforeMigrate func(string) error) (*App, error) {
 	a := &App{Path: path, Now: time.Now, BeforeMigrate: beforeMigrate, Version: "dev"}
 	a.routes = newRouter(a)
+	os.Remove(path + restoreSuffix) // left behind when the power failed during a restore
 	if err := a.connect(); err != nil {
 		return nil, err
 	}
@@ -72,6 +74,9 @@ func openFile(path string) (*sql.DB, error) {
 func (a *App) connect() error {
 	db, err := openFile(a.Path)
 	if err != nil {
+		if m := fileTrouble(err); m != "" {
+			err = Errf("%s", m)
+		}
 		return fmt.Errorf("باز کردن فایل اطلاعات ممکن نشد: %w", err)
 	}
 	var v, id, tables int
@@ -99,6 +104,9 @@ func (a *App) connect() error {
 	}
 	if err != nil {
 		db.Close()
+		if m := fileTrouble(err); m != "" {
+			return Errf("%s", m)
+		}
 		return err
 	}
 	a.db = db
@@ -237,12 +245,9 @@ func (a *App) RestoreFrom(src, safetyCopy string) error {
 	if err := VerifyFile(src); err != nil {
 		return err
 	}
-	if _, err := a.BackupTo(safetyCopy); err != nil {
-		return fmt.Errorf("از اطلاعات فعلی پشتیبان گرفته نشد: %w", err)
-	}
-	a.mu.Lock()
+	a.mu.Lock() // before the safety copy, so that no sale is saved between the copy and the exchange
 	defer a.mu.Unlock()
-	incoming := a.Path + ".restore"
+	incoming := a.Path + restoreSuffix
 	defer os.Remove(incoming)
 	if err := copyFile(src, incoming); err != nil {
 		return err
@@ -250,21 +255,34 @@ func (a *App) RestoreFrom(src, safetyCopy string) error {
 	if err := a.db.Close(); err != nil {
 		return err
 	}
-	old := a.Path + ".old"
-	if err := os.Rename(a.Path, old); err != nil {
-		return errors2(err, a.connect())
-	}
-	err := os.Rename(incoming, a.Path)
+	// A plain copy also works when the current file is damaged, which is when a restore is needed most.
+	tmp := safetyCopy + ".tmp"
+	defer os.Remove(tmp)
+	err := os.MkdirAll(filepath.Dir(safetyCopy), 0o755)
 	if err == nil {
-		err = a.connect()
+		err = copyFile(a.Path, tmp)
+	}
+	if err == nil {
+		err = os.Rename(tmp, safetyCopy)
 	}
 	if err != nil {
-		os.Remove(a.Path)
-		return errors2(err, os.Rename(old, a.Path), a.connect())
+		return fmt.Errorf("از اطلاعات فعلی پشتیبان گرفته نشد: %w", errors.Join(err, a.connect()))
 	}
-	os.Remove(old)
+	// One rename replaces the file: whenever the power fails, a complete database is in place.
+	if err := os.Rename(incoming, a.Path); err != nil {
+		return errors2(err, a.connect())
+	}
+	if err := a.connect(); err != nil {
+		if back := copyFile(safetyCopy, incoming); back != nil {
+			return errors2(err, back)
+		}
+		return errors2(err, os.Rename(incoming, a.Path), a.connect())
+	}
 	return nil
 }
+
+// restoreSuffix names the short-lived copy beside the database during a restore.
+const restoreSuffix = ".restore"
 
 func errors2(errs ...error) error {
 	var msgs []string

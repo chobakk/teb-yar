@@ -36,10 +36,14 @@ func MulDiv(a, b, c int64) int64 {
 	d.Abs(d)
 	n.Mul(n, big.NewInt(2)).Add(n, d)
 	n.Quo(n, d.Mul(d, big.NewInt(2)))
-	if neg {
-		n.Neg(n)
+	r := int64(10 * MaxNumber) // a larger result stops here instead of wrapping around; Post and the stock engine refuse it
+	if n.IsInt64() {
+		r = min(r, n.Int64())
 	}
-	return n.Int64()
+	if neg {
+		r = -r
+	}
+	return r
 }
 
 // LineAmount is price (rial per unit) times quantity in thousandths of that unit.
