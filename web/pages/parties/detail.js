@@ -42,7 +42,7 @@ export async function renderDetail(el, k, id, query) {
     const hasOpening = d.adjustments.some(a => a.kind === 'opening' && a.status === 'posted');
     const receive = can('treasury.create') && button('دریافت پول', { icon: 'money', onclick: () => go(`#/receipts/new?party_type=${k.key}&party_id=${p.id}`) });
     const pay = can('treasury.create') && button('پرداخت پول', { icon: 'money', primary: !isCustomer, onclick: () => go(`#/payments/new?party_type=${k.key}&party_id=${p.id}`) });
-    const share = button('فرستادن مانده', { icon: 'phone', 'aria-haspopup': 'menu', onclick: () => shareMenu(share, p) });
+    const share = button('ارسال مانده', { icon: 'phone', 'aria-haspopup': 'menu', onclick: () => shareMenu(share, p) });
     const more = button('', { icon: 'more', title: 'کارهای بیشتر', 'aria-haspopup': 'menu', onclick: () => menu(more, [
       isCustomer ? can('treasury.create') && { label: 'پرداخت پول به مشتری', icon: 'money', run: () => go(`#/payments/new?party_type=customer&party_id=${p.id}`) } : can('treasury.create') && { label: 'دریافت پول از او', icon: 'money', run: () => go(`#/receipts/new?party_type=supplier&party_id=${p.id}`) },
       adjust && { label: 'سند بدهکار/بستانکار', icon: 'receipt', run: () => editAdjustment(k, p, {}, reload) },

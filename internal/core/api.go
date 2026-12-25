@@ -343,7 +343,7 @@ func history(c *Ctx) (any, error) {
 			v["snapshot"] = nil
 		}
 	}
-	as, err := c.Tx.Rows("SELECT at,username,action,summary FROM audit_logs WHERE entity=? AND entity_id=? ORDER BY id DESC LIMIT 200", t, id)
+	as, err := c.Tx.Rows("SELECT a.at,COALESCE(u.full_name,a.username) AS username,a.action,a.summary FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE a.entity=? AND a.entity_id=? ORDER BY a.id DESC LIMIT 200", t, id)
 	return M{"versions": vs, "audit": as}, err
 }
 

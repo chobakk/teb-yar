@@ -1,4 +1,4 @@
-// Open invoices of the sale screen. They are plain data, kept in memory and in sessionStorage, so a reload or another page loses nothing.
+// Open invoices of the sale screen. They are plain data, kept in memory and in localStorage, so a reload, a power cut or closing the program loses nothing.
 import { api, state, newRequestId, norm } from '../../ui.js';
 
 const storeKey = () => `pos-carts-${state.user?.id}`;
@@ -7,11 +7,11 @@ let owner = null, carts = [], currentKey = null;
 export function openCarts() {
   if (owner !== state.user?.id) {
     owner = state.user?.id; carts = []; currentKey = null;
-    try { ({ carts, currentKey } = JSON.parse(sessionStorage.getItem(storeKey())) ?? { carts: [], currentKey: null }); } catch { carts = []; }
+    try { ({ carts, currentKey } = JSON.parse(localStorage.getItem(storeKey())) ?? { carts: [], currentKey: null }); } catch { carts = []; }
   }
   return carts;
 }
-export function keep() { try { sessionStorage.setItem(storeKey(), JSON.stringify({ carts, currentKey })); } catch { /* storage full: memory still has it */ } }
+export function keep() { try { localStorage.setItem(storeKey(), JSON.stringify({ carts, currentKey })); } catch { /* storage full: memory still has it */ } }
 
 export const newCart = (o = {}) => ({
   key: newRequestId(), requestId: newRequestId(), id: null, number: '', version: 0, status: null, draft: false, customer: null, warehouse_id: null, seller_id: state.user?.id ?? null, price_level_id: 1, doc_date: null,

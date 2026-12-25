@@ -139,7 +139,7 @@ export function paymentEditor({ total = 0, partyType = 'customer', direction = '
   function paint() {
     const rest = el.remaining;
     left.className = `pay-left ${rest < 0 || (rest > 0 && !allowCredit) ? 'bad' : rest > 0 ? 'warn' : 'ok'}`;
-    left.textContent = rest === 0 ? 'مبلغ کامل است' : rest < 0 ? `${fmt.money(-rest, { unit: true })} بیشتر از مبلغ سند` : `${fmt.money(rest, { unit: true })} ${allowCredit ? `به حساب ${partyType === 'supplier' ? 'تأمین‌کننده' : 'مشتری'} می‌ماند` : 'مانده است'}`;
+    left.textContent = rest === 0 ? (total ? 'مبلغ کامل است' : '') : rest < 0 ? `${fmt.money(-rest, { unit: true })} بیشتر از مبلغ سند` : `${fmt.money(rest, { unit: true })} ${allowCredit ? `به حساب ${partyType === 'supplier' ? 'تأمین‌کننده' : 'مشتری'} می‌ماند` : 'مانده است'}`;
   }
   const tell = () => el.dispatchEvent(new Event('change', { bubbles: true }));
   el.addEventListener('change', () => { paint(); onchange?.(el.value); });

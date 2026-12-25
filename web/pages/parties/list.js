@@ -82,7 +82,7 @@ export function renderList(el, k, query, openNew) {
       owesUs === isCustomer && { key: 'overdue', label: 'سررسید گذشته', ...summed, render: r => r.overdue ? h('span', { class: 'neg' }, fmt.money(r.overdue)) : '' },
       owesUs === isCustomer && { key: 'oldest_due', label: 'قدیمی‌ترین سررسید', type: 'date' },
       { key: 'last_date', label: 'آخرین خرید', type: 'date' }, { key: 'last_paid', label: isCustomer ? 'آخرین دریافت' : 'آخرین پرداخت', type: 'date' },
-      { label: '', type: 'node', sortable: false, render: r => { const b = button('', { icon: 'phone', ghost: true, title: `فرستادن مانده حساب ${r.name}`, onclick: () => shareMenu(b, { ...r, balance: owesUs ? r.amount : -r.amount }) }); return b; } },
+      { label: '', type: 'node', sortable: false, render: r => { const b = button('', { icon: 'phone', ghost: true, title: `ارسال مانده حساب ${r.name}`, onclick: () => shareMenu(b, { ...r, balance: owesUs ? r.amount : -r.amount }) }); return b; } },
     ].filter(Boolean));
   }
 
