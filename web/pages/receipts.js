@@ -83,19 +83,21 @@ export function moneyPage(kind) {
     const reload = () => go(location.hash);
     const free = d.amount - d.allocations.reduce((s, a) => s + a.amount, 0) - (d.installments ?? []).reduce((s, i) => s + i.late_fee, 0);
     const fromReturn = /_return$/.test(d.source_type), alive = !d.check || !['bounced', 'void'].includes(d.check.status);
-    const canSettle = posted && alive && can('treasury.edit') && d.party_id && d.purpose !== 'other' && d.party_type === w.party && !d.source_type && !d.installments?.length;
+    const used = d.purpose === 'deposit' && d.allocations.length > 0; // the invoice holds it; the server refuses changes too
+    const canSettle = posted && alive && !used && can('treasury.edit') && d.party_id && d.purpose !== 'other' && d.party_type === w.party && !d.source_type && !d.installments?.length;
     const printBtn = button('چاپ رسید', { icon: 'print', onclick: () => menu(printBtn, [['a5', 'کاغذ A5'], ['thermal80', 'فیش 80 میلی‌متری'], ['thermal58', 'فیش 58 میلی‌متری']].map(([p, label]) => ({ label, icon: 'print', run: async () => printMoney(kind, await together(), p) }))) });
     const others = (query.ids?.split(',') ?? []).filter(i => String(i) !== String(id));
     el.append(pageHead(title, { sub: PURPOSE[d.purpose], actions: [
       statusBadge({ ...d, check_status: d.check?.status, check_direction: d.check?.direction }, w.dir), posted && printBtn,
       posted && can('treasury.edit') && { label: 'ویرایش', icon: 'edit', run: () => go(`${page}/${id}/edit`) },
-      posted && can('treasury.edit') && !fromReturn && { label: 'ابطال', icon: 'ban', danger: true, run: async () => { if (await voidDoc(`${path}/${id}`, `${title} به مبلغ ${fmt.money(d.amount, { unit: true })} باطل شود؟ فاکتورهایی که با آن تسویه شده‌اند دوباره مانده می‌گیرند.`)) reload(); } },
+      posted && can('treasury.edit') && !fromReturn && !used && { label: 'ابطال', icon: 'ban', danger: true, run: async () => { if (await voidDoc(`${path}/${id}`, `${title} به مبلغ ${fmt.money(d.amount, { unit: true })} باطل شود؟ فاکتورهایی که با آن تسویه شده‌اند دوباره مانده می‌گیرند.`)) reload(); } },
     ].filter(Boolean) }));
     const settle = posted && d.purpose !== 'other' && d.party_id ? card('تسویهٔ فاکتورها', h('div', { class: 'stack' },
       d.allocations.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'data' }, h('thead', h('tr', h('th', 'فاکتور'), h('th', 'تاریخ'), h('th', { class: 'n' }, 'تسویه‌شده'))),
         h('tbody', d.allocations.map(a => h('tr', h('td', invoiceLink(a.doc_type, a.doc_id, a.number)), h('td', { class: 'n' }, fmt.date(a.doc_date)), h('td', { class: 'n' }, fmt.money(a.amount))))))) : null,
       (d.installments ?? []).length ? h('p', 'اقساط: ', d.installments.map((i, n) => [n ? '، ' : '', link(`#/installments/sale/${i.sale_id}`, `قسط ${i.seq} فاکتور ${i.sale_number}`), i.late_fee ? ` (با ${fmt.money(i.late_fee, { unit: true })} جریمه)` : ''])) : null,
       posted && alive && free > 0 ? h('p', { class: 'muted' }, `${fmt.money(free, { unit: true })} از این مبلغ به فاکتوری وصل نیست و روی حساب مانده است.`) : null,
+      posted && used && h('p', { class: 'hint' }, 'این مبلغ در فاکتور بالا مصرف شده است. برای ابطال یا تغییر مبلغ، اول آن را از فاکتور بردارید: فاکتور را ویرایش یا باطل کنید.'),
       canSettle && h('div', button('تغییر فاکتور', { icon: 'swap', onclick: () => chooseInvoice(d, reload) })))) : null;
     el.append(h('div', { class: 'split' },
       h('div', { class: 'stack' },

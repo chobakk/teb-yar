@@ -289,6 +289,9 @@ func unpay(c *core.Ctx, ch core.M, kind string, docID, ev int64) ([]core.Line, e
 	if err != nil {
 		return nil, err
 	}
+	if err := usedDeposit(c, kind, doc); err != nil {
+		return nil, err
+	}
 	var u unpaid
 	if u.Doc, err = release(c, kind, docID); err != nil {
 		return nil, err
@@ -301,6 +304,9 @@ func unpay(c *core.Ctx, ch core.M, kind string, docID, ev int64) ([]core.Line, e
 	if core.S(ch, "status") == "endorsed" {
 		pay, err := endorsement(c, core.I(ch, "id"))
 		if err != nil {
+			return nil, err
+		}
+		if err := usedDeposit(c, "payment", pay); err != nil {
 			return nil, err
 		}
 		if u.Endorse, err = release(c, "payment", core.I(pay, "id")); err != nil {

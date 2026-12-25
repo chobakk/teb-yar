@@ -222,6 +222,75 @@ func TestDepositUsedForInvoice(t *testing.T) {
 	e.books()
 }
 
+// useDeposit does what a sale does when it uses a customer's deposit: the entry belongs to the sale.
+func (e *env) useDeposit(sale, receipt, amount int64) {
+	e.t.Helper()
+	p := core.Party{Type: "customer", ID: e.cust}
+	coretest.Must(e.t, e.a, func(c *core.Ctx) error {
+		if err := c.Allocate("sale", sale, "receipt", receipt, amount); err != nil {
+			return err
+		}
+		_, err := c.Post(core.Entry{Date: today, Desc: "تسویه از پیش‌دریافت", SourceType: "sale", SourceID: sale, Lines: []core.Line{core.Dr("customer_deposit", amount, p), core.Cr("ar", amount, p)}})
+		return err
+	})
+}
+
+func TestUsedDepositIsLocked(t *testing.T) {
+	e := setup(t)
+	s, other := e.sale("41", 1000), e.sale("42", 500)
+	d := e.receive(M{"purpose": "deposit"}, cash(600))
+	e.useDeposit(s, d, 400)
+	path := fmt.Sprintf("/api/receipts/%d", d)
+	refused := func(what string, r M) {
+		t.Helper()
+		if msg, _ := r["error"].(string); !strings.Contains(msg, "41") {
+			t.Errorf("%s: message does not name the invoice: %v", what, r)
+		}
+	}
+	edit := func(more M, amount int64, status int) M {
+		t.Helper()
+		b := M{"doc_date": today, "party_type": "customer", "party_id": e.cust, "purpose": "deposit", "keep_alloc": true, "parts": []M{cash(amount)}, "reason": "x", "version": e.num("SELECT version FROM receipts WHERE id=?", d)}
+		for k, v := range more {
+			b[k] = v
+		}
+		out := M{}
+		e.api.Do("PUT", path, b, status, &out)
+		return out
+	}
+	refused("void", e.post(path+"/void", M{"reason": "x"}, 400))
+	refused("other invoice", e.post(path+"/allocate", M{"alloc_type": "sale", "alloc_id": other}, 400))
+	refused("no invoice", e.post(path+"/allocate", M{"alloc_type": "sale", "alloc_id": 0}, 400))
+	refused("amount", edit(nil, 700, 400))
+	refused("purpose", edit(M{"purpose": "party"}, 600, 400))
+	refused("party", edit(M{"party_type": "supplier", "party_id": e.sup}, 600, 400))
+	edit(M{"description": "بیعانهٔ ویلچر"}, 600, 200) // the rest may be corrected
+	e.want("invoice", e.remaining("sale", s), 600)
+	e.want("deposit left", e.account("customer_deposit"), -200)
+	e.books()
+
+	k := e.receive(M{"purpose": "deposit"}, cheque("77", 300))
+	e.useDeposit(s, k, 300)
+	ch := e.num("SELECT check_id FROM receipts WHERE id=?", k)
+	b := M{"action": "bounce", "doc_date": today}
+	refused("bounce", e.post(fmt.Sprintf("/api/checks/%d/event", ch), b, 400))
+	e.want("cheque still open", e.num("SELECT COUNT(*) FROM checks WHERE id=? AND status='open'", ch), 1)
+
+	// taking the deposits off the invoice, as editing it does, frees them
+	coretest.Must(t, e.a, func(c *core.Ctx) error {
+		if _, err := c.Tx.Exec("DELETE FROM allocations WHERE doc_type='sale' AND doc_id=?", s); err != nil {
+			return err
+		}
+		p := core.Party{Type: "customer", ID: e.cust}
+		_, err := c.Post(core.Entry{Date: today, Desc: "برگشت", SourceType: "sale", SourceID: s, Lines: []core.Line{core.Dr("ar", 700, p), core.Cr("customer_deposit", 700, p)}})
+		return err
+	})
+	e.post(path+"/void", M{"reason": "x"}, 200)
+	e.post(fmt.Sprintf("/api/checks/%d/event", ch), b, 200)
+	e.want("deposit account", e.account("customer_deposit"), 0)
+	e.want("customer", e.balance("customer", e.cust), 1500)
+	e.books()
+}
+
 func TestReceivedChequeStates(t *testing.T) {
 	e := setup(t)
 	s := e.sale("1", 1000)

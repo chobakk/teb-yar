@@ -286,6 +286,11 @@ func editMoney(c *core.Ctx, kind string) (any, error) {
 	if in.PartyType != core.S(r, "party_type") || in.PartyID != core.I(r, "party_id") || in.Purpose != core.S(r, "purpose") {
 		in.KeepAlloc = false
 	}
+	if !in.KeepAlloc || part.Amount != core.I(r, "amount") {
+		if err := usedDeposit(c, kind, r); err != nil {
+			return nil, err
+		}
+	}
 	oldCheck := core.I(r, "check_id")
 	if err := checkPart(c, &part, oldCheck); err != nil {
 		return nil, err
@@ -340,6 +345,9 @@ func voidMoney(c *core.Ctx, kind string) (any, error) {
 	if err := fromInvoice(r, 0); err != nil {
 		return nil, err
 	}
+	if err := usedDeposit(c, kind, r); err != nil {
+		return nil, err
+	}
 	if _, err := release(c, kind, id); err != nil {
 		return nil, err
 	}
@@ -365,6 +373,9 @@ func reallocate(c *core.Ctx, kind string) (any, error) {
 	}
 	if core.S(r, "status") != "posted" || core.S(r, "purpose") == "other" || core.I(r, "party_id") == 0 {
 		return nil, core.Errf("این سند فاکتوری را تسویه نمی‌کند.")
+	}
+	if err := usedDeposit(c, kind, r); err != nil {
+		return nil, err
 	}
 	if n, err := c.Tx.Int("SELECT COUNT(*) FROM checks WHERE id=? AND status IN('bounced','void')", r["check_id"]); err != nil || n > 0 {
 		return nil, core.Errf("چک این سند وصول نشده است و فاکتوری را تسویه نمی‌کند.")

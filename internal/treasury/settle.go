@@ -32,6 +32,19 @@ func (s settlement) fee() (n int64) {
 	return n
 }
 
+// usedDeposit refuses changes to a deposit that an invoice has used: the entry which moved it to the party's account
+// belongs to that invoice, so only the invoice can give it back.
+func usedDeposit(c *core.Ctx, kind string, r core.M) error {
+	if core.S(r, "purpose") != "deposit" {
+		return nil
+	}
+	nos, err := c.Tx.Str("SELECT COALESCE(GROUP_CONCAT(n,'، '),'') FROM (SELECT DISTINCT COALESCE(s.number,p.number) AS n FROM allocations a LEFT JOIN sales s ON a.doc_type='sale' AND s.id=a.doc_id LEFT JOIN purchases p ON a.doc_type='purchase' AND p.id=a.doc_id WHERE a.by_type=? AND a.by_id=? ORDER BY a.id)", kind, r["id"])
+	if err != nil || nos == "" {
+		return err
+	}
+	return core.Errf("%s شمارهٔ %d بیعانه یا پیش‌پرداخت است و در فاکتور %s مصرف شده است. اول آن را از فاکتور بردارید (فاکتور را ویرایش یا باطل کنید) و بعد دوباره امتحان کنید.", titles[kind], core.I(r, "number"), nos)
+}
+
 // release frees the invoices and installments a document had paid and returns them, so that they can be restored.
 func release(c *core.Ctx, kind string, id int64) (settlement, error) {
 	var s settlement
