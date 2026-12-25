@@ -10,7 +10,7 @@ import (
 func (d *doc) post() error {
 	steps := []func() error{d.saveRow, d.saveItems}
 	if !d.in.Draft {
-		steps = append(steps, d.moveStock, d.postLedger, d.saveReceipts, d.settle, d.saveInstallments, d.savePoints)
+		steps = append(steps, d.moveStock, d.postLedger, d.saveReceipts, d.checkCash, d.settle, d.saveInstallments, d.savePoints)
 	}
 	for _, f := range steps {
 		if err := f(); err != nil {
@@ -192,6 +192,18 @@ func (d *doc) saveReceipts() error {
 		}
 	}
 	return c.Tx.Update("sales", d.id, M{"shift_id": nullID(shift)})
+}
+
+func (d *doc) checkCash() error { return cashOK(d.c, d.stale) }
+
+// cashOK makes sure that the receipts taken back leave no cash box negative.
+func cashOK(c *core.Ctx, receipts []M) error {
+	for _, r := range receipts {
+		if err := c.CashOK("receipt", core.I(r, "id")); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // settle applies the customer's credit and checks what is left unpaid, or paid too much.

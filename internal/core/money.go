@@ -346,6 +346,20 @@ func (c *Ctx) VoidMoney(kind string, id int64, reason string) error {
 	return c.Tx.Update(kind+"s", id, M{"status": "void"})
 }
 
+// CashOK refuses an edit, void or undo that would leave one of the document's cash boxes with a negative balance. Call it when
+// everything is posted, because an edit takes money out before it puts it back.
+func (c *Ctx) CashOK(sourceType string, id int64) error {
+	if c.Setting("cash_negative") == "allow" {
+		return nil
+	}
+	name, err := c.Tx.Str(`SELECT b.name FROM cashboxes b WHERE b.id IN (SELECT fund_id FROM cashbox_transactions WHERE fund_type='cashbox' AND source_type=? AND source_id=?)
+		AND (SELECT SUM(amount) FROM cashbox_transactions WHERE fund_type='cashbox' AND fund_id=b.id)<0 LIMIT 1`, sourceType, id)
+	if err == nil && name != "" {
+		err = Errf("با این تغییر موجودی «%s» منفی می‌شود. اول موجودی آن را درست کنید.", name)
+	}
+	return err
+}
+
 // UpdateMoney edits a receipt or payment: everything is reversed and posted again under the same number.
 func (c *Ctx) UpdateMoney(kind string, id int64, d MoneyDoc, reason string) error {
 	r, err := c.undoMoney(kind, id, reason)

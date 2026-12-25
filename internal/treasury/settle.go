@@ -93,13 +93,23 @@ func restore(c *core.Ctx, kind string, id int64, s settlement, amount int64) err
 	}
 	for i := len(s.Parts) - 1; i >= 0; i-- { // the last installments lose first
 		p := s.Parts[i]
+		same, err := c.Tx.Int("SELECT COUNT(*) FROM installments WHERE id=? AND sale_id=?", p.ID, p.SaleID)
+		if err != nil {
+			return err
+		}
+		if same == 0 { // the invoice was edited since; its new plan is paid below
+			if p.LateFee > 0 {
+				return core.Errf("اقساط این فاکتور بعد از برگشت چک عوض شده است و جریمهٔ دیرکرد آن دیگر قسطی ندارد. چک را پس بدهید و دریافت تازه‌ای ثبت کنید.")
+			}
+			continue
+		}
 		less := min(p.Amount, cut[p.SaleID])
 		cut[p.SaleID] -= less
 		if err := payInstallment(c, id, p.ID, p.Amount-less, p.LateFee); err != nil {
 			return err
 		}
 	}
-	return nil
+	return linkAllocations(c, kind, id)
 }
 
 // allocate settles an invoice and tells how much of amount it took.
@@ -146,7 +156,14 @@ func linkAllocations(c *core.Ctx, kind string, id int64) error {
 	return err
 }
 
+// linkInstallments pays the plan with a settlement of the invoice, after what the invoice owes outside its plan (a down
+// payment that bounced), so that the open installments never ask for more than the invoice does.
 func linkInstallments(c *core.Ctx, receiptID, saleID, amount int64) error {
+	over, err := c.Tx.Int("SELECT (SELECT SUM(amount-paid) FROM installments WHERE sale_id=?1 AND status='open')-(SELECT remaining FROM v_sale_balance WHERE sale_id=?1)", saleID)
+	if err != nil {
+		return err
+	}
+	amount = min(amount, over)
 	rows, err := c.Tx.Rows("SELECT id,amount-paid AS remaining FROM installments WHERE sale_id=? AND status='open' ORDER BY due_date,seq", saleID)
 	for _, r := range rows {
 		a := min(amount, core.I(r, "remaining"))

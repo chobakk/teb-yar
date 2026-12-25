@@ -52,8 +52,10 @@ func priceReturn(c *core.Ctx, in *returnInput, self int64) (net, tax int64, err 
 		if it.Qty == 0 {
 			continue
 		}
-		r, err := c.Tx.Row(`SELECT i.*,x.name AS product_name,x.is_service,(SELECT COALESCE(SUM(ri.qty),0) FROM purchase_return_items ri JOIN purchase_returns pr ON pr.id=ri.return_id AND pr.status='posted' AND pr.id<>? WHERE ri.purchase_item_id=i.id) AS returned
-			FROM purchase_items i JOIN products x ON x.id=i.product_id WHERE i.id=? AND i.purchase_id=?`, self, it.PurchaseItemID, in.PurchaseID)
+		r, err := c.Tx.Row(`SELECT i.*,x.name AS product_name,x.is_service,COALESCE(b.qty,0) AS returned,COALESCE(b.net,0) AS returned_net,COALESCE(b.tax,0) AS returned_tax
+			FROM purchase_items i JOIN products x ON x.id=i.product_id
+			LEFT JOIN (SELECT ri.purchase_item_id,SUM(ri.qty) AS qty,SUM(ri.net) AS net,SUM(ri.tax) AS tax FROM purchase_return_items ri JOIN purchase_returns pr ON pr.id=ri.return_id AND pr.status='posted' AND pr.id<>? GROUP BY 1) b ON b.purchase_item_id=i.id
+			WHERE i.id=? AND i.purchase_id=?`, self, it.PurchaseItemID, in.PurchaseID)
 		if err != nil {
 			return 0, 0, err
 		}
@@ -65,9 +67,10 @@ func priceReturn(c *core.Ctx, in *returnInput, self int64) (net, tax int64, err 
 		if it.Qty < 0 || it.Qty > qty-before {
 			return 0, 0, core.Errf("از «%s» حداکثر %s قابل برگشت است.", core.S(r, "product_name"), core.QtyText(qty-before))
 		}
-		// Difference of running totals, so that returning everything in parts adds up to exactly the whole line.
+		// What is due up to here minus what earlier returns gave, so that returning everything in parts adds up to exactly
+		// the whole line, also when the price was edited in between.
 		share := func(k string) int64 {
-			return core.MulDiv(core.I(r, k), before+it.Qty, qty) - core.MulDiv(core.I(r, k), before, qty)
+			return max(core.MulDiv(core.I(r, k), before+it.Qty, qty)-core.I(r, "returned_"+k), 0)
 		}
 		it.row, it.net, it.tax = r, share("net"), share("tax")
 		it.Serials = cleanSerials(it.Serials)
@@ -147,6 +150,17 @@ func undoReturn(c *core.Ctx, r M, reason string) error {
 	return c.ReverseDoc("purchase_return", id, reason, core.ReverseOpts{})
 }
 
+// refundsOK makes sure that the refunds taken back leave no cash box negative.
+func refundsOK(c *core.Ctx, id int64) error {
+	rows, err := c.Tx.Rows("SELECT id FROM receipts WHERE source_type='purchase_return' AND source_id=?", id)
+	for _, r := range rows {
+		if err := c.CashOK("receipt", core.I(r, "id")); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
 func saveReturn(c *core.Ctx, id int64) (any, error) {
 	var in returnInput
 	if err := c.Bind(&in); err != nil {
@@ -208,6 +222,9 @@ func saveReturn(c *core.Ctx, id int64) (any, error) {
 	}
 	m["id"] = id
 	if err := postReturn(c, p, m, &in, old); err != nil {
+		return nil, err
+	}
+	if err := refundsOK(c, id); err != nil {
 		return nil, err
 	}
 	now, err := loadReturn(c, id)
@@ -312,6 +329,9 @@ func voidReturn(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	if err := undoReturn(c, r, in.Reason); err != nil {
+		return nil, err
+	}
+	if err := refundsOK(c, id); err != nil {
 		return nil, err
 	}
 	summary := "ابطال برگشت شمارهٔ " + core.JSONInt(core.I(r, "number")) + ": " + in.Reason

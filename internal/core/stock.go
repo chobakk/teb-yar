@@ -319,6 +319,7 @@ func (c *Ctx) StockReverse(movementID int64, date, reason string) error {
 	if err != nil {
 		return err
 	}
+	given := date
 	if date, err = c.reverseDate(date, S(r, "doc_date")); err != nil {
 		return err
 	}
@@ -341,11 +342,14 @@ func (c *Ctx) StockReverse(movementID int64, date, reason string) error {
 		if err := c.Tx.Update("stock_layers", I(l, "id"), M{"qty_left": 0, "value_left": 0}); err != nil {
 			return err
 		}
-		revs, err := c.Tx.Rows("SELECT m.id,m.qty,m.value FROM stock_movements m WHERE m.base_id=? AND NOT EXISTS(SELECT 1 FROM stock_movements x WHERE x.reversal_of=m.id)", movementID)
+		revs, err := c.Tx.Rows("SELECT m.id,m.doc_date,m.qty,m.value FROM stock_movements m WHERE m.base_id=? AND NOT EXISTS(SELECT 1 FROM stock_movements x WHERE x.reversal_of=m.id)", movementID)
 		if err != nil {
 			return err
 		}
 		for _, v := range revs {
+			if m.Date, err = c.reverseDate(given, S(v, "doc_date")); err != nil {
+				return err
+			}
 			if _, err := c.insertMove(m, -I(v, "qty"), -I(v, "value"), I(v, "id"), 0); err != nil {
 				return err
 			}
@@ -353,6 +357,9 @@ func (c *Ctx) StockReverse(movementID int64, date, reason string) error {
 			value += I(v, "value")
 		}
 		// An earlier correction sent part of the document's value to variance; take that back too.
+		if m.Date, err = c.reverseDate(given, S(l, "doc_date")); err != nil {
+			return err
+		}
 		if err := c.postVariance(m, value-I(l, "value_in")); err != nil {
 			return err
 		}
@@ -423,10 +430,22 @@ func (c *Ctx) StockReplaceIn(oldMovementID int64, m StockMove) (int64, error) {
 	valueLeft := MulDiv(m.Value, m.Qty-used, m.Qty)
 	dq, dv := m.Qty-I(l, "qty_in"), valueLeft-I(l, "value_left")
 	total := m.Value - I(l, "value_in")
-	if err := c.Tx.Update("stock_layers", I(l, "id"), M{"qty_in": m.Qty, "value_in": m.Value, "qty_left": m.Qty - used, "value_left": valueLeft, "lot_no": m.Lot, "mfg_date": m.Mfg, "expiry_date": m.Expiry}); err != nil {
+	if err := c.Tx.Update("stock_layers", I(l, "id"), M{"qty_in": m.Qty, "value_in": m.Value, "qty_left": m.Qty - used, "value_left": valueLeft, "doc_date": m.Date, "lot_no": m.Lot, "mfg_date": m.Mfg, "expiry_date": m.Expiry}); err != nil {
 		return 0, err
 	}
 	m.Kind = "revise"
+	if old := S(l, "doc_date"); old != m.Date { // the goods move to the new day together with the ledger entry
+		back := m
+		if back.Date, err = c.reverseDate("", old); err != nil {
+			return 0, err
+		}
+		if _, err := c.insertMove(back, -I(l, "qty_in"), -I(l, "value_in"), 0, oldMovementID); err != nil {
+			return 0, err
+		}
+		if _, err := c.insertMove(m, I(l, "qty_in"), I(l, "value_in"), 0, oldMovementID); err != nil {
+			return 0, err
+		}
+	}
 	if dq != 0 || dv != 0 {
 		if _, err := c.insertMove(m, dq, dv, 0, oldMovementID); err != nil {
 			return 0, err

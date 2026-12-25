@@ -123,19 +123,6 @@ func checkVersion(have, sent int64) error {
 	return nil
 }
 
-// cashOK refuses an edit, void or undo that would leave one of the document's cash boxes with a negative balance.
-func cashOK(c *core.Ctx, sourceType string, id int64) error {
-	if c.Setting("cash_negative") == "allow" {
-		return nil
-	}
-	name, err := c.Tx.Str(`SELECT b.name FROM cashboxes b WHERE b.id IN (SELECT fund_id FROM cashbox_transactions WHERE fund_type='cashbox' AND source_type=? AND source_id=?)
-		AND (SELECT SUM(amount) FROM cashbox_transactions WHERE fund_type='cashbox' AND fund_id=b.id)<0 LIMIT 1`, sourceType, id)
-	if err == nil && name != "" {
-		err = core.Errf("با این تغییر موجودی «%s» منفی می‌شود. اول موجودی آن را درست کنید.", name)
-	}
-	return err
-}
-
 // journals lists the ledger entries of a document that are still in force.
 func journals(c *core.Ctx, sourceType string, id int64) ([]core.M, error) {
 	return c.Tx.Rows("SELECT id,number,entry_date,description FROM journal_entries WHERE source_type=? AND source_id=? AND reversal_of IS NULL AND reversed_by IS NULL ORDER BY id", sourceType, id)

@@ -245,7 +245,7 @@ func editExpense(c *core.Ctx, kind string) (any, error) {
 		return nil, err
 	}
 	c.Audit("edit", kind, id, fmt.Sprintf("ویرایش %s شمارهٔ %d: %s", expenseTitles[kind], core.I(r, "number"), reason), r, m)
-	return core.M{"id": id}, cashOK(c, kind, id)
+	return core.M{"id": id}, c.CashOK(kind, id)
 }
 
 func voidExpense(c *core.Ctx, kind string) (any, error) {
@@ -264,7 +264,7 @@ func voidExpense(c *core.Ctx, kind string) (any, error) {
 	if err := c.Tx.Update(kind+"s", id, core.M{"status": "void"}); err != nil {
 		return nil, err
 	}
-	return core.M{"id": id}, cashOK(c, kind, id)
+	return core.M{"id": id}, c.CashOK(kind, id)
 }
 
 // ---- categories ----

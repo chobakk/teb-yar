@@ -330,7 +330,7 @@ func editMoney(c *core.Ctx, kind string) (any, error) {
 			return nil, err
 		}
 	}
-	return core.M{"id": id}, cashOK(c, kind, id)
+	return core.M{"id": id}, c.CashOK(kind, id)
 }
 
 func voidMoney(c *core.Ctx, kind string) (any, error) {
@@ -354,7 +354,7 @@ func voidMoney(c *core.Ctx, kind string) (any, error) {
 	if err := c.VoidMoney(kind, id, reason); err != nil {
 		return nil, err
 	}
-	return core.M{"id": id}, cashOK(c, kind, id)
+	return core.M{"id": id}, c.CashOK(kind, id)
 }
 
 // reallocate changes which invoices a posted receipt or payment settles, without touching the money itself.

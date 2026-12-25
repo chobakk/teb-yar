@@ -43,15 +43,19 @@ func (k kind) report(c *Ctx) (any, error) {
 	return M{"rows": rows, "total": len(rows), "sums": sums}, nil
 }
 
-// owed is a subquery (party_id, due, remaining) of everything unpaid: invoices, and for instalment sales each instalment.
+// owed is a subquery (party_id, due, remaining) of everything unpaid: invoices, and for instalment sales each instalment
+// plus what is unpaid outside the plan (a down payment that bounced or was voided).
 func (k kind) owed() string {
 	if k == "supplier" {
 		return `(SELECT d.supplier_id AS party_id,COALESCE(NULLIF(d.due_date,''),d.doc_date) AS due,b.remaining FROM purchases d JOIN v_purchase_balance b ON b.purchase_id=d.id WHERE b.remaining>0)`
 	}
-	return `(SELECT d.customer_id AS party_id,COALESCE(NULLIF(d.due_date,''),d.doc_date) AS due,b.remaining FROM sales d JOIN v_sale_balance b ON b.sale_id=d.id
-			WHERE b.remaining>0 AND d.customer_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM installments i WHERE i.sale_id=d.id AND i.status='open')
+	return `(SELECT d.customer_id AS party_id,COALESCE(NULLIF(d.due_date,''),d.doc_date) AS due,b.remaining-` + planned + ` AS remaining FROM sales d JOIN v_sale_balance b ON b.sale_id=d.id
+			WHERE b.remaining>` + planned + ` AND d.customer_id IS NOT NULL
 		UNION ALL SELECT i.customer_id,i.due_date,i.amount-i.paid FROM installments i JOIN sales d ON d.id=i.sale_id AND d.status='posted' WHERE i.status='open' AND i.amount>i.paid)`
 }
+
+// planned is the part of invoice d that its open instalments cover.
+const planned = "COALESCE((SELECT SUM(i.amount-i.paid) FROM installments i WHERE i.sale_id=d.id AND i.status='open'),0)"
 
 func (k kind) balanceReport(c *Ctx, owesUs bool) ([]M, error) {
 	sign := ">"

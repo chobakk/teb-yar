@@ -554,7 +554,7 @@ func moveStock(c *core.Ctx, id int64, in *input, lines []line, was M, old []M) e
 		mv := core.StockMove{Date: in.DocDate, Kind: "purchase", ProductID: l.ProductID, WarehouseID: in.WarehouseID, Qty: l.qty, Value: l.Value, SourceType: "purchase", SourceID: id, LineID: lid, Lot: l.LotNo, Mfg: l.MfgDate, Expiry: l.Expiry, Serials: l.Serials}
 		if live[lid] == 0 {
 			_, err = c.StockIn(mv)
-		} else if !sameGoods(oldByID[lid], l) || core.I(was, "warehouse_id") != in.WarehouseID {
+		} else if !sameGoods(oldByID[lid], l) || core.I(was, "warehouse_id") != in.WarehouseID || core.S(was, "doc_date") != in.DocDate {
 			_, err = c.StockReplaceIn(live[lid], mv)
 		}
 		if err != nil {
