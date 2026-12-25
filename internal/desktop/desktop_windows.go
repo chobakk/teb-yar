@@ -79,7 +79,7 @@ func Run(address, title, dataDir string) error {
 const externalLinks = `(() => {
 	const ext = u => {
 		try { u = new URL(u, location.href) } catch { return false }
-		if (u.origin === location.origin || !/^(https?|mailto|tel):$/.test(u.protocol)) return false
+		if (u.origin === location.origin || !/^(https?|mailto|tel|sms):$/.test(u.protocol)) return false
 		tebyarOpenExternal(u.href)
 		return true
 	}
@@ -187,7 +187,7 @@ func openExternal(address string) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Contains([]string{"http", "https", "mailto", "tel"}, u.Scheme) {
+	if !slices.Contains([]string{"http", "https", "mailto", "tel", "sms"}, u.Scheme) {
 		return errors.New("این نوع پیوند باز نمی‌شود")
 	}
 	return shellOpen(u.String())

@@ -143,6 +143,9 @@ var attachmentPerms = map[string][2]string{
 	"supplier": {"suppliers.view", "suppliers.edit"}, "journal": {"accounting.view", "accounting.edit"}, "logo": {"", "settings.manage"},
 }
 
+// historyPerms are the documents without attachments whose changes their own users may read; the rest need audit.view.
+var historyPerms = map[string]string{"party_adjustment": "parties.adjust", "sale_return": "sales.view", "purchase_return": "purchases.view", "purchase_order": "purchases.view"}
+
 func (c *Ctx) attachmentAccess(owner string, write bool) error {
 	p, ok := attachmentPerms[owner]
 	if !ok {
@@ -324,11 +327,11 @@ func globalSearch(c *Ctx) (any, error) {
 
 func history(c *Ctx) (any, error) {
 	t, id := c.Q("doc_type"), c.QInt("doc_id")
-	p, ok := attachmentPerms[t]
-	if !ok {
-		p = [2]string{"audit.view"}
+	perm := historyPerms[t]
+	if perm == "" {
+		perm = attachmentPerms[t][0]
 	}
-	if err := c.Need(p[0], "audit.view"); err != nil {
+	if err := c.Need(perm, "audit.view"); err != nil {
 		return nil, err
 	}
 	vs, err := c.Tx.Rows("SELECT v.version,v.snapshot,v.reason,v.created_at,COALESCE(u.full_name,'سیستم') AS username FROM document_versions v LEFT JOIN users u ON u.id=v.user_id WHERE doc_type=? AND doc_id=? ORDER BY v.id DESC", t, id)
