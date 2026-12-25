@@ -44,7 +44,7 @@ func listUsers(c *core.Ctx) (any, error) {
 	bs, args := c.BranchSQL("u.branch_id")
 	rows, err := c.Tx.Rows(`SELECT u.id,u.username,u.full_name,u.phone,u.branch_id,COALESCE(b.name,'') AS branch_name,u.active,u.must_change_password,u.created_at,u.last_login_at,
 		u.locked_until>? AS locked,(SELECT COUNT(*) FROM sessions s WHERE s.user_id=u.id AND s.last_seen>=?) AS sessions
-		FROM users u LEFT JOIN branches b ON b.id=u.branch_id WHERE 1`+bs+` ORDER BY u.active DESC,u.full_name`, append([]any{c.Stamp(), sessionCutoff(c)}, args...)...)
+		FROM users u LEFT JOIN branches b ON b.id=u.branch_id WHERE 1`+bs+` ORDER BY u.active DESC,u.full_name COLLATE FA`, append([]any{c.Stamp(), sessionCutoff(c)}, args...)...)
 	if err != nil {
 		return nil, err
 	}

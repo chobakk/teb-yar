@@ -29,7 +29,7 @@ func main() {
 	dbPath := flag.String("db", "", "database file (default: TebYar.db beside the program)")
 	port := flag.Int("port", 47800, "local port")
 	webDir := flag.String("web", "", "development: serve the interface from this folder")
-	useDemo := flag.Bool("demo", false, "development: fill an empty database with sample data (admin / secret1)")
+	useDemo := flag.Bool("demo", false, "development: fill an empty database with two months of sample data (admin / secret1)")
 	selftest := flag.Bool("selftest", false, "check the program with a temporary database and exit")
 	flag.Bool("after-update", false, "started by the updater")
 	flag.Parse()
@@ -83,7 +83,7 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 	admin.Hooks.Restart = func() { restart.Store(true); desktop.Quit() }
 	modules.RegisterAll(a)
 	if useDemo {
-		if err := demo.Basic(a); err != nil {
+		if err := demo.Full(a); err != nil {
 			return err
 		}
 	}
@@ -141,7 +141,7 @@ func runSelfTest() error {
 	}
 	defer a.Close()
 	modules.RegisterAll(a)
-	if err := demo.Basic(a); err != nil {
+	if err := demo.Full(a); err != nil {
 		return err
 	}
 	if _, err := a.BackupTo(filepath.Join(dir, "backup.db")); err != nil {

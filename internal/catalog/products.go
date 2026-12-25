@@ -146,7 +146,7 @@ func hide(rows []M, keys ...string) {
 }
 
 func orderBy(key, dir string, cost bool) string {
-	cols := map[string]string{"code": "length(p.code)|p.code", "name": "p.name", "category_name": "k.name", "brand_name": "b.name", "sale_price": "p.sale_price", "stock": "COALESCE(s.qty,0)", "min_stock": "p.min_stock", "updated_at": "p.updated_at"}
+	cols := map[string]string{"code": "length(p.code)|p.code", "name": "p.name COLLATE FA", "category_name": "k.name COLLATE FA", "brand_name": "b.name COLLATE FA", "sale_price": "p.sale_price", "stock": "COALESCE(s.qty,0)", "min_stock": "p.min_stock", "updated_at": "p.updated_at"}
 	if cost {
 		cols["purchase_price"], cols["stock_value"] = "p.purchase_price", "COALESCE(s.value,0)"
 	}

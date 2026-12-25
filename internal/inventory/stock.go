@@ -46,7 +46,7 @@ func stockList(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	limit, offset := c.Page()
-	order := orderBy(c, []string{"code", "name", "category_name", "qty", "value", "avg_cost", "min_stock", "shortage", "warehouse_name", "state"}, "name,warehouse_id")
+	order := orderBy(c, []string{"code", "name", "category_name", "qty", "value", "avg_cost", "min_stock", "shortage", "warehouse_name", "state"}, "name COLLATE FA,warehouse_id")
 	rows, err := c.Tx.Rows(q+" SELECT * FROM x"+where+order+" LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	if err != nil {
 		return nil, err
@@ -185,7 +185,7 @@ func turnover(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	limit, offset := c.Page()
-	rows, err := c.Tx.Rows(q+" SELECT * FROM x"+orderBy(c, append([]string{"code", "name"}, cols...), "name")+" LIMIT ? OFFSET ?", append(args, limit, offset)...)
+	rows, err := c.Tx.Rows(q+" SELECT * FROM x"+orderBy(c, append([]string{"code", "name"}, cols...), "name COLLATE FA")+" LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	hideCost(c, append(rows, sums), cols[4:]...)
 	return core.M{"rows": rows, "total": sums["total"], "sums": sums}, err
 }

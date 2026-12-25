@@ -38,3 +38,19 @@ func TestHistoryHidesCosts(t *testing.T) {
 		}
 	}
 }
+
+func TestPersianSort(t *testing.T) {
+	a := coretest.New(t)
+	coretest.Must(t, a, func(c *core.Ctx) error {
+		for _, n := range []string{"یخ", "گاز", "لوله", "پنبه", "تب", "بانداژ", "ژل", "سرنگ", "چسب", "حوله"} {
+			if _, err := c.AddParty("customer", n); err != nil {
+				return err
+			}
+		}
+		got, err := c.Tx.Str("SELECT group_concat(name,' ') FROM (SELECT name FROM customers ORDER BY name COLLATE FA)")
+		if want := "بانداژ پنبه تب چسب حوله ژل سرنگ گاز لوله یخ"; got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+		return err
+	})
+}

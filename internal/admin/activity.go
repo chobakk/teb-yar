@@ -20,7 +20,7 @@ func registerActivity(a *core.App) {
 			out[col] = rows
 		}
 		bs, args := c.BranchSQL("branch_id")
-		users, err := c.Tx.Rows("SELECT id,full_name AS name FROM users WHERE 1"+bs+" ORDER BY full_name", args...)
+		users, err := c.Tx.Rows("SELECT id,full_name AS name FROM users WHERE 1"+bs+" ORDER BY full_name COLLATE FA", args...)
 		out["users"] = users
 		return out, err
 	})

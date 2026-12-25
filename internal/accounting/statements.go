@@ -42,7 +42,7 @@ func trialBalance(c *core.Ctx) (any, error) {
 			COALESCE(SUM(CASE WHEN e.entry_date>=?1 THEN l.debit END),0) AS debit,COALESCE(SUM(CASE WHEN e.entry_date>=?1 THEN l.credit END),0) AS credit
 			FROM journal_lines l JOIN journal_entries e ON e.id=l.entry_id JOIN accounts a ON a.id=l.account_id JOIN accounts k ON k.id=a.parent_id JOIN accounts g ON g.id=k.parent_id
 			WHERE `+live+` AND e.entry_date<=?2`+w+` GROUP BY 1,2,3) l
-		JOIN accounts x ON x.id=l.id WHERE l.opening<>0 OR l.debit<>0 OR l.credit<>0 ORDER BY x.code,l.party_type,party_name`, args...)
+		JOIN accounts x ON x.id=l.id WHERE l.opening<>0 OR l.debit<>0 OR l.credit<>0 ORDER BY x.code,l.party_type,party_name COLLATE FA`, args...)
 	if err != nil {
 		return nil, err
 	}

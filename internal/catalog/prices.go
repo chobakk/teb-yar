@@ -131,7 +131,7 @@ func (in *priceChange) plan(c *core.Ctx) (rows []M, skipped int, err error) {
 		w += " AND p.brand_id=?"
 		args = append(args, in.BrandID)
 	}
-	all, err := c.Tx.Rows("SELECT p.id,p.code,p.name,"+target+" AS old_price,"+base+" AS base FROM products p WHERE "+w+" ORDER BY p.name,p.id", args...)
+	all, err := c.Tx.Rows("SELECT p.id,p.code,p.name,"+target+" AS old_price,"+base+" AS base FROM products p WHERE "+w+" ORDER BY p.name COLLATE FA,p.id", args...)
 	if err != nil {
 		return nil, 0, err
 	}

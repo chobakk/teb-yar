@@ -226,6 +226,9 @@ func dateFilter(c *core.Ctx, col string) (string, []any, error) {
 
 func orderBy(c *core.Ctx, allowed []string, def string) string {
 	if s := c.Q("sort"); slices.Contains(allowed, s) {
+		if strings.HasSuffix(s, "name") {
+			s += " COLLATE FA"
+		}
 		if c.Q("dir") == "desc" {
 			return " ORDER BY " + s + " DESC"
 		}
