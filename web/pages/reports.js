@@ -1,5 +1,5 @@
 // مرکز گزارش‌ها. The list and every report come from the server's registry (internal/reports/registry.go); this page only draws them.
-import { state, api, h, icon, fmt, norm, jalali, button, go, pageHead, textInput, filterBar, card, statTile, barChart, lineChart, dataTable, emptyState, errorPanel, can, lookup, searchCustomers } from '../ui.js';
+import { state, api, h, fmt, norm, jalali, button, go, pageHead, textInput, filterBar, card, statTile, barChart, lineChart, dataTable, emptyState, errorPanel, can, lookup, searchCustomers } from '../ui.js';
 
 const STYLE = `
 .report-list li { display: flex; align-items: center; gap: 4px; border-block-end: 1px solid var(--line); } .report-list li:last-child { border: 0; } .report-list a { flex: 1; display: grid; padding-block: 7px; color: inherit; text-decoration: none; } .report-list a:hover strong { color: var(--primary); } .report-list strong { font-weight: 500; } .report-list small { color: var(--ink-2); font-size: 12.5px; }

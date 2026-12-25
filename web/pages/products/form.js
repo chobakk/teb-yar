@@ -1,5 +1,5 @@
 // Quick add, and the full product form.
-import { h, api, form, field, modal, toast, go, can, tabs, pageHead, button, busy, card, select, checkbox, textInput, textArea, qtyInput, dateInput, lookup, clearLookups, newRequestId, fmt, jalali, enterNext, confirmBox } from '../../ui.js';
+import { h, api, form, field, modal, toast, go, can, tabs, pageHead, button, busy, card, select, textInput, textArea, qtyInput, dateInput, lookup, clearLookups, newRequestId, fmt, jalali, enterNext, confirmBox } from '../../ui.js';
 import { refPicker, refValue, lines, thumb, shrinkImage } from './common.js';
 
 const forget = () => { for (const n of ['categories', 'brands', 'units']) clearLookups(n); };

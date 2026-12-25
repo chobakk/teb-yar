@@ -24,7 +24,7 @@ const saved = () => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {}
 export default {
   title: 'چاپ بارکد و برچسب',
   async render(el, { query }) {
-    const s = { size: '50x30', w: 50, h: 30, cols: 4, rows: 12, skip: 0, shop: true, name: true, price: true, code: true, ...saved(), skip: 0 };
+    const s = { size: '50x30', w: 50, h: 30, cols: 4, rows: 12, shop: true, name: true, price: true, code: true, ...saved(), skip: 0 };
     let items = [];
     const wanted = new Map((query.items ?? '').split(',').filter(Boolean).map(x => x.split(':').map(Number)).map(([id, n]) => [id, n > 0 ? Math.round(n) : 1]));
     if (wanted.size) {

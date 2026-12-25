@@ -1,4 +1,4 @@
-import { h, api, fmt, button, badge, dataTable, dateRange, filterBar, modal, pageHead, tabs, toast } from '../ui.js';
+import { h, api, fmt, button, badge, dataTable, filterBar, modal, pageHead, tabs, toast } from '../ui.js';
 
 const ACTIONS = {
   login: 'ورود', logout: 'خروج', login_failed: 'ورود ناموفق', end_session: 'بیرون کردن کاربر', password: 'تغییر رمز', create: 'ثبت', edit: 'ویرایش', update: 'ویرایش', save: 'ثبت', void: 'ابطال', delete: 'حذف', activate: 'فعال کردن', deactivate: 'غیرفعال کردن',

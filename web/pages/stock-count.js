@@ -1,4 +1,4 @@
-import { h, onScan, api, fmt, can, go, button, card, field, form, filterBar, dataTable, pageHead, tabs, statTile, badge, modal, confirmBox, picker, qtyInput, select, textInput, dateInput, toast, lookup, enterNext, newRequestId, searchProducts, jalali, norm, historyBox } from '../ui.js';
+import { h, onScan, api, fmt, can, go, button, card, field, form, filterBar, dataTable, pageHead, tabs, statTile, badge, modal, confirmBox, picker, qtyInput, select, dateInput, toast, lookup, enterNext, newRequestId, searchProducts, jalali, norm, historyBox } from '../ui.js';
 import { askSerials, goodsTable, kv, printDocument, productLink, scanProduct, statusBadge, STATUS } from './stock-lines.js';
 
 const money = () => can('products.cost');

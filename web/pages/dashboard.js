@@ -1,4 +1,4 @@
-import { state, api, h, icon, fmt, go, button, pageHead, dateRange, select, card, statTile, barChart, lineChart, badge, emptyState, errorPanel, can, moneyUnit } from '../ui.js';
+import { api, h, icon, fmt, go, button, pageHead, dateRange, select, card, statTile, barChart, lineChart, badge, emptyState, errorPanel, can, moneyUnit } from '../ui.js';
 
 const STYLE = `
 .dash-list li { display: flex; gap: 10px; align-items: center; padding-block: 7px; border-block-end: 1px solid var(--line); } .dash-list li:last-child { border: 0; } .dash-list a { color: inherit; text-decoration: none; } .dash-list a:hover { color: var(--primary); } .dash-list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; } .dash-list time { color: var(--ink-2); font-size: 12.5px; white-space: nowrap; }

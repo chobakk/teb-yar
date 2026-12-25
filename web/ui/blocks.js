@@ -1,6 +1,6 @@
 // Attachments, history and payment rows.
 import { fmt, moneyUnit } from './format.js';
-import { h, icon, button, modal, confirmBox, toast, busy, badge, emptyState, errorPanel, uid } from './dom.js';
+import { h, icon, button, modal, confirmBox, toast, busy, badge, emptyState, errorPanel } from './dom.js';
 import { api, lookup } from './api.js';
 import { field, textInput, moneyInput, dateInput, select } from './fields.js';
 
