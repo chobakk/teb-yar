@@ -207,7 +207,7 @@ func syncOrder(c *core.Ctx, id int64) error {
 		before[core.I(i, "product_id")] += core.I(i, "qty")
 	}
 	last := map[int64]bool{}
-	any, all := false, true
+	some, all := false, true
 	for _, i := range items {
 		p, qty := core.I(i, "product_id"), core.I(i, "qty")
 		before[p] -= qty
@@ -216,7 +216,7 @@ func syncOrder(c *core.Ctx, id int64) error {
 			n = min(n, qty)
 		}
 		last[p] = true
-		any, all = any || n > 0, all && n >= qty
+		some, all = some || n > 0, all && n >= qty
 		if err := c.Tx.Update("purchase_order_items", core.I(i, "id"), M{"received_qty": n}); err != nil {
 			return err
 		}
@@ -224,7 +224,7 @@ func syncOrder(c *core.Ctx, id int64) error {
 	status := "open"
 	if all {
 		status = "received"
-	} else if any {
+	} else if some {
 		status = "partial"
 	}
 	_, err = c.Tx.Exec("UPDATE purchase_orders SET status=? WHERE id=? AND status<>'cancelled'", status, id)

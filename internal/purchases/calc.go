@@ -4,18 +4,18 @@ import "tebyar/internal/core"
 
 // calcLine is one invoice line: what the user enters, then what Calc works out.
 type calcLine struct {
-	UnitQty  int64 `json:"unit_qty"` // thousandths of the chosen unit
-	Price    int64 `json:"price"`    // per chosen unit
-	Discount int64 `json:"discount"`
-	TaxRate  int64 `json:"tax_rate"`
-	Service  bool  `json:"is_service"`
+	UnitQty  int64 // thousandths of the chosen unit
+	Price    int64 // per chosen unit
+	Discount int64
+	TaxRate  int64
+	Service  bool
 
-	Gross           int64 `json:"gross"`
-	InvoiceDiscount int64 `json:"invoice_discount"`
-	Net             int64 `json:"net"`
-	Tax             int64 `json:"tax"`
-	ExtraCost       int64 `json:"extra_cost"`
-	Value           int64 `json:"value"` // what enters stock (or, for a service, expense)
+	Gross           int64
+	InvoiceDiscount int64
+	Net             int64
+	Tax             int64
+	ExtraCost       int64
+	Value           int64 // what enters stock (or, for a service, expense)
 }
 
 type totals struct {

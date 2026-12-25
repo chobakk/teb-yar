@@ -115,7 +115,7 @@ func list(c *core.Ctx) (any, error) {
 		(SELECT COUNT(*) FROM purchase_items i WHERE i.purchase_id=d.id) AS item_count,EXISTS(SELECT 1 FROM purchase_returns x WHERE x.purchase_id=d.id AND x.status='posted') AS has_return`,
 		"purchases d JOIN suppliers s ON s.id=d.supplier_id JOIN v_purchase_balance b ON b.purchase_id=d.id JOIN branches r ON r.id=d.branch_id JOIN warehouses w ON w.id=d.warehouse_id", f,
 		"COALESCE(SUM(CASE WHEN d.status='posted' THEN d.total END),0) AS total,COALESCE(SUM(CASE WHEN d.status='posted' THEN b.paid END),0) AS paid,COALESCE(SUM(b.remaining),0) AS remaining",
-		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "CAST(d.number AS INTEGER),d.number", "supplier_name": "s.name", "total": "d.total", "remaining": "b.remaining", "due_date": "d.due_date"}, "d.doc_date DESC,d.id DESC"))
+		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.id", "supplier_name": "s.name", "total": "d.total", "remaining": "b.remaining", "due_date": "d.due_date"}, "d.doc_date DESC,d.id DESC"))
 	if err != nil {
 		return nil, err
 	}
