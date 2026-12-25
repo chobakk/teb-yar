@@ -144,7 +144,7 @@ var attachmentPerms = map[string][2]string{
 }
 
 // historyPerms are the documents without attachments whose changes their own users may read; the rest need audit.view.
-var historyPerms = map[string]string{"party_adjustment": "parties.adjust", "sale_return": "sales.view", "purchase_return": "purchases.view", "purchase_order": "purchases.view"}
+var historyPerms = map[string]string{"party_adjustment": "parties.adjust", "sale_return": "sales.view", "purchase_return": "purchases.view", "purchase_order": "purchases.view", "fund_transfer": "treasury.view", "check_event": "checks.view"}
 
 func (c *Ctx) attachmentAccess(owner string, write bool) error {
 	p, ok := attachmentPerms[owner]
