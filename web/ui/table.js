@@ -83,7 +83,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
       return tr;
     }));
     const summed = columns.some(c => c.sum) && all.length > 0 && columns.some(c => c.sum && totalOf(c) !== null);
-    tfoot.replaceChildren(...(summed ? [h('tr', columns.map((c, i) => c.sum ? h('td', { class: `n ${totalOf(c) < 0 ? 'neg' : ''}` }, cellText(totalOf(c), c.type)) : h('td', i === 0 ? 'جمع کل' : '')), actions.length ? h('td') : null)] : []));
+    tfoot.replaceChildren(...(summed ? [h('tr', columns.map((c, i) => c.sum ? h('td', { class: `n ${totalOf(c) < 0 ? 'neg' : ''}` }, cellText(totalOf(c), c.type)) : h('td', { class: 'nowrap' }, i === 0 ? 'جمع کل' : '')), actions.length ? h('td') : null)] : []));
     wrap.hidden = !all.length;
     state.replaceChildren(...(all.length ? [] : [empty instanceof Node ? empty : emptyState(empty)]));
     count.textContent = total ? `${fmt.num(total)} مورد${hasMoney ? ` · مبالغ به ${moneyUnit()}` : ''}` : '';

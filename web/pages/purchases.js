@@ -51,7 +51,7 @@ async function renderList(el, query) {
   const list = dataTable({
     exportName: 'فاکتورهای خرید', empty: emptyState('خریدی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'خرید تازه', icon: 'plus', run: () => go('#/purchases/new') }),
     load: p => api.get('/api/purchases', { ...params(), ...p }), onrow: r => go(`#/purchases/${r.id}`), rowClass: r => r.status === 'void' ? 'muted' : null,
-    columns: [{ key: 'number', label: 'شماره', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true }, { key: 'supplier_name', label: 'تأمین‌کننده', sortable: true }, { key: 'supplier_invoice_no', label: 'فاکتور فروشنده' },
+    columns: [{ key: 'number', label: 'شماره', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true }, { key: 'supplier_name', label: 'تأمین‌کننده', sortable: true }, { key: 'supplier_invoice_no', label: 'فاکتور تأمین‌کننده' },
       branches.length > 1 && { key: 'branch_name', label: 'شعبه' }, ...money, { key: 'due_date', label: 'سررسید', type: 'date', sortable: true },
       { key: 'status', label: 'وضعیت', render: r => [badge(...payState(r)), !!r.has_return && [' ', badge('برگشتی دارد', 'info')]] }],
     actions: [
@@ -141,7 +141,7 @@ async function detail(el, id) {
       { key: 'files', label: 'پیوست‌ها', render: () => attachmentsBox('purchase', id, { readonly: !can('purchases.create') }) },
       seen && { key: 'history', label: 'تاریخچه', render: () => historyBox('purchase', id) },
     ].filter(Boolean)),
-    card('مشخصات', kv([['تأمین‌کننده', can('suppliers.view') ? h('a', { href: `#/suppliers/${p.supplier_id}` }, p.supplier_name) : p.supplier_name], ['تلفن', p.supplier_phone && h('span', { class: 'ltr' }, p.supplier_phone)], ['فاکتور فروشنده', p.supplier_invoice_no && h('span', { class: 'ltr' }, p.supplier_invoice_no)],
+    card('مشخصات', kv([['تأمین‌کننده', can('suppliers.view') ? h('a', { href: `#/suppliers/${p.supplier_id}` }, p.supplier_name) : p.supplier_name], ['تلفن', p.supplier_phone && h('span', { class: 'ltr' }, p.supplier_phone)], ['فاکتور تأمین‌کننده', p.supplier_invoice_no && h('span', { class: 'ltr' }, p.supplier_invoice_no)],
       ['انبار', p.warehouse_name], ['شعبه', p.branch_name], ['سفارش', p.order_id && h('a', { href: `#/purchase-orders/${p.order_id}` }, `شماره ${p.order_number}`)], ['ثبت‌کننده', p.user_name], ['توضیح', p.note]]),
     seen && h('div', { class: 'totals', style: { marginBlockStart: '12px' } }, [['جمع ردیف‌ها', p.gross], ['تخفیف', -(p.item_discount + p.invoice_discount)], ['مالیات', p.tax], ['کرایه حمل', p.freight], ['هزینه‌های دیگر', p.other_cost], ['مبلغ کل', p.total]].filter(([k, v]) => v || k === 'مبلغ کل').map(([k, v]) => [h('span', k), h('span', { class: 'n' }, fmt.money(v))])))));
 }

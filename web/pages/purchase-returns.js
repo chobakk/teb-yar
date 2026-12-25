@@ -125,7 +125,7 @@ async function detail(el, id) {
       can('accounting.view') && { key: 'journal', label: 'سند حسابداری', render: () => journalTable(r.journal) },
       can('audit.view') && { key: 'history', label: 'تاریخچه', render: () => historyBox('purchase_return', id) },
     ].filter(Boolean)),
-    card('مشخصات', kv([['خرید', h('a', { href: `#/purchases/${r.purchase_id}` }, `شماره ${r.purchase_number}`)], ['تاریخ خرید', fmt.date(r.purchase_date)], ['فاکتور فروشنده', r.supplier_invoice_no && h('span', { class: 'ltr' }, r.supplier_invoice_no)], ['انبار', r.warehouse_name], ['دلیل', r.reason], ['ثبت‌کننده', r.user_name]]))));
+    card('مشخصات', kv([['خرید', h('a', { href: `#/purchases/${r.purchase_id}` }, `شماره ${r.purchase_number}`)], ['تاریخ خرید', fmt.date(r.purchase_date)], ['فاکتور تأمین‌کننده', r.supplier_invoice_no && h('span', { class: 'ltr' }, r.supplier_invoice_no)], ['انبار', r.warehouse_name], ['دلیل', r.reason], ['ثبت‌کننده', r.user_name]]))));
 }
 
 export default {
