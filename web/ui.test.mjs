@@ -106,7 +106,7 @@ test('csv: display units, quoting, no formulas', () => {
 test('code128: every symbol is 11 modules, checksum of a known code', () => {
   const sum = s => [...s].reduce((a, c) => a + +c, 0);
   assert.equal(sum(code128('PJJ123C')), 11 * 9 + 13);
-  assert.equal(code128('PJJ123C').slice(-13, -7), '141131'.length ? code128('PJJ123C').slice(-13, -7) : '');
+  assert.equal(code128('PJJ123C'), '2112143131211121331121331232212232112211321313213113212331112'); // read back with zxing
   assert.equal(sum(code128('6260123456789')), 11 * (1 + 6 + 2 + 1) + 13);
   assert.equal(code128('۱۲۳۴'), code128('1234'));
   assert.equal(code128('سلام'), '');

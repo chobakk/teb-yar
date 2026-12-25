@@ -1,5 +1,5 @@
 // dataTable.
-import { fmt, norm, moneyUnit } from './format.js';
+import { can, fmt, norm, moneyUnit } from './format.js';
 import { h, icon, button, badge, menu, emptyState, errorPanel, busy } from './dom.js';
 import { exportCSV, exportXLSX, printHTML, printHeader, plainTable } from './print.js';
 
@@ -12,7 +12,7 @@ export const cellText = (v, type) => ({ money: fmt.money, qty: fmt.qty, percent:
  *    all matching rows. Sorting happens here when every row is loaded; otherwise only columns with sortable:true sort, through load.
  *  o.pageSize (50), onrow(row), empty (text or node), title, exportName, toolbar:[nodes], rowClass(row), landscape (print).
  *  o.actions: [{label, icon, danger, show(row), run(row)}]; the first three are buttons, the rest go in a menu.
- *  Export and print buttons appear when title or exportName is given.
+ *  Export and print appear when title or exportName is given; Excel and CSV need the permission export.use.
  *  Element: .reload({keepPage}) (goes to page 1 unless keepPage), .setRows(rows), .rows (loaded rows), .values of the last load in .result. */
 export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, actions = [], empty = 'موردی برای نمایش نیست.', title, exportName, toolbar: tools = [], rowClass, landscape }) {
   columns = columns.filter(Boolean);
@@ -23,8 +23,8 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
   const count = h('span', { class: 'table-count' });
   const name = exportName ?? title;
   const exportBtn = name && button('خروجی', { icon: 'download', ghost: true, 'aria-haspopup': 'menu', onclick: () => menu(exportBtn, [
-    { label: 'فایل اکسل', icon: 'excel', run: () => busy(exportBtn, async () => exportXLSX(name, columns.filter(exportable), await dump())) },
-    { label: 'فایل CSV', icon: 'file', run: () => busy(exportBtn, async () => exportCSV(name, columns.filter(exportable), await dump())) },
+    can('export.use') && { label: 'فایل اکسل', icon: 'excel', run: () => busy(exportBtn, async () => exportXLSX(name, columns.filter(exportable), await dump())) },
+    can('export.use') && { label: 'فایل CSV', icon: 'file', run: () => busy(exportBtn, async () => exportCSV(name, columns.filter(exportable), await dump())) },
     { label: 'چاپ', icon: 'print', run: () => busy(exportBtn, print) },
   ]) });
   const head = h('div', { class: 'table-head' }, title && h('h2', title), h('div', { class: 'toolbar' }, tools), h('div', { class: 'table-tools' }, count, exportBtn));
@@ -47,7 +47,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
     let out = c.render ? c.render(r) : c.type === 'badge' ? (c.tones?.[v] ?? v) : cellText(v, c.type);
     if (c.type === 'badge' && out !== null && out !== undefined && out !== '' && !(out instanceof Node)) out = Array.isArray(out) ? badge(...out) : badge(out);
     const number = NUMBERS.includes(c.type);
-    return h('td', { class: [number || c.type === 'date' || c.type === 'datetime' ? 'n' : '', number && v < 0 ? 'neg' : ''].join(' ').trim() || null }, out);
+    return h('td', { class: [number || c.type === 'date' || c.type === 'datetime' ? 'n' : '', number && v < 0 ? 'neg' : '', typeof out === 'string' && !/\s/.test(out) ? 'nowrap' : ''].join(' ').trim() || null }, out);
   }
   function actionCell(r) {
     const list = actions.filter(a => !a.show || a.show(r)), shown = list.length > 4 ? 3 : 4;
@@ -66,7 +66,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
     thead.replaceChildren(h('tr', columns.map(c => {
       const can = c.key && c.label && c.sortable !== false && (complete() ? c.type !== 'node' || c.exportValue : c.sortable), on = sort === c.key;
       return h('th', { scope: 'col', style: c.width ? { width: typeof c.width === 'number' ? `${c.width}px` : c.width } : null, class: NUMBERS.includes(c.type) ? 'n' : null, 'aria-sort': on ? (dir > 0 ? 'ascending' : 'descending') : null },
-        can ? h('button', { type: 'button', onclick: () => sortBy(c.key) }, c.label, icon(on ? (dir > 0 ? 'chevron-up' : 'chevron-down') : 'dot', 12)) : c.label);
+        can ? h('button', { type: 'button', onclick: () => sortBy(c.key) }, c.label, icon(on ? (dir > 0 ? 'chevron-up' : 'chevron-down') : 'sort', 12)) : c.label);
     }), actions.length ? h('th', { class: 'row-actions' }, h('span', { class: 'sr-only' }, 'کارها')) : null));
   }
   function draw() {
@@ -129,11 +129,12 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
     return out;
   }
   // Raw wire values where there are any; otherwise what the cell shows.
+  const shown = (c, r) => cell(c, r).textContent.replaceAll('\u200e', '');
   const value = (c, r) => {
     if (c.exportValue) return c.exportValue(r);
-    if (c.type === 'badge') return cell(c, r).textContent;
+    if (c.type === 'badge') return shown(c, r);
     if (c.type && c.type !== 'text' && r[c.key] !== undefined) return r[c.key];
-    return c.render ? cell(c, r).textContent : r[c.key] ?? '';
+    return c.render ? shown(c, r) : r[c.key] ?? '';
   };
   const dump = async () => { const cols = columns.filter(exportable); return (await allRows()).map(r => cols.map(c => value(c, r))); };
   async function print() {
