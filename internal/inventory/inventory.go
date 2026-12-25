@@ -266,7 +266,7 @@ var refSQL = map[string][3]string{ // title, page, query for (number, party, kin
 	"purchase_return": {"برگشت از خرید", "purchase-returns", "SELECT CAST(d.number AS TEXT) number,x.name party,'' kind FROM purchase_returns d JOIN suppliers x ON x.id=d.supplier_id WHERE d.id=?"},
 	"stock_document":  {"سند انبار", "stock-docs", "SELECT CAST(number AS TEXT) number,'' party,kind FROM stock_documents WHERE id=?"},
 	"stock_count":     {"انبارگردانی", "stock-count", "SELECT CAST(number AS TEXT) number,'' party,'' kind FROM stock_counts WHERE id=?"},
-	"transfer":        {"انتقال بین انبارها", "transfers", "SELECT CAST(d.number AS TEXT) number,f.name||' ← '||t.name party,'' kind FROM transfers d JOIN warehouses f ON f.id=d.from_warehouse_id JOIN warehouses t ON t.id=d.to_warehouse_id WHERE d.id=?"},
+	"transfer":        {"حوالهٔ انتقال", "transfers", "SELECT CAST(d.number AS TEXT) number,f.name||' ← '||t.name party,'' kind FROM transfers d JOIN warehouses f ON f.id=d.from_warehouse_id JOIN warehouses t ON t.id=d.to_warehouse_id WHERE d.id=?"},
 }
 
 func (r *refs) get(source string, id int64) (ref, error) {

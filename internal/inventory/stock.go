@@ -224,6 +224,11 @@ func productInfo(c *core.Ctx) (any, error) {
 		hideCost(c, rows, "value")
 		out[key] = rows
 	}
+	units, err := c.Tx.Rows("SELECT u.name,pu.factor FROM product_units pu JOIN units u ON u.id=pu.unit_id WHERE pu.product_id=? ORDER BY pu.factor", id)
+	if err != nil {
+		return nil, err
+	}
+	out["units"] = append([]core.M{{"name": out["unit_name"], "factor": 1000}}, units...)
 	var qty int64
 	for _, r := range out["by_warehouse"].([]core.M) {
 		qty += core.I(r, "qty")
