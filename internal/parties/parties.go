@@ -367,17 +367,17 @@ func (k kind) list(c *Ctx) (any, error) {
 		dir = "DESC"
 	}
 	order := c.Q("sort")
-	if !slices.Contains(strings.Fields("name phone balance last_date created_at code "+k.pick("credit_limit points", "payment_days")), order) {
+	if !slices.Contains(strings.Fields("name phone balance debtor creditor last_date created_at code "+k.pick("credit_limit points", "payment_days")), order) {
 		order = "name"
 	}
 	if order == "code" {
 		order = "CAST(t.code AS INTEGER) " + dir + ",t.code"
-	} else if order != "balance" && order != "last_date" { // these two are not columns of the table
+	} else if !slices.Contains([]string{"balance", "debtor", "creditor", "last_date"}, order) { // these are not columns of the table
 		order = "t." + order
 	}
 	limit, offset := c.Page()
 	cols := k.pick("t.group_id,g.name AS group_name,t.credit_limit,t.discount_rate,t.price_level_id,t.is_vip,t.points,t.birth_date", "t.contact_name,t.payment_days")
-	rows, err := c.Tx.Rows("SELECT t.id,t.code,t.name,t.phone,t.phone2,t.address,t.national_id,t.active,t.created_at,"+cols+",COALESCE(b.balance,0) AS balance,"+k.lastDate()+" AS last_date"+from+
+	rows, err := c.Tx.Rows("SELECT t.id,t.code,t.name,t.phone,t.phone2,t.address,t.national_id,t.active,t.created_at,"+cols+",COALESCE(b.balance,0) AS balance,MAX(COALESCE(b.balance,0),0) AS debtor,MAX(-COALESCE(b.balance,0),0) AS creditor,"+k.lastDate()+" AS last_date"+from+
 		" ORDER BY "+order+" "+dir+",t.id LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	total := sums["n"]
 	delete(sums, "n")

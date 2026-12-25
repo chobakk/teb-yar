@@ -183,7 +183,7 @@ func TestListAndSums(t *testing.T) {
 			}
 		}
 	}
-	for _, s := range strings.Fields("name phone balance last_date created_at code credit_limit points payment_days ;drop") {
+	for _, s := range strings.Fields("name phone balance debtor creditor last_date created_at code credit_limit points payment_days ;drop") {
 		tc.Do("GET", "/api/customers?dir=desc&sort="+strings.ReplaceAll(s, ";", "%3B"), nil, 200, nil)
 		tc.Do("GET", "/api/suppliers?sort="+strings.ReplaceAll(s, ";", "%3B"), nil, 200, nil)
 	}
@@ -287,10 +287,27 @@ func TestStatementAndDetail(t *testing.T) {
 		t.Errorf("closing %v", out["closing"])
 	}
 	tc.Do("GET", path+"/statement?from=2026-12-02&to=2026-12-01", nil, 400, nil)
+	coretest.Must(t, a, func(c *Ctx) error { // the cheque bounces: its amount is owed again
+		p := core.Party{Type: "customer", ID: id}
+		if err := c.CheckEvent(1, "bounce", today, "open", "bounced", ""); err != nil {
+			return err
+		}
+		ev, _ := c.Tx.Int("SELECT MAX(id) FROM check_events")
+		if err := c.Tx.Update("checks", 1, M{"status": "bounced"}); err != nil {
+			return err
+		}
+		_, err := c.Post(core.Entry{Date: today, Desc: "برگشت چک", SourceType: "check_event", SourceID: ev, BranchID: 1, Lines: []core.Line{core.Dr("ar", 2000, p), core.Cr("notes_rec", 2000, p)}})
+		return err
+	})
+	tc.Do("GET", path+"/statement?from="+today, nil, 200, &out)
+	rows = out["rows"].([]any)
+	if last := rows[len(rows)-1].(obj); last["link"] != "#/checks/1" || last["doc_number"] != "77" || num(t, out, "closing") != 12_000 || len(out["checks"].([]any)) != 0 {
+		t.Errorf("%v", out)
+	}
 
 	tc.Do("GET", path, nil, 200, &out)
 	totals := out["totals"].(obj)
-	for key, want := range map[string]int64{"total": 15_000, "paid": 6000, "open": 11_000, "overdue": 6000, "count": 2, "net": 15_000} {
+	for key, want := range map[string]int64{"total": 15_000, "paid": 4000, "open": 11_000, "overdue": 6000, "count": 2, "net": 15_000} {
 		if num(t, totals, key) != want {
 			t.Errorf("%s = %v, want %d", key, totals[key], want)
 		}
@@ -393,6 +410,10 @@ func TestInstallmentsInReports(t *testing.T) {
 	tc.Do("GET", fmt.Sprintf("/api/customers/%d/statement", id), nil, 200, &out)
 	if len(out["installments"].([]any)) != 2 {
 		t.Errorf("%v", out["installments"])
+	}
+	tc.Do("GET", fmt.Sprintf("/api/customers/%d", id), nil, 200, &out)
+	if inv := out["open_invoices"].([]any)[0].(obj); num(t, out, "totals", "overdue") != 1000 || num(t, out, "totals", "open") != 2000 || inv["next_due"] != "2026-12-01" {
+		t.Errorf("only the late instalment is overdue: %v", out["totals"])
 	}
 }
 

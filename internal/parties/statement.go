@@ -14,7 +14,7 @@ var sources = map[string]struct{ title, number, link, perm string }{
 	"purchase_return": {"برگشت از خرید", "SELECT number FROM purchase_returns WHERE id=?", "#/purchase-returns/", "purchases.return"},
 	"receipt":         {"دریافت", "SELECT number FROM receipts WHERE id=?", "#/receipts/", "treasury.view"},
 	"payment":         {"پرداخت", "SELECT number FROM payments WHERE id=?", "#/payments/", "treasury.view"},
-	"check_event":     {"چک", "", "", ""},
+	"check_event":     {"چک", "SELECT k.number FROM check_events v JOIN checks k ON k.id=v.check_id WHERE v.id=?", "#/checks/", "checks.view"},
 	adjustmentSource:  {"", "SELECT number FROM party_adjustments WHERE id=?", "", ""},
 }
 
@@ -105,8 +105,15 @@ func describe(c *Ctx, r M) error {
 	}
 	switch {
 	case s.link != "" && c.Can(s.perm):
-		r["link"] = s.link + fmt.Sprint(core.I(r, "source_id"))
-	case (!ok || core.S(r, "source_type") == "check_event") && c.Can("accounting.view"):
+		id := core.I(r, "source_id")
+		if core.S(r, "source_type") == "check_event" { // the page is that of the cheque
+			var err error
+			if id, err = c.Tx.Int("SELECT check_id FROM check_events WHERE id=?", id); err != nil {
+				return err
+			}
+		}
+		r["link"] = s.link + fmt.Sprint(id)
+	case !ok && c.Can("accounting.view"):
 		r["link"] = "#/journal/" + fmt.Sprint(core.I(r, "entry_id"))
 	}
 	if core.S(r, "source_type") == adjustmentSource {

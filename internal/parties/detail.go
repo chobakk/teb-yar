@@ -1,20 +1,23 @@
 package parties
 
-import "tebyar/internal/core"
+import (
+	"strings"
 
-// detail is everything the page of one customer or supplier shows. Lists the user may not see are null.
+	"tebyar/internal/core"
+)
+
+// detail is the record itself plus everything the page of one customer or supplier shows. Lists the user may not see are null.
 // Document lists and their totals follow the user's branch; the balance is one for the whole shop.
 func (k kind) detail(c *Ctx) (any, error) {
 	id, err := c.ID()
 	if err != nil {
 		return nil, err
 	}
-	p, err := k.row(c, id)
+	out, err := k.row(c, id)
 	if err != nil {
 		return nil, err
 	}
-	out := M{"party": p}
-	p["national_id_problem"] = nationalIDProblem(core.S(p, "national_id"))
+	out["national_id_problem"] = nationalIDProblem(core.S(out, "national_id"))
 	if c.Can(k.doc() + "s.view") {
 		if err := k.addInvoices(c, id, out); err != nil {
 			return nil, err
@@ -44,7 +47,7 @@ func (k kind) detail(c *Ctx) (any, error) {
 				return nil, err
 			}
 		}
-		if out["points"], err = c.Tx.Rows("SELECT id,points,reason,source_type,source_id,at FROM loyalty_points WHERE customer_id=? ORDER BY id DESC", id); err != nil {
+		if out["points_history"], err = c.Tx.Rows("SELECT id,points,reason,source_type,source_id,at FROM loyalty_points WHERE customer_id=? ORDER BY id DESC", id); err != nil {
 			return nil, err
 		}
 	}
@@ -60,7 +63,14 @@ func (k kind) addInvoices(c *Ctx, id int64, out M) error {
 	returns := k.pick("sales_returns", "purchase_returns")
 	bs, ba := c.BranchSQL("d.branch_id")
 	args := append([]any{id}, ba...)
-	rows, err := c.Tx.Rows("SELECT d.id,d.number,d.doc_date,d.due_date,d.total,d.status,d.note"+k.pick(",d.is_installment", ",d.supplier_invoice_no")+",b.paid,b.remaining FROM "+doc+"s d JOIN v_"+doc+"_balance b ON b."+doc+"_id=d.id WHERE d."+col+"=?"+bs+" ORDER BY d.doc_date DESC,d.id DESC", args...)
+	// next_due and overdue: for an instalment sale from its open instalments, otherwise from the invoice itself.
+	due := ",COALESCE(NULLIF(d.due_date,''),d.doc_date) AS next_due,CASE WHEN COALESCE(NULLIF(d.due_date,''),d.doc_date)<@today THEN b.remaining ELSE 0 END AS overdue"
+	if k == "customer" {
+		due = `,COALESCE((SELECT MIN(i.due_date) FROM installments i WHERE i.sale_id=d.id AND i.status='open'),NULLIF(d.due_date,''),d.doc_date) AS next_due,
+			COALESCE((SELECT SUM(CASE WHEN i.due_date<@today THEN i.amount-i.paid ELSE 0 END) FROM installments i WHERE i.sale_id=d.id AND i.status='open'),CASE WHEN COALESCE(NULLIF(d.due_date,''),d.doc_date)<@today THEN b.remaining ELSE 0 END) AS overdue`
+	}
+	due = strings.ReplaceAll(due, "@today", "'"+c.Today()+"'")
+	rows, err := c.Tx.Rows("SELECT d.id,d.number,d.doc_date,d.due_date,d.total,d.status,d.note"+k.pick(",d.is_installment", ",d.supplier_invoice_no")+",b.paid,b.remaining"+due+" FROM "+doc+"s d JOIN v_"+doc+"_balance b ON b."+doc+"_id=d.id WHERE d."+col+"=?"+bs+" ORDER BY d.doc_date DESC,d.id DESC", args...)
 	if err != nil {
 		return err
 	}
@@ -78,14 +88,7 @@ func (k kind) addInvoices(c *Ctx, id int64, out M) error {
 		if rem := core.I(r, "remaining"); rem > 0 {
 			open = append(open, r)
 			openTotal += rem
-			due := core.S(r, "due_date")
-			if due == "" {
-				due = core.S(r, "doc_date")
-			}
-			if due < c.Today() {
-				r["overdue"] = true
-				overdue += rem
-			}
+			overdue += core.I(r, "overdue")
 		}
 	}
 	returned, err := c.Tx.Rows("SELECT d.id,d.number,d.doc_date,d.total,d.status,d.reason FROM "+returns+" d WHERE d."+col+"=?"+bs+" ORDER BY d.doc_date DESC,d.id DESC", args...)

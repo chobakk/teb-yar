@@ -20,6 +20,8 @@ type adjustment struct {
 	Version   int64  `json:"version"`
 }
 
+// adjustmentSource names these documents in the journal and in document_versions. Their audit lines go under the
+// customer or supplier, so that they show in the history on that page.
 const adjustmentSource = "party_adjustment"
 
 var adjustmentTitles = map[string]string{"opening": "ماندهٔ اول", "debit": "سند بدهکار", "credit": "سند بستانکار"}
@@ -119,7 +121,7 @@ func saveAdjustment(c *Ctx, id int64, in adjustment) (int64, error) {
 		if id, err = c.Tx.Insert("party_adjustments", m); err != nil {
 			return 0, err
 		}
-		c.Audit("create", adjustmentSource, id, fmt.Sprintf("ثبت %s %s «%s»", title, k.title(), name), nil, m)
+		c.Audit("create", in.PartyType, in.PartyID, fmt.Sprintf("ثبت %s شمارهٔ %d", title, m["number"]), nil, m)
 	} else if err = c.Tx.Update("party_adjustments", id, m); err != nil {
 		return 0, err
 	}
@@ -204,7 +206,7 @@ func editAdjustment(c *Ctx) (any, error) {
 		return nil, err
 	}
 	now, err := getAdjustment(c, id)
-	c.Audit("edit", adjustmentSource, id, fmt.Sprintf("ویرایش %s شمارهٔ %d", adjustmentTitles[in.Kind], core.I(old, "number")), old, now)
+	c.Audit("edit", in.PartyType, in.PartyID, fmt.Sprintf("ویرایش %s شمارهٔ %d", adjustmentTitles[in.Kind], core.I(old, "number")), old, now)
 	return now, err
 }
 
@@ -224,6 +226,6 @@ func voidAdjustment(c *Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Audit("void", adjustmentSource, id, fmt.Sprintf("ابطال %s شمارهٔ %d: %s", adjustmentTitles[core.S(old, "kind")], core.I(old, "number"), in.Reason), old, nil)
+	c.Audit("void", core.S(old, "party_type"), core.I(old, "party_id"), fmt.Sprintf("ابطال %s شمارهٔ %d: %s", adjustmentTitles[core.S(old, "kind")], core.I(old, "number"), in.Reason), old, nil)
 	return nil, c.Tx.Update("party_adjustments", id, M{"status": "void"})
 }
