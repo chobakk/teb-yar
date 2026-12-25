@@ -15,8 +15,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 //go:embed schema.sql
@@ -63,7 +61,7 @@ func OpenWith(path string, beforeMigrate func(string) error) (*App, error) {
 
 func openFile(path string) (*sql.DB, error) {
 	// Rollback journal, not WAL: no -wal/-shm files stay beside the database.
-	db, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(DELETE)&_pragma=synchronous(FULL)&_txlock=immediate")
+	db, err := sqlOpen(path, "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(DELETE)&_pragma=synchronous(FULL)&_txlock=immediate")
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +207,7 @@ func VerifyFile(path string) error {
 	if _, err := os.Stat(path); err != nil {
 		return Errf("فایل پشتیبان پیدا نشد.")
 	}
-	db, err := sql.Open("sqlite", path+"?_pragma=query_only(1)")
+	db, err := sqlOpen(path, "?_pragma=query_only(1)")
 	if err != nil {
 		return err
 	}

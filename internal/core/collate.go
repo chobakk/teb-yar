@@ -3,8 +3,6 @@ package core
 import (
 	"cmp"
 	"strings"
-
-	"modernc.org/sqlite"
 )
 
 const persianOrder = "ءآائبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی"
@@ -23,7 +21,9 @@ var faRank = func() map[rune]int32 {
 	return m
 }()
 
-func compareFA(a, b string) int {
+// CompareFA orders text by the Persian alphabet. Queries use it as COLLATE FA. The schema never does, so other programs
+// can still open the database.
+func CompareFA(a, b string) int {
 	ra, rb := []rune(a), []rune(b)
 	for i := 0; i < len(ra) && i < len(rb); i++ {
 		if ra[i] == rb[i] {
@@ -45,6 +45,3 @@ func compareFA(a, b string) int {
 	}
 	return strings.Compare(a, b)
 }
-
-// Queries sort names with COLLATE FA. The schema never uses it, so other programs can still open the database.
-func init() { sqlite.MustRegisterCollationUtf8("FA", compareFA) }
