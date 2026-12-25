@@ -122,7 +122,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
     if (complete()) return sorted(all);
     const out = [];
     while (out.length < total) {
-      const got = unpack(await load(params(out.length, 1000))).rows ?? [];
+      const got = unpack(await load(params(out.length, 5000))).rows ?? [];
       if (!got.length) break;
       out.push(...got);
     }
