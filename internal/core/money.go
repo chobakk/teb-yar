@@ -309,6 +309,14 @@ func (c *Ctx) undoMoney(kind string, id int64, reason string) (M, error) {
 		if S(ch, "status") != want {
 			return nil, Errf("وضعیت چک %s تغییر کرده است؛ اول وضعیت چک را برگردانید.", S(ch, "number"))
 		}
+		if endorsed { // a bounced cheque can be passed on again by a later payment
+			if last, err := c.Tx.Int("SELECT MAX(id) FROM payments WHERE check_id=? AND status='posted'", cid); err != nil || last != id {
+				if err == nil {
+					err = Errf("چک %s برگشت خورده و دوباره به شخص دیگری واگذار شده است؛ این پرداخت دیگر باطل نمی‌شود.", S(ch, "number"))
+				}
+				return nil, err
+			}
+		}
 		if err := c.Tx.Update("checks", cid, M{"status": to, "endorsed_to": nil}); err != nil {
 			return nil, err
 		}
