@@ -75,7 +75,7 @@ func ledgerBook(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	limit, offset := c.Page()
-	rows, err := c.Tx.Rows(`SELECT l.id,e.id AS entry_id,e.number,e.entry_date,e.kind,e.source_type,e.source_id,`+sourceNumber+`,l.account_id,a.code,a.name AS account_name,l.party_type,l.party_id,`+partyName+`,
+	rows, err := c.Tx.Rows(`SELECT l.id,e.id AS entry_id,e.number,e.entry_date,e.kind,e.source_type,e.source_id,`+sourceCols+`,l.account_id,a.code,a.name AS account_name,l.party_type,l.party_id,`+partyName+`,
 		COALESCE(NULLIF(l.description,''),e.description) AS description,l.debit,l.credit,l.balance
 		FROM (SELECT * FROM (SELECT l.*,e.entry_date,e.number,SUM(l.debit-l.credit) OVER (ORDER BY e.entry_date,e.number,l.id) AS balance`+join+`) WHERE entry_date>=? ORDER BY entry_date,number,id LIMIT ? OFFSET ?) l
 		JOIN journal_entries e ON e.id=l.entry_id JOIN accounts a ON a.id=l.account_id ORDER BY e.entry_date,e.number,l.id`, append(args, from, limit, offset)...)

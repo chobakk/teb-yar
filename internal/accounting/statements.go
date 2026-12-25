@@ -146,7 +146,8 @@ func ProfitLoss(c *core.Ctx, from, to string, branchID int64) (PL, error) {
 	return p, nil
 }
 
-// incomeStatement compares with ?compare=prev (default), year or none.
+// incomeStatement compares with ?compare=prev (default), year or none. A period that is still running ends today,
+// and the earlier one is cut at the same day, so that nine months are not compared with twelve.
 func incomeStatement(c *core.Ctx) (any, error) {
 	branch, err := branchOf(c)
 	if err != nil {
@@ -156,16 +157,21 @@ func incomeStatement(c *core.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	cur, err := ProfitLoss(c, from, to, branch)
+	until := max(from, min(to, c.Today()))
+	cur, err := ProfitLoss(c, from, until, branch)
 	if err != nil {
 		return nil, err
 	}
 	out := core.M{"current": cur}
 	if cmp := c.Q("compare"); cmp != "none" && c.Q("from") != "" {
+		months := wholeMonths(from, to)
 		if cmp == "year" {
-			from, to = shiftMonths(from, -12), shiftMonths(to, -12)
+			months = 12
+		}
+		if months > 0 {
+			from, to = shiftMonths(from, -months), shiftMonths(until, -months)
 		} else {
-			from, to = previousRange(from, to)
+			from, to = previousDays(from, until)
 		}
 		out["previous"], err = ProfitLoss(c, from, to, branch)
 	}
@@ -184,14 +190,18 @@ func shiftMonths(iso string, n int) string {
 	return core.JalaliToISO(y, m, d)
 }
 
-// previousRange is the span just before from..to: whole Jalali months stay whole months, otherwise the same number of days.
-func previousRange(from, to string) (string, string) {
+// wholeMonths is the number of Jalali months in from..to, or 0 when the range starts or ends inside a month.
+func wholeMonths(from, to string) int {
 	fy, fm, fd := core.Jalali(from)
 	ty, tm, td := core.Jalali(to)
-	if fd == 1 && td == core.JalaliMonthDays(ty, tm) {
-		n := (ty*12 + tm) - (fy*12 + fm) + 1
-		return core.JalaliToISO((fy*12+fm-1-n)/12, (fy*12+fm-1-n)%12+1, 1), core.AddDays(from, -1)
+	if fd != 1 || td != core.JalaliMonthDays(ty, tm) {
+		return 0
 	}
+	return (ty*12 + tm) - (fy*12 + fm) + 1
+}
+
+// previousDays is the span of the same length just before from..to.
+func previousDays(from, to string) (string, string) {
 	days := 1
 	for d := from; d < to; d = core.AddDays(d, 1) {
 		days++

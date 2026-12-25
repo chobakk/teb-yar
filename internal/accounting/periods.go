@@ -166,9 +166,9 @@ func closingChecks(c *core.Ctx, p core.M) ([]check, error) {
 		add("دفترها با موجودی انبار، صندوق و چک‌ها می‌خواند", false, "", "", "")
 	}
 	for _, k := range []struct{ title, table, status, text, link string }{
-		{"فاکتور فروش پیش‌نویس", "sales", "draft", "%d فاکتور فروش هنوز پیش‌نویس است و بعد از بستن، با این تاریخ ثبت نمی‌شود.", "#/sales"},
-		{"فاکتور خرید پیش‌نویس", "purchases", "draft", "%d فاکتور خرید هنوز پیش‌نویس است و بعد از بستن، با این تاریخ ثبت نمی‌شود.", "#/purchases"},
-		{"انبارگردانی نیمه‌کاره", "stock_counts", "open", "%d انبارگردانی هنوز ثبت نهایی نشده است.", "#/stock-counts"},
+		{"فاکتور فروش پیش‌نویس نمانده است", "sales", "draft", "%d فاکتور فروش هنوز پیش‌نویس است و بعد از بستن، با این تاریخ ثبت نمی‌شود.", "#/sales"},
+		{"فاکتور خرید پیش‌نویس نمانده است", "purchases", "draft", "%d فاکتور خرید هنوز پیش‌نویس است و بعد از بستن، با این تاریخ ثبت نمی‌شود.", "#/purchases"},
+		{"انبارگردانی نیمه‌کاره نمانده است", "stock_counts", "open", "%d انبارگردانی هنوز ثبت نهایی نشده است.", "#/stock-count"},
 	} {
 		n, err := c.Tx.Int("SELECT COUNT(*) FROM "+k.table+" WHERE status=? AND doc_date<=?", k.status, end)
 		if err != nil {

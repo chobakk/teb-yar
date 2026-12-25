@@ -436,20 +436,47 @@ func TestPeriods(t *testing.T) {
 	f.books()
 }
 
-func TestPreviousRange(t *testing.T) {
-	d := core.JalaliToISO
-	for _, k := range [][4]string{
-		{d(1405, 1, 1), d(1405, 12, 29), d(1404, 1, 1), d(1404, 12, 29)},
-		{d(1405, 1, 1), d(1405, 1, 31), d(1404, 12, 1), d(1404, 12, 29)},
-		{d(1405, 4, 1), d(1405, 6, 31), d(1405, 1, 1), d(1405, 3, 31)},
-		{d(1405, 4, 5), d(1405, 4, 8), d(1405, 4, 1), d(1405, 4, 4)},
-	} {
-		if f, to := previousRange(k[0], k[1]); f != k[2] || to != k[3] {
-			t.Errorf("previousRange(%s,%s) = %s,%s want %s,%s", k[0], k[1], f, to, k[2], k[3])
+func TestSourceLinks(t *testing.T) {
+	f := setup(t)
+	var receipt int64
+	coretest.Must(t, f.a, func(c *core.Ctx) (err error) {
+		if receipt, err = c.CreateReceipt(core.MoneyDoc{Date: thisYear, Party: core.Party{Type: "customer", ID: f.customer}, Part: core.PayPart{Method: "cash", FundID: 1, Amount: 100}}); err != nil {
+			return err
+		}
+		id, err := c.Tx.Insert("checks", core.M{"direction": "in", "number": "7788", "amount": 1, "due_date": thisYear, "status": "void", "created_at": c.Stamp()})
+		if err != nil {
+			return err
+		}
+		if err := c.CheckEvent(id, "bounce", thisYear, "open", "void", ""); err != nil {
+			return err
+		}
+		_, err = c.Post(core.Entry{Date: thisYear, Desc: "چک", SourceType: "check_event", SourceID: 1, Lines: []core.Line{core.Dr("exp_bank_fee", 1), core.Cr("capital", 1)}})
+		return err
+	})
+	for typ, want := range map[string][2]string{"receipt": {"1", fmt.Sprintf("receipts/%d", receipt)}, "check_event": {"7788", "checks/1"}} {
+		r := core.M(f.get("/api/journal?source_type=" + typ)["rows"].([]any)[0].(map[string]any))
+		if core.S(r, "source_number") != want[0] || core.S(r, "source_path") != want[1] {
+			t.Errorf("%s: %v %v, want %v", typ, r["source_number"], r["source_path"], want)
 		}
 	}
-	if got := shiftMonths(d(1403, 12, 30), -12); got != d(1402, 12, 29) {
-		t.Errorf("leap day a year back: %s", got)
+	f.books()
+}
+
+func TestComparisonRange(t *testing.T) {
+	f := setup(t)
+	d := core.JalaliToISO
+	for _, k := range []struct{ query, from, to string }{
+		{"from=" + d(1404, 1, 1) + "&to=" + d(1404, 12, 29), d(1403, 1, 1), d(1403, 12, 30)},
+		{"from=" + d(1405, 1, 1) + "&to=" + d(1405, 1, 31), d(1404, 12, 1), d(1404, 12, 29)},
+		{"from=" + d(1405, 4, 1) + "&to=" + d(1405, 6, 31), d(1405, 1, 1), d(1405, 3, 31)},
+		{"from=" + d(1405, 4, 5) + "&to=" + d(1405, 4, 8), d(1405, 4, 1), d(1405, 4, 4)},
+		{"from=" + d(1405, 1, 1) + "&to=" + d(1405, 12, 29), d(1404, 1, 1), d(1404, 10, 5)}, // still running: today is 1405/10/05
+		{"compare=year&from=" + d(1405, 4, 5) + "&to=" + d(1405, 4, 8), d(1404, 4, 5), d(1404, 4, 8)},
+	} {
+		p := core.M(f.get("/api/statements/income?" + k.query)["previous"].(map[string]any))
+		if core.S(p, "from") != k.from || core.S(p, "to") != k.to {
+			t.Errorf("%s: compared with %v to %v, want %s to %s", k.query, p["from"], p["to"], k.from, k.to)
+		}
 	}
 }
 

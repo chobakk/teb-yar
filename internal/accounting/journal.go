@@ -51,8 +51,8 @@ func listEntries(c *core.Ctx) (any, error) {
 		order += " DESC"
 	}
 	limit, offset := c.Page()
-	rows, err := c.Tx.Rows(`SELECT e.id,e.number,e.entry_date,e.description,e.kind,e.source_type,e.source_id,`+sourceNumber+`,e.branch_id,e.reversed_by,
-		`+reversalOf+`,`+amount+` AS amount,COALESCE(u.full_name,'سیستم') AS username FROM journal_entries e LEFT JOIN users u ON u.id=e.user_id WHERE `+w+" ORDER BY "+order+",e.number DESC LIMIT ? OFFSET ?", append(args, limit, offset)...)
+	rows, err := c.Tx.Rows(`SELECT e.id,e.number,e.entry_date,e.description,e.kind,e.source_type,e.source_id,`+sourceCols+`,e.branch_id,e.reversed_by,
+		`+amount+` AS amount,COALESCE(u.full_name,'سیستم') AS username FROM journal_entries e LEFT JOIN users u ON u.id=e.user_id WHERE `+w+" ORDER BY "+order+",e.number DESC LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	return core.M{"rows": rows, "total": sums["n"], "sums": core.M{"amount": sums["amount"]}}, err
 }
 
@@ -60,7 +60,7 @@ func listEntries(c *core.Ctx) (any, error) {
 const reversalOf = "COALESCE(e.reversal_of,(SELECT o.id FROM journal_entries o WHERE o.reversed_by=e.id)) AS reversal_of"
 
 func loadEntry(c *core.Ctx, id int64) (core.M, error) {
-	e, err := c.Tx.Row(`SELECT e.*,`+sourceNumber+`,`+reversalOf+`,COALESCE(u.full_name,'سیستم') AS username,b.name AS branch_name,p.name AS period_name,p.status AS period_status
+	e, err := c.Tx.Row(`SELECT e.*,`+sourceCols+`,`+reversalOf+`,COALESCE(u.full_name,'سیستم') AS username,b.name AS branch_name,p.name AS period_name,p.status AS period_status
 		FROM journal_entries e LEFT JOIN users u ON u.id=e.user_id LEFT JOIN branches b ON b.id=e.branch_id JOIN fiscal_periods p ON p.id=e.fiscal_period_id WHERE e.id=?`, id)
 	if err != nil {
 		return nil, err

@@ -56,18 +56,39 @@ const partyName = `CASE l.party_type WHEN 'customer' THEN (SELECT name FROM cust
 
 var partyTables = map[string]string{"customer": "customers", "supplier": "suppliers", "cashbox": "cashboxes", "bank": "bank_accounts", "user": "users"}
 
-// sourceTables maps a source type to the table that holds its document number.
-var sourceTables = [][2]string{{"sale", "sales"}, {"sale_return", "sales_returns"}, {"purchase", "purchases"}, {"purchase_return", "purchase_returns"}, {"receipt", "receipts"}, {"payment", "payments"},
-	{"stock_document", "stock_documents"}, {"stock_count", "stock_counts"}, {"transfer", "transfers"}, {"expense", "expenses"}, {"income", "incomes"}, {"fund_transfer", "fund_transfers"}, {"party_adjustment", "party_adjustments"}}
+// sources lists, per source type, the SQL for the number printed on the document and for its address in the program.
+var sources = [][3]string{
+	{"sale", "number FROM sales", "'sales/'||id FROM sales"},
+	{"sale_return", "number FROM sales_returns", "'sales-returns/'||id FROM sales_returns"},
+	{"purchase", "number FROM purchases", "'purchases/'||id FROM purchases"},
+	{"purchase_return", "number FROM purchase_returns", "'purchase-returns/'||id FROM purchase_returns"},
+	{"receipt", "number FROM receipts", "'receipts/'||id FROM receipts"},
+	{"payment", "number FROM payments", "'payments/'||id FROM payments"},
+	{"stock_document", "number FROM stock_documents", "'stock-docs/'||id FROM stock_documents"},
+	{"stock_count", "number FROM stock_counts", "'stock-count/'||id FROM stock_counts"},
+	{"transfer", "number FROM transfers", "'transfers/'||id FROM transfers"},
+	{"expense", "number FROM expenses", "'expenses/'||id FROM expenses"},
+	{"income", "number FROM incomes", "'expenses/'||id||'?kind=income' FROM incomes"},
+	{"fund_transfer", "number FROM fund_transfers", "'funds?tab=transfers&id='||id FROM fund_transfers"},
+	{"check_event", "(SELECT number FROM checks WHERE id=check_id) FROM check_events", "'checks/'||check_id FROM check_events"},
+	{"party_adjustment", "number FROM party_adjustments", "party_type||'s/'||party_id FROM party_adjustments"},
+	{"shift", "id FROM cash_shifts", "'shifts/'||id FROM cash_shifts"},
+	{srcClosing, "NULL FROM fiscal_periods", "'periods' FROM fiscal_periods"},
+	{srcOpening, "NULL FROM fiscal_periods", "'periods' FROM fiscal_periods"},
+}
 
-// sourceNumber is the number printed on the source document, as text.
-var sourceNumber = func() string {
-	var sb strings.Builder
-	sb.WriteString("CASE e.source_type")
-	for _, s := range sourceTables {
-		sb.WriteString(" WHEN '" + s[0] + "' THEN (SELECT CAST(number AS TEXT) FROM " + s[1] + " WHERE id=e.source_id)")
+// sourceCols adds source_number and source_path (the page address without #/).
+var sourceCols = func() string {
+	var out string
+	for i, name := range []string{"source_number", "source_path"} {
+		out += "CASE e.source_type"
+		for _, s := range sources {
+			at := strings.LastIndex(s[i+1], " FROM ")
+			out += " WHEN '" + s[0] + "' THEN (SELECT CAST(" + s[i+1][:at] + " AS TEXT)" + s[i+1][at:] + " WHERE id=e.source_id)"
+		}
+		out += " END AS " + name + ","
 	}
-	return sb.String() + " ELSE '' END AS source_number"
+	return strings.TrimSuffix(out, ",")
 }()
 
 // branchOf returns the branch a report is limited to: the user's own, or the one asked for, or 0 for all.
