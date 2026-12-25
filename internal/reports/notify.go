@@ -39,7 +39,7 @@ func init() {
 		{"check_due", "checks.view", "چک نزدیک به سررسید", "warn", "#/reports/checks", "#/checks", checkAlerts(false)},
 		{"installment_overdue", "installments.view", "قسط عقب‌افتاده", "bad", "#/reports/installments?installment_status=overdue", "#/installments", installmentAlerts(true)},
 		{"installment_due", "installments.view", "قسط نزدیک به سررسید", "warn", "#/reports/installments?installment_status=open", "#/installments", installmentAlerts(false)},
-		{"supplier_due", "purchases.view", "فاکتور خرید با سررسید پرداخت", "warn", "#/reports/creditors?party_type=supplier", "#/purchases", supplierAlerts},
+		{"supplier_due", "suppliers.view", "فاکتور خرید با سررسید پرداخت", "warn", "#/reports/creditors?party_type=supplier", "#/purchases", supplierAlerts},
 		{"out_of_stock", "stock.view", "کالای تمام‌شده", "bad", "#/reports/low-stock", "#/stock", stockAlerts(true)},
 		{"low_stock", "stock.view", "کالای رو به اتمام", "warn", "#/reports/low-stock", "#/stock", stockAlerts(false)},
 		{"expired", "stock.view", "کالای منقضی‌شده", "bad", "#/reports/expiring", "#/stock", expiryAlerts(true)},

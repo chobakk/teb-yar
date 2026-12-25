@@ -120,6 +120,11 @@ func (k kind) addInvoices(c *Ctx, id int64, out M) error {
 	if err != nil {
 		return err
 	}
+	if k == "supplier" && !c.Can("products.cost") { // amount and quantity together are the purchase price
+		for _, r := range top {
+			delete(r, "amount")
+		}
+	}
 	out["invoices"], out["open_invoices"], out["returns"], out["top_products"], out["last_invoice"] = rows, open, returned, top, last
 	out["totals"] = M{"count": count, "total": total, "returned": returnTotal, "net": total - returnTotal, "paid": paid, "open": openTotal, "overdue": overdue}
 	return nil

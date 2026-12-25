@@ -138,7 +138,7 @@ async function detail(el, id) {
       seen && { key: 'payments', label: `پرداخت‌ها (${fmt.num(p.payments.length)})`, render: payments },
       { key: 'returns', label: `برگشت‌ها (${fmt.num(p.returns.length)})`, render: returns },
       can('accounting.view') && { key: 'journal', label: 'سند حسابداری', render: () => journalTable(p.journal) },
-      { key: 'files', label: 'پیوست‌ها', render: () => attachmentsBox('purchase', id, { readonly: !can('purchases.create') }) },
+      seen && { key: 'files', label: 'پیوست‌ها', render: () => attachmentsBox('purchase', id, { readonly: !can('purchases.create') }) },
       seen && { key: 'history', label: 'تاریخچه', render: () => historyBox('purchase', id) },
     ].filter(Boolean)),
     card('مشخصات', kv([['تأمین‌کننده', can('suppliers.view') ? h('a', { href: `#/suppliers/${p.supplier_id}` }, p.supplier_name) : p.supplier_name], ['تلفن', p.supplier_phone && h('span', { class: 'ltr' }, p.supplier_phone)], ['فاکتور فروشنده', p.supplier_invoice_no && h('span', { class: 'ltr' }, p.supplier_invoice_no)],

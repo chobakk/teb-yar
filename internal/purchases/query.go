@@ -44,8 +44,9 @@ func (f *filter) branch(c *core.Ctx) {
 }
 
 func orderBy(c *core.Ctx, allowed map[string]string, def string) string {
-	col, ok := allowed[c.Q("sort")]
-	if !ok {
+	s := c.Q("sort")
+	col, ok := allowed[s]
+	if !ok || slices.Contains(moneyKeys, s) && !c.Can("products.cost") { // the order would tell what hideCosts removes
 		return def
 	}
 	if c.Q("dir") == "desc" {

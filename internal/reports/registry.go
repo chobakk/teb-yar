@@ -72,17 +72,23 @@ func (col column) only(permission string) column {
 
 const profitPerm, costPerm = "reports.profit", "products.cost"
 
-func allowed(c *core.Ctx, r report) bool {
-	if len(r.perms) == 0 {
-		return true
+// allowed returns an error when the user may not open the report.
+func allowed(c *core.Ctx, r report) error {
+	if r.Group == gPurchases { // the purchase pages hide these amounts too
+		if err := c.Need(costPerm); err != nil {
+			return err
+		}
 	}
-	return c.Need(r.perms...) == nil
+	if len(r.perms) == 0 {
+		return nil
+	}
+	return c.Need(r.perms...)
 }
 
 func catalogue(c *core.Ctx) (any, error) {
 	out := []report{}
 	for _, r := range registry {
-		if !r.hidden && allowed(c, r) {
+		if !r.hidden && allowed(c, r) == nil {
 			if r.Filters == nil {
 				r.Filters = []string{}
 			}
@@ -97,10 +103,8 @@ func runReport(c *core.Ctx) (any, error) {
 		if r.Key != c.R.PathValue("key") {
 			continue
 		}
-		if len(r.perms) > 0 {
-			if err := c.Need(r.perms...); err != nil {
-				return nil, err
-			}
+		if err := allowed(c, r); err != nil {
+			return nil, err
 		}
 		first, err := firstDate(c)
 		if err != nil {

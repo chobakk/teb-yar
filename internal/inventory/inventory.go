@@ -225,7 +225,9 @@ func dateFilter(c *core.Ctx, col string) (string, []any, error) {
 }
 
 func orderBy(c *core.Ctx, allowed []string, def string) string {
-	if s := c.Q("sort"); slices.Contains(allowed, s) {
+	s := c.Q("sort")
+	hidden := (strings.HasSuffix(s, "value") || s == "avg_cost") && !c.Can("products.cost") // the order would tell what hideCost removes
+	if slices.Contains(allowed, s) && !hidden {
 		if strings.HasSuffix(s, "name") {
 			s += " COLLATE FA"
 		}

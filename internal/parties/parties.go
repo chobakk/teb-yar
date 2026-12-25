@@ -392,7 +392,8 @@ func (k kind) addNote(c *Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := k.row(c, id); err != nil {
+	p, err := k.row(c, id)
+	if err != nil {
 		return nil, err
 	}
 	var in struct{ Note string }
@@ -403,5 +404,6 @@ func (k kind) addNote(c *Ctx) (any, error) {
 		return nil, core.Errf("متن یادداشت را بنویسید.")
 	}
 	nid, err := c.Tx.Insert("party_notes", M{"party_type": string(k), "party_id": id, "note": in.Note, "created_at": c.Stamp(), "user_id": c.UserID()})
+	c.Audit("add_note", string(k), id, fmt.Sprintf("یادداشت برای %s «%s»", k.title(), core.S(p, "name")), nil, M{"note": in.Note})
 	return M{"id": nid}, err
 }
