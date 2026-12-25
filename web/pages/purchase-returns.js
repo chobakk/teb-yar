@@ -1,6 +1,6 @@
 // Goods sent back to a supplier.
 import { h, api, can, fmt, go, button, badge, card, checkbox, confirmBox, toast, busy, statTile, tabs, pageHead, emptyState, filterBar, dataTable, field, form, picker, qtyInput, moneyInput, jalali, newRequestId, lookup, searchSuppliers, paymentEditor, historyBox, enterNext } from '../ui.js';
-import { cost, kv, table, num, nameCell, goodsNotes, DOC_STATES, journalTable, saveBar, saveKey } from './purchases/common.js';
+import { cost, kv, table, num, nameCell, goodsNotes, DOC_STATES, journalTable, saveBar, saveKey, supplierOf } from './purchases/common.js';
 import { printReturn } from '../print/purchases.js';
 
 function listPage(el, query) {
@@ -19,13 +19,14 @@ function listPage(el, query) {
   el.append(pageHead('برگشت از خرید', { actions: [button('برگشت تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchase-returns/new') })] }), bar, list);
 }
 
-function choosePurchase(el) {
+async function choosePurchase(el, query) {
+  const supplier = await supplierOf(query);
   const find = picker({
     placeholder: 'شماره خرید، شماره فاکتور یا نام تأمین‌کننده',
-    search: async q => (await api.get('/api/purchases', { q, status: 'posted', limit: 20 })).rows.map(r => ({ id: r.id, label: `خرید ${r.number}، ${r.supplier_name}`, sub: [fmt.date(r.doc_date), r.supplier_invoice_no && `فاکتور ${r.supplier_invoice_no}`, r.total !== undefined && fmt.money(r.total, { unit: true })].filter(Boolean).join(' · ') })),
+    search: async q => (await api.get('/api/purchases', { q, supplier_id: supplier?.id, status: 'posted', limit: 20 })).rows.map(r => ({ id: r.id, label: `خرید ${r.number}، ${r.supplier_name}`, sub: [fmt.date(r.doc_date), r.supplier_invoice_no && `فاکتور ${r.supplier_invoice_no}`, r.total !== undefined && fmt.money(r.total, { unit: true })].filter(Boolean).join(' · ') })),
     onpick: p => { if (p) go(`#/purchase-returns/new?purchase=${p.id}`); },
   });
-  el.append(pageHead('برگشت از خرید تازه', { sub: 'کالا از کدام خرید برگشت داده می‌شود؟' }), h('div', { style: { maxWidth: '480px' } }, field('خرید', find)));
+  el.append(pageHead('برگشت از خرید تازه', { sub: supplier ? `کالا از کدام خرید ${supplier.label} برگشت داده می‌شود؟` : 'کالا از کدام خرید برگشت داده می‌شود؟' }), h('div', { style: { maxWidth: '480px' } }, field('خرید', find)));
   find.focus();
 }
 
@@ -100,7 +101,7 @@ async function returnForm(el, purchaseId, old) {
       seen && card('حساب تأمین‌کننده', h('div', { class: 'stack', style: { maxWidth: '760px' } }, story, refundBox, h('p', { class: 'hint' }, 'اگر پولی پس گرفته نشود، مبلغ اضافه طلب شما می‌ماند و در خرید بعدی قابل استفاده است.')))),
     saveBar(saveBtn));
   if (seen) recount().catch(() => {});
-  rows.find(r => !r.qty.disabled)?.qty.focus();
+  rows.find(r => !r.qty.disabled)?.qty.focus({ preventScroll: true });
   const stopKey = saveKey(save);
   return () => { stopKey(); clearTimeout(timer); seq++; };
 }
@@ -131,7 +132,7 @@ export default {
   title: 'برگشت از خرید',
   async render(el, { id, path, query }) {
     if (!id) return listPage(el, query);
-    if (id === 'new') return query.purchase ? returnForm(el, query.purchase) : choosePurchase(el);
+    if (id === 'new') return query.purchase ? returnForm(el, query.purchase) : choosePurchase(el, query);
     if (path[1] === 'edit') {
       const old = await api.get(`/api/purchase-returns/${id}`);
       if (old.status !== 'posted') { el.append(emptyState('این برگشت باطل شده است و ویرایش نمی‌شود.')); return; }

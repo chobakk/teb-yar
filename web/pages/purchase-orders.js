@@ -1,6 +1,6 @@
 // Orders to suppliers: list, form, detail, turning an order into a purchase.
 import { h, api, can, fmt, go, button, badge, card, confirmBox, toast, busy, statTile, tabs, pageHead, emptyState, filterBar, dataTable, form, qtyInput, moneyInput, jalali, newRequestId, searchSuppliers, searchProducts, onScan, enterNext, historyBox } from '../ui.js';
-import { cost, kv, table, num, supplierPicker, productPicker, lineAmount, orderBadges, saveBar, saveKey, enter, rowIcon, payState } from './purchases/common.js';
+import { cost, kv, table, num, nameCell, supplierPicker, supplierOf, productPicker, lineAmount, orderBadges, saveBar, saveKey, enter, rowIcon, payState } from './purchases/common.js';
 import { printOrder } from '../print/purchases.js';
 
 const pending = o => o.status === 'open' || o.status === 'partial';
@@ -24,18 +24,21 @@ function listPage(el, query) {
 
 /** Products asked for in ?items=[{product_id,qty}], e.g. from the reorder list of the stock page. */
 async function wanted(text) {
-  let list = [];
-  try { list = JSON.parse(text); } catch { toast('فهرست کالاهای پیشنهادی خوانده نشد.', 'error'); }
+  let list;
+  try { list = JSON.parse(text).filter(i => i.product_id && i.qty > 0); } catch { toast('فهرست کالاهای پیشنهادی خوانده نشد.', 'error'); return []; }
   const { rows } = list.length ? await api.get('/api/products', { ids: list.map(i => i.product_id).join(','), limit: 1000 }) : { rows: [] };
-  return list.flatMap(i => { const p = rows.find(r => r.id === i.product_id); return p ? [{ product: p, qty: i.qty, price: p.purchase_price }] : []; });
+  const found = list.map(i => ({ product: rows.find(r => r.id === i.product_id), qty: i.qty })).filter(i => i.product);
+  if (found.length < list.length) toast(`${fmt.num(list.length - found.length)} کالای این فهرست پیدا نشد و در سفارش نیامد.`, 'error');
+  return found;
 }
 
 async function orderForm(el, query, old) {
   const start = old ? old.items.map(i => ({ product: { id: i.product_id, name: i.product_name, unit_name: i.unit_name, stock: i.stock }, qty: i.qty, price: i.price, received: i.received_qty })) : query.items ? await wanted(query.items) : [];
+  const supplier = old ? { id: old.supplier_id, label: old.supplier_name } : await supplierOf(query);
   const requestId = newRequestId();
   let rows = [];
   const head = form([
-    { name: 'supplier_id', label: 'تأمین‌کننده', type: 'custom', required: true, span: 2, input: supplierPicker({ value: old && { id: old.supplier_id, label: old.supplier_name } }), validate: v => v ? null : 'تأمین‌کننده را انتخاب کنید.' },
+    { name: 'supplier_id', label: 'تأمین‌کننده', type: 'custom', required: true, span: 2, input: supplierPicker({ value: supplier }), validate: v => v ? null : 'تأمین‌کننده را انتخاب کنید.' },
     { name: 'doc_date', label: 'تاریخ سفارش', type: 'date', required: true, value: old?.doc_date ?? jalali.today(), validate: v => v > jalali.today() ? 'تاریخ نمی‌تواند بعد از امروز باشد.' : null },
     { name: 'expected_date', label: 'تاریخ تحویل', type: 'date', value: old?.expected_date, validate: (v, all) => v && v < all.doc_date ? 'تاریخ تحویل قبل از تاریخ سفارش است.' : null },
     { name: 'note', label: 'توضیح', value: old?.note, span: old ? 2 : 'full' }, old && { name: 'reason', label: 'دلیل ویرایش', span: 2 }], { columns: 4, onsubmit: () => add.focus() });
@@ -84,7 +87,7 @@ async function orderForm(el, query, old) {
     h('div', { class: 'stack' }, card(null, head), card('کالاها', h('div', { class: 'stack' }, h('div', { style: { maxWidth: '480px' } }, add), nothing, wrap))),
     saveBar(saveBtn, h('div', { class: 'toolbar' }, 'جمع سفارش:', grand)));
   start.forEach(addRow); show();
-  head.input('supplier_id').focus();
+  (supplier ? add : head.input('supplier_id')).focus();
   return () => { stopKey(); stopScan(); };
 }
 
@@ -103,7 +106,7 @@ async function detail(el, id) {
       open && can('purchases.edit') && button('لغو سفارش', { icon: 'ban', danger: true, run: cancel })] }),
     h('div', { class: 'stats' }, h('div', { class: 'stat' }, h('div', { class: 'stat-label' }, 'وضعیت'), h('div', { class: 'stat-value' }, orderBadges(o))), statTile({ label: 'تاریخ تحویل', value: o.expected_date ? fmt.date(o.expected_date) : 'تعیین نشده', tone: o.overdue ? 'bad' : null }), seen && statTile({ label: 'مبلغ سفارش', value: fmt.money(o.total, { unit: true }) })),
     h('div', { class: 'split' }, tabs([
-      { key: 'items', label: 'کالاها', render: () => table(['کالا', 'سفارش', 'رسیده', 'مانده', 'واحد', ...(seen ? ['قیمت واحد', 'جمع'] : [])], o.items.map(i => [h('div', i.product_name, h('div', { class: 'hint' }, `کد ${i.product_code}`)), num(fmt.qty(i.qty)), num(fmt.qty(i.received_qty)), num(i.left_qty ? fmt.qty(i.left_qty) : badge('کامل', 'ok')), i.unit_name, ...(seen ? [num(fmt.money(i.price)), num(fmt.money(lineAmount(i.price, i.qty)))] : [])])) },
+      { key: 'items', label: 'کالاها', render: () => table(['کالا', 'سفارش', 'رسیده', 'مانده', 'واحد', ...(seen ? ['قیمت واحد', 'جمع'] : [])], o.items.map(i => [nameCell(i.product_name, `کد ${i.product_code}`), num(fmt.qty(i.qty)), num(fmt.qty(i.received_qty)), num(i.left_qty ? fmt.qty(i.left_qty) : badge('کامل', 'ok')), i.unit_name, ...(seen ? [num(fmt.money(i.price)), num(fmt.money(lineAmount(i.price, i.qty)))] : [])])) },
       { key: 'purchases', label: `خریدهای این سفارش (${fmt.num(o.purchases.length)})`, render: () => o.purchases.length ? table(['خرید', 'تاریخ', seen && 'مبلغ', ''].filter(x => x !== false), o.purchases.map(p => [h('a', { href: `#/purchases/${p.id}` }, p.number), num(fmt.date(p.doc_date)), seen && num(fmt.money(p.total)), badge(...payState({ status: p.status }))].filter(x => x !== false))) : h('p', { class: 'hint' }, 'هنوز خریدی از این سفارش ثبت نشده است.') },
       can('audit.view') && { key: 'history', label: 'تاریخچه', render: () => historyBox('purchase_order', id) },
     ].filter(Boolean)),

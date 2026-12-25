@@ -1,5 +1,5 @@
 // Shared by the purchase, order and return pages.
-import { h, api, can, fmt, button, badge, modal, form, field, picker, checkbox, moneyInput, paymentEditor, lookup, clearLookups, searchProducts, searchSuppliers, norm, jalali } from '../../ui.js';
+import { h, toast, api, can, fmt, button, badge, modal, form, field, picker, checkbox, moneyInput, paymentEditor, lookup, clearLookups, searchProducts, searchSuppliers, norm, jalali } from '../../ui.js';
 
 export const cost = () => can('products.cost');
 
@@ -42,6 +42,15 @@ async v => {
 });
 /** value and items: {id, label, payment_days}. */
 export const supplierPicker = o => creatingPicker({ search: searchSuppliers, create: newSupplier, allowed: can('suppliers.edit'), newLabel: q => `ثبت تأمین‌کنندهٔ تازه: ${q}`, placeholder: 'نام یا تلفن تأمین‌کننده', ...o });
+
+/** The supplier named by ?supplier_id= in the address, ready for supplierPicker; null when there is none or it can't be read. */
+export async function supplierOf({ supplier_id: id }) {
+  if (!id) return null;
+  try {
+    const s = await api.get(`/api/suppliers/${encodeURIComponent(id)}`);
+    return { id: s.id, label: s.name, payment_days: s.payment_days };
+  } catch (e) { toast(e.message, 'error'); return null; }
+}
 
 /** Form for a product that is not in the program yet; resolves to a row like those of searchProducts. */
 export function newProduct(q, warehouse) {

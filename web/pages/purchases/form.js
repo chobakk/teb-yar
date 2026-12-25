@@ -1,6 +1,6 @@
 // Entry form of a purchase invoice: new, edit, copy, or from an order.
 import { h, api, can, state, fmt, jalali, go, button, card, confirmBox, toast, busy, pageHead, field, form, select, textInput, textArea, moneyInput, qtyInput, percentInput, dateInput, enterNext, onScan, newRequestId, lookup, searchProducts } from '../../ui.js';
-import { supplierPicker, productPicker, newProduct, payBlock, saveBar, saveKey, factorOf, enter, rowIcon } from './common.js';
+import { supplierPicker, supplierOf, productPicker, newProduct, payBlock, saveBar, saveKey, factorOf, enter, rowIcon } from './common.js';
 
 const productOf = i => ({ id: i.product_id, name: i.product_name, code: i.product_code, units: i.units, track_serial: i.track_serial, track_expiry: i.track_expiry, is_service: i.is_service, sale_price: i.sale_price });
 
@@ -17,7 +17,7 @@ async function startFrom(query, purchase) {
     return { order_id: o.id, order_number: o.number, supplier: { id: o.supplier_id, label: o.supplier_name, payment_days: o.payment_days }, note: o.note,
       lines: (open.length ? open : o.items).map(i => ({ product: productOf(i), unit_id: i.unit_id, unit_qty: open.length ? i.left_qty : i.qty, price: i.price, tax_rate: defaultTax(i) })) };
   }
-  return { lines: [] };
+  return { supplier: await supplierOf(query), lines: [] };
 }
 const defaultTax = p => state.settings.tax_enabled === '1' ? p.tax_rate ?? Number(state.settings.tax_rate) : 0;
 

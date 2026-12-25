@@ -22,7 +22,7 @@ function payDialog(p, done) {
 
 function voidDialog(p, done) {
   const own = p.payments.filter(x => x.own && x.status === 'posted');
-  const undo = own.length && can('treasury.edit') && checkbox('پرداخت‌های این فاکتور هم باطل شود و پول به صندوق و بانک برگردد', { value: true });
+  const undo = own.length > 0 && can('treasury.edit') && checkbox('پرداخت‌های این فاکتور هم باطل شود و پول به صندوق و بانک برگردد', { value: true });
   const why = h('input', { class: 'input', type: 'text' }), whyField = field('دلیل ابطال', why, { required: true });
   modal({
     title: `ابطال خرید ${p.number}`, width: 480,
