@@ -30,7 +30,52 @@ var migrations = []func(*Tx) error{
 		}
 		return seedBase(tx)
 	},
+	func(tx *Tx) error { // indexes only: with some years of data the lists and reports read whole tables without them
+		_, err := tx.Exec(indexesV2)
+		return err
+	},
 }
+
+// The journal indexes carry the amounts, so balances are added up from the index alone.
+const indexesV2 = `
+DROP INDEX journal_date;
+CREATE INDEX journal_date ON journal_entries(entry_date, number);
+CREATE INDEX journal_reversed_by ON journal_entries(reversed_by) WHERE reversed_by IS NOT NULL;
+DROP INDEX journal_lines_entry;
+CREATE INDEX journal_lines_entry ON journal_lines(entry_id, account_id, debit, credit);
+DROP INDEX journal_lines_account;
+CREATE INDEX journal_lines_account ON journal_lines(account_id, entry_id, debit, credit);
+DROP INDEX journal_lines_party;
+CREATE INDEX journal_lines_party ON journal_lines(party_type, party_id, account_id, entry_id, debit, credit);
+DROP INDEX allocations_doc;
+CREATE INDEX allocations_doc ON allocations(doc_type, doc_id, amount);
+CREATE INDEX products_category ON products(category_id);
+CREATE INDEX products_brand ON products(brand_id);
+CREATE INDEX sales_returns_sale ON sales_returns(sale_id);
+CREATE INDEX sales_returns_date ON sales_returns(doc_date);
+CREATE INDEX sales_return_items_return ON sales_return_items(return_id);
+CREATE INDEX sales_return_items_item ON sales_return_items(sale_item_id);
+CREATE INDEX sales_return_items_product ON sales_return_items(product_id);
+CREATE INDEX purchase_returns_purchase ON purchase_returns(purchase_id);
+CREATE INDEX purchase_return_items_return ON purchase_return_items(return_id);
+CREATE INDEX purchase_return_items_item ON purchase_return_items(purchase_item_id);
+CREATE INDEX purchase_order_items_order ON purchase_order_items(order_id);
+CREATE INDEX purchase_order_items_product ON purchase_order_items(product_id);
+CREATE INDEX installments_customer ON installments(customer_id);
+CREATE INDEX installments_due ON installments(status, due_date);
+CREATE INDEX installment_payments_installment ON installment_payments(installment_id);
+CREATE INDEX installment_payments_receipt ON installment_payments(receipt_id);
+CREATE INDEX loyalty_points_customer ON loyalty_points(customer_id);
+CREATE INDEX loyalty_points_source ON loyalty_points(source_type, source_id);
+CREATE INDEX receipts_date ON receipts(doc_date);
+CREATE INDEX receipts_check ON receipts(check_id) WHERE check_id IS NOT NULL;
+CREATE INDEX payments_check ON payments(check_id) WHERE check_id IS NOT NULL;
+CREATE INDEX checks_party ON checks(party_type, party_id);
+CREATE INDEX check_events_check ON check_events(check_id);
+CREATE INDEX stock_document_items_document ON stock_document_items(document_id);
+CREATE INDEX transfer_items_transfer ON transfer_items(transfer_id);
+CREATE INDEX stock_consumptions_layer ON stock_consumptions(layer_id);
+`
 
 const appID = 0x54594231 // "TYB1", marks the file as a Teb Yar database
 
