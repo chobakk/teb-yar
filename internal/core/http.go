@@ -134,7 +134,10 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, perm string, fn Hand
 			return err
 		}
 		key := r.Header.Get("X-Request-Id")
-		if key != "" && c.User != nil {
+		if c.User == nil {
+			key = "" // sign-in and setup answers hold the session token, which must not be stored
+		}
+		if key != "" {
 			key = fmt.Sprintf("%d %s %s %s", c.User.ID, r.Method, r.URL.Path, key)
 			old, err := c.Tx.Str("SELECT response FROM idempotency_keys WHERE key=?", key)
 			if err != nil {
@@ -151,7 +154,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, perm string, fn Hand
 		if v == nil {
 			v = M{"ok": true}
 		}
-		if key != "" && c.User != nil && !c.handled {
+		if key != "" && !c.handled {
 			b, err := json.Marshal(v)
 			if err != nil {
 				return err
