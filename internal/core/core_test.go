@@ -340,3 +340,17 @@ func TestBackupRestore(t *testing.T) {
 		t.Errorf("extra files beside the database: %v", files)
 	}
 }
+
+func TestLoginAnswerIsNotStored(t *testing.T) {
+	a := coretest.New(t)
+	tc := coretest.Login(t, a, "admin", "secret1")
+	tc.RequestID = "r1"
+	tc.Do("POST", "/api/login", core.M{"username": "admin", "password": "secret1"}, 200, nil)
+	coretest.Must(t, a, func(c *core.Ctx) error {
+		n, err := c.Tx.Int("SELECT COUNT(*) FROM idempotency_keys")
+		if n != 0 {
+			t.Fatal("the session token was stored")
+		}
+		return err
+	})
+}

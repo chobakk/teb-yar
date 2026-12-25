@@ -143,7 +143,7 @@ func newBackupPath(dir string, now time.Time) string {
 
 // dataMark changes whenever the user changed something: signing in, exports and backups do not count.
 const dataMark = `SELECT (SELECT COUNT(*) FROM idempotency_keys WHERE key NOT LIKE '% /api/logout %' AND key NOT LIKE '% /api/export/%')
-	||'/'||(SELECT COALESCE(MAX(id),0) FROM audit_logs WHERE action NOT IN('login','login_failed','logout','backup','restore','update'))`
+	||'/'||(SELECT COALESCE(MAX(id),0) FROM audit_logs WHERE entity NOT IN('backup','program') AND action NOT IN('login','login_failed','logout'))`
 
 // runBackup writes one verified copy into each folder and logs every attempt. The result is the first copy;
 // the error is about the first folder, because a missing USB stick must not hide a good backup.
@@ -440,6 +440,7 @@ const uploadPrefix = "tebyar-upload-"
 
 // receiveFile stores the request body in a temporary file; restore and update delete it after use.
 func receiveFile(c *core.Ctx, ext string) (string, error) {
+	dropAbandoned()
 	f, err := os.CreateTemp("", uploadPrefix+"*"+ext)
 	if err != nil {
 		return "", err
@@ -457,6 +458,14 @@ func receiveFile(c *core.Ctx, ext string) (string, error) {
 		return "", core.Errf("فایل کامل خوانده نشد. فضای خالی دیسک را بررسی کنید و دوباره امتحان کنید.")
 	}
 	return f.Name(), nil
+}
+
+// dropAbandoned removes files that were chosen but never used: they may hold a copy of the shop's data.
+func dropAbandoned() {
+	old, _ := filepath.Glob(filepath.Join(os.TempDir(), uploadPrefix+"*"))
+	for _, p := range old {
+		os.Remove(p)
+	}
 }
 
 func dropUpload(path string) {

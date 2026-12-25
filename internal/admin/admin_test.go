@@ -143,7 +143,7 @@ func TestSettings(t *testing.T) {
 		return admin.Do("PUT", "/api/settings", core.M{k: v}, status, nil)
 	}
 	put("shop_name", "تجهیزات نمونه", 200)
-	for k, v := range map[string]string{"shop_name": " ", "tax_rate": "10001", "session_minutes": "2", "currency": "dollar", "sms_url": "ftp://x",
+	for k, v := range map[string]string{"shop_name": " ", "tax_rate": "10001", "session_minutes": "2", "currency": "dollar", "sms_url": "https://x",
 		"sale_number_format": "A-1", "purchase_number_format": "{seq}{foo}", "logo_attachment_id": "7", "backup_dir": "/tmp", "update_token": "x", "setup_done": "0"} {
 		put(k, v, 400)
 	}
@@ -380,21 +380,13 @@ func TestUpdate(t *testing.T) {
 	admin.Do("POST", "/api/update/download", nil, 400, nil)
 	admin.Do("POST", "/api/update/apply", nil, 400, nil)
 	admin.Do("PUT", "/api/backup/settings", core.M{"update_token": token}, 200, nil)
-	autoCheck(a) // finds the version and tells the user once
+	coretest.Must(t, a, func(c *core.Ctx) error { return c.SetSetting("setup_done", "1") })
+	autoCheck(a)
 	coretest.Must(t, a, func(c *core.Ctx) error {
-		if err := c.SetSetting("setup_done", "1"); err != nil {
-			return err
+		if v := c.Setting("update_available"); v != "1.2.0" {
+			t.Fatal(v)
 		}
 		return nil
-	})
-	autoCheck(a)
-	autoCheck(a)
-	coretest.Must(t, a, func(c *core.Ctx) error {
-		n, err := c.Tx.Int("SELECT COUNT(*) FROM notifications WHERE kind='update'")
-		if n != 1 {
-			t.Fatal(n, err)
-		}
-		return err
 	})
 	admin.Do("POST", "/api/update/check", nil, 200, nil)
 

@@ -52,6 +52,9 @@ func dateFilter(c *core.Ctx, col string) (string, []any) {
 	return sql, args
 }
 
+// actor finds the person behind an entry; a failed login has no user yet, only the account that was tried.
+const actor = "LEFT JOIN users u ON u.id=CASE WHEN a.action='login_failed' THEN a.entity_id ELSE a.user_id END"
+
 func listAudit(c *core.Ctx) (any, error) {
 	where, args := auditBranch(c)
 	add := func(sql string, a ...any) { where, args = where+sql, append(args, a...) }
@@ -79,7 +82,7 @@ func listAudit(c *core.Ctx) (any, error) {
 	}
 	limit, offset := c.Page()
 	rows, err := c.Tx.Rows(`SELECT a.id,a.at,a.user_id,COALESCE(u.full_name,a.username) AS user_name,a.username,a.action,a.entity,a.entity_id,a.summary,a.ip,a.device,
-		a.before_json<>'' OR a.after_json<>'' AS has_detail FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE 1`+where+" ORDER BY a.id DESC LIMIT ? OFFSET ?", append(args, limit, offset)...)
+		a.before_json<>'' OR a.after_json<>'' AS has_detail FROM audit_logs a `+actor+` WHERE 1`+where+" ORDER BY a.id DESC LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	return core.M{"rows": rows, "total": total}, err
 }
 
@@ -89,7 +92,7 @@ func auditDetail(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	where, args := auditBranch(c)
-	r, err := c.Tx.Row("SELECT a.*,COALESCE(u.full_name,a.username) AS user_name FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE a.id=?"+where, append([]any{id}, args...)...)
+	r, err := c.Tx.Row("SELECT a.*,COALESCE(u.full_name,a.username) AS user_name FROM audit_logs a "+actor+" WHERE a.id=?"+where, append([]any{id}, args...)...)
 	if err != nil {
 		return nil, err
 	}

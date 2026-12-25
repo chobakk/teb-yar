@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -73,13 +72,13 @@ var rules = map[string]rule{
 	"sale_number_format": {"شمارهٔ فاکتور فروش", numberFormat("sale", "sales")}, "purchase_number_format": {"شمارهٔ فاکتور خرید", numberFormat("purchase", "purchases")},
 	"price_edit_below_cost": {"فروش زیر قیمت خرید", oneOf("allow", "warn", "block")}, "cash_negative": {"منفی شدن صندوق", oneOf("allow", "block")},
 	"require_shift": {"شیفت صندوق", onOff}, "session_minutes": {"مدت ورود", between(5, 10080)},
-	"print_paper": {"کاغذ چاپ", oneOf("a4", "a5", "thermal80", "thermal58")}, "print_template": {"قالب چاپ", oneOf("classic", "modern", "simple")},
-	"print_footer": {"متن پایین فاکتور", text(500, false)}, "open_drawer": {"کشوی پول", onOff},
+	"print_paper":   {"کاغذ چاپ", oneOf("a4", "a5", "thermal80", "thermal58")},
+	"print_footer":  {"متن پایین فاکتور", text(500, false)},
 	"late_fee_rate": {"نرخ جریمهٔ دیرکرد", rate(10000)}, "loyalty_enabled": {"باشگاه مشتریان", onOff},
 	"loyalty_rial_per_point": {"خرید لازم برای هر امتیاز", between(1, 1e12)}, "loyalty_point_value": {"ارزش هر امتیاز", between(0, 1e12)},
 	"alert_check_days": {"هشدار سررسید چک", between(0, 365)}, "alert_installment_days": {"هشدار سررسید قسط", between(0, 365)},
 	"alert_expiry_days": {"هشدار تاریخ انقضا", between(0, 1095)}, "stagnant_days": {"کالای راکد", between(1, 3650)},
-	"sms_url": {"نشانی سامانهٔ پیامک", checkURL}, "checklist_hidden": {"فهرست شروع کار", onOff},
+	"checklist_hidden": {"فهرست شروع کار", onOff},
 }
 
 // rate is between for basis points, with the limits told in percent.
@@ -91,14 +90,6 @@ func rate(hi int64) func(*core.Ctx, string) (string, error) {
 		}
 		return s, nil
 	}
-}
-
-func checkURL(_ *core.Ctx, v string) (string, error) {
-	v = strings.TrimSpace(v)
-	if u, err := url.Parse(v); v != "" && (err != nil || u.Scheme != "https" && u.Scheme != "http" || u.Host == "") {
-		return "", core.Errf("باید با https:// شروع شود")
-	}
-	return v, nil
 }
 
 func checkLogo(c *core.Ctx, v string) (string, error) {

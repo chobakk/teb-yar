@@ -100,7 +100,13 @@ func checkUpdate(ctx context.Context, a *core.App) (*update.Release, error) {
 		current.progress = progress{Phase: "idle", Release: rel}
 	}
 	current.Unlock()
-	return rel, a.Do(0, func(c *core.Ctx) error { return c.SetSetting("update_last_check", c.Stamp()) })
+	return rel, a.Do(0, func(c *core.Ctx) error {
+		newer := ""
+		if rel != nil {
+			newer = rel.Version
+		}
+		return errors.Join(c.SetSetting("update_last_check", c.Stamp()), c.SetSetting("update_available", newer))
+	})
 }
 
 func startDownload(c *core.Ctx) (any, error) {
@@ -157,7 +163,7 @@ func install(c *core.Ctx, what string, apply func() error) error {
 	}
 	if err := asUser(c, func(d *core.Ctx) error {
 		d.Audit("update", "program", 0, "نصب "+what+" به‌جای نسخهٔ "+c.App.Version, nil, nil)
-		return nil
+		return d.SetSetting("update_available", "")
 	}); err != nil {
 		c.App.Log("error", "update", err.Error())
 	}
@@ -229,10 +235,7 @@ func applyFile(c *core.Ctx) (any, error) {
 
 // Background does the daily work while the program runs: the automatic backup and the check for a new version.
 func Background(a *core.App) {
-	_ = a.Do(0, func(c *core.Ctx) error {
-		_, err := c.Tx.Exec("UPDATE notifications SET dismissed_at=? WHERE ref_key=? AND dismissed_at=''", c.Stamp(), "update:"+a.Version)
-		return err
-	})
+	dropAbandoned()
 	for {
 		AutoBackup(a, "start")
 		autoCheck(a)
@@ -249,15 +252,5 @@ func autoCheck(a *core.App) {
 	}) != nil || !due {
 		return
 	}
-	rel, err := checkUpdate(context.Background(), a)
-	if err != nil || rel == nil {
-		return
-	}
-	if err := a.Do(0, func(c *core.Ctx) error {
-		_, err := c.Tx.Exec("INSERT OR IGNORE INTO notifications(kind,ref_key,title,body,link,created_at) VALUES('update',?,?,?,'#/backup?tab=update',?)",
-			"update:"+rel.Version, "نسخهٔ "+rel.Version+" طب یار آماده است", "برای نصب، صفحهٔ پشتیبان‌گیری و به‌روزرسانی را باز کنید.", c.Stamp())
-		return err
-	}); err != nil {
-		a.Log("error", "update", err.Error())
-	}
+	_, _ = checkUpdate(context.Background(), a)
 }
