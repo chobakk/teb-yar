@@ -137,6 +137,9 @@ func importRead(c *core.Ctx) (any, error) {
 	if len(rows) > maxImportRows {
 		return nil, core.Errf("فایل بیش از %d سطر دارد؛ آن را به چند فایل تقسیم کنید.", maxImportRows)
 	}
+	for i, r := range rows {
+		rows[i] = append([]string{}, r...) // a blank row is nil, which JSON would show as null
+	}
 	fields, err := fieldsWithLevels(c)
 	if err != nil {
 		return nil, err
@@ -354,6 +357,10 @@ func (in *importInput) parse(i int) *importRow {
 	number := func(field, label string, scale int64) *int64 {
 		s := get(field)
 		if s == "" {
+			return nil
+		}
+		if !strings.ContainsAny(asciiDigits(s), "0123456789") { // "تماس بگیرید"
+			r.warn("%s «%s» عدد نیست و خالی می‌ماند.", label, s)
 			return nil
 		}
 		n, ok := parseNumber(s, scale)
