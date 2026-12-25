@@ -28,7 +28,7 @@ const lineNote = i => [i.lot_no && `سری ${i.lot_no}`, i.serials?.length && `�
 /** Table of goods for paper, short blocks for a receipt roll. rows: {name, sub, code, qty, unit, price, discount, tax, total}. */
 function goods(rows, roll, o) {
   if (roll) return h('div', rows.map(r => h('div', { class: 'good' }, h('strong', r.name), r.sub && h('div', h('small', r.sub)), h('div', h('span', `${fmt.qty(r.qty)} ${r.unit}${r.price === null ? '' : ` × ${fmt.money(r.price)}`}`), h('span', { class: 'n' }, fmt.money(r.total))), r.discount > 0 && h('div', h('span', 'تخفیف'), h('span', { class: 'n' }, fmt.money(-r.discount))))));
-  const cols = [['ردیف', (r, i) => fmt.num(i + 1), 'n'], o.codes && ['کد', r => r.code, 'n'], ['شرح کالا یا خدمات', r => [r.name, r.sub && h('div', h('small', r.sub))]], ['تعداد', r => `${fmt.qty(r.qty)} ${r.unit}`], rows.some(r => r.price !== null) && ['قیمت واحد', r => fmt.money(r.price), 'n'],
+  const cols = [['ردیف', (r, i) => fmt.num(i + 1), 'n'], o.codes && ['کد', r => r.code, 'n'], ['شرح کالا یا خدمات', r => [r.name, r.sub && h('div', h('small', r.sub))]], ['تعداد', r => `${fmt.qty(r.qty)} ${r.unit}`, 'nowrap'], rows.some(r => r.price !== null) && ['قیمت واحد', r => fmt.money(r.price), 'n'],
     rows.some(r => r.discount > 0) && ['تخفیف', r => fmt.money(r.discount), 'n'], rows.some(r => r.tax > 0) && ['مالیات', r => fmt.money(r.tax), 'n'], [`مبلغ (${moneyUnit()})`, r => fmt.money(r.total), 'n']].filter(Boolean);
   return h('table', { class: 'print-table' }, h('thead', h('tr', cols.map(c => h('th', c[0])))), h('tbody', rows.map((r, i) => h('tr', cols.map(c => h('td', { class: c[2] }, c[1](r, i)))))));
 }

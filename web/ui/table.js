@@ -140,7 +140,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
   async function print() {
     const cols = columns.filter(exportable), data = await dump();
     const foot = cols.some(c => c.sum) ? cols.map((c, i) => c.sum ? totalOf(c) : i ? '' : 'جمع کل') : null;
-    await printHTML({ title: name, landscape: landscape ?? cols.length > 7, body: h('div', printHeader(), h('h1', name), hasMoney && h('p', { class: 'print-note' }, `مبالغ به ${moneyUnit()}`), plainTable(cols, data, foot)) });
+    await printHTML({ title: name, paper: 'a4', landscape: landscape ?? cols.length > 7, body: h('div', printHeader(), h('h1', name), hasMoney && h('p', { class: 'print-note' }, `مبالغ به ${moneyUnit()}`), plainTable(cols, data, foot)) });
   }
 
   el.reload = ({ keepPage = false } = {}) => { if (!keepPage) page = 0; if (load) return fetchRows(); draw(); return Promise.resolve(); };
