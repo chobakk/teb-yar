@@ -79,6 +79,7 @@ func registerBaseRoutes(a *App) {
 	a.Handle("GET /api/pick/suppliers", "", func(c *Ctx) (any, error) { return pickParty(c, "supplier") })
 	a.Handle("GET /api/search", "", globalSearch)
 	a.Handle("GET /api/history", "", history)
+	a.Handle("POST /api/export/xlsx", "export.use", exportXLSX)
 	a.Handle("POST /api/attachments", "", func(c *Ctx) (any, error) {
 		owner, name := c.Q("owner_type"), c.Q("name")
 		if err := c.attachmentAccess(owner, true); err != nil {
