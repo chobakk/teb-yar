@@ -31,9 +31,14 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
+// passwordKey treats Persian digits as Latin ones: the same number key gives the one or the other, depending on the keyboard layout.
+func passwordKey(pw, salt string, iterations int) ([]byte, error) {
+	return pbkdf2.Key(sha256.New, strings.Map(latinDigit, pw), []byte(salt), iterations, 32)
+}
+
 func HashPassword(pw string) (string, error) {
 	salt := randomHex(16)
-	k, err := pbkdf2.Key(sha256.New, pw, []byte(salt), HashIterations, 32)
+	k, err := passwordKey(pw, salt, HashIterations)
 	if err != nil {
 		return "", err
 	}
@@ -53,7 +58,7 @@ func CheckPassword(hash, pw string) bool {
 	if err != nil {
 		return false
 	}
-	k, err := pbkdf2.Key(sha256.New, pw, []byte(p[2]), it, 32)
+	k, err := passwordKey(pw, p[2], it)
 	return err == nil && subtle.ConstantTimeCompare(k, want) == 1
 }
 
