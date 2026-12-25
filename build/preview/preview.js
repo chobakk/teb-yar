@@ -16,11 +16,14 @@
       parts.push(value); got += value.length;
       bar.value = from + (to - from) * Math.min(1, got / size);
     }
-    return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip')));
+    // base64 text, because the page's host serves no binary files
+    const plain = atob(await new Blob(parts).text()), bytes = new Uint8Array(plain.length);
+    for (let i = 0; i < plain.length; i++) bytes[i] = plain.charCodeAt(i);
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')));
   }
 
   const started = (async () => {
-    const [program, data] = await Promise.all([download('app.bin', files.app, 0, 0.9), download('demo.bin', files.demo, 0.9, 1)]);
+    const [program, data] = await Promise.all([download('app.txt', files.app, 0, 0.9), download('demo.txt', files.demo, 0.9, 1)]);
     text.textContent = 'برنامه در حال باز شدن است…';
     const go = new Go(), ready = new Promise(done => { window.tebyarReady = done; });
     const { instance } = await WebAssembly.instantiate(await program.arrayBuffer(), go.importObject);

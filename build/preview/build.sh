@@ -9,7 +9,7 @@ cp preview.js "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out"
 tmp=$(mktemp -d)
 GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o "$tmp/app" .
 go run . "$tmp/demo"
-gzip -9nc "$tmp/app" > "$out/app.bin"; gzip -9nc "$tmp/demo" > "$out/demo.bin"; rm -r "$tmp"
+gzip -9nc "$tmp/app" | base64 -w0 > "$out/app.txt"; gzip -9nc "$tmp/demo" | base64 -w0 > "$out/demo.txt"; rm -r "$tmp"
 node - "$out" "$version" <<'JS'
 const fs = require('fs'), [, , out, version] = process.argv, size = f => fs.statSync(`${out}/${f}`).size;
 const edit = (f, fn) => fs.writeFileSync(`${out}/${f}`, fn(fs.readFileSync(`${out}/${f}`, 'utf8')));
@@ -24,6 +24,6 @@ edit('index.html', s => s.replace(/(href|src)="\//g, '$1="')
 .preview-print{width:min(920px,96vw);max-height:94dvh;overflow:auto;padding:12px;border:0;border-radius:8px;background:#dfe5e6}.preview-print iframe{display:block;max-width:none;margin:12px auto 0;border:0;background:#fff}
 </style>
 </head>`)
-  .replace(/<body([^>]*)>/, `<body$1>\n<div id="preview-load" role="status"><img src="img/mark.png" alt=""><h1>طب یار</h1><p>پیش‌نمایش برنامه با اطلاعات نمونه در حال آماده شدن است.<br>همه چیز را امتحان کنید؛ با بستن صفحه چیزی ذخیره نمی‌شود.</p><progress max="1" value="0" aria-label="پیشرفت"></progress></div>\n<div class="preview-tag">اطلاعات نمونه</div>\n<script>window.PREVIEW=${JSON.stringify({ at: Date.now(), version, app: size('app.bin'), demo: size('demo.bin') })}</script>\n<script src="wasm_exec.js"></script>\n<script src="preview.js"></script>`));
+  .replace(/<body([^>]*)>/, `<body$1>\n<div id="preview-load" role="status"><img src="img/mark.png" alt=""><h1>طب یار</h1><p>پیش‌نمایش برنامه با اطلاعات نمونه در حال آماده شدن است.<br>همه چیز را امتحان کنید؛ با بستن صفحه چیزی ذخیره نمی‌شود.</p><progress max="1" value="0" aria-label="پیشرفت"></progress></div>\n<div class="preview-tag">اطلاعات نمونه</div>\n<script>window.PREVIEW=${JSON.stringify({ at: Date.now(), version, app: size('app.txt'), demo: size('demo.txt') })}</script>\n<script src="wasm_exec.js"></script>\n<script src="preview.js"></script>`));
 JS
 du -sh "$out"
