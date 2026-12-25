@@ -78,7 +78,7 @@ const inStatement = ` AND e.status='posted' AND e.kind NOT IN('opening','closing
 	AND NOT (e.kind='reversal' AND EXISTS(SELECT 1 FROM journal_entries o WHERE o.id=e.reversal_of AND o.kind IN('opening','closing')))`
 
 type account struct {
-	id                           int64
+	id                          int64
 	code, name, nature, section string
 }
 

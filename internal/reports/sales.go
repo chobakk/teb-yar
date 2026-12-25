@@ -94,10 +94,11 @@ func (s scope) salesFacts() (string, []any) {
 
 // categorySQL limits products (alias p) to the chosen category and everything below it.
 func categorySQL(c *core.Ctx) (string, []any) {
+	if c.R == nil || c.Q("category_id") == "" { // no request: the notifications are being refreshed
+		return "", nil
+	}
 	id := c.QInt("category_id")
 	switch {
-	case c.Q("category_id") == "":
-		return "", nil
 	case id == 0:
 		return " AND p.category_id IS NULL", nil
 	case c.Q("exact") != "":
@@ -220,7 +221,12 @@ func forecast(net []int64) (value int64, months int) {
 }
 
 func salesTrend(s scope) (*result, error) {
-	from, to := s.from, s.Today()
+	w, args := s.branchSQL("branch_id")
+	to := s.Today()
+	from, err := s.Tx.Str("SELECT COALESCE(MIN(doc_date),'"+to+"') FROM sales WHERE status='posted'"+w, args...) // months before the first sale say nothing
+	if err != nil {
+		return nil, err
+	}
 	y, m, _ := core.Jalali(to)
 	ym := newYearMonth(y, m)
 	next := newYearMonth(y, m+1)
@@ -235,9 +241,6 @@ func salesTrend(s scope) (*result, error) {
 	figs, err := s.in(list[0].from, to).figuresBy(list)
 	if err != nil {
 		return nil, err
-	}
-	for len(list) > 1 && len(figs[0]) == 0 { // months before the first sale say nothing
-		list, figs = list[1:], figs[1:]
 	}
 	var done []int64
 	rows := []core.M{}
