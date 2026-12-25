@@ -43,6 +43,9 @@ var show atomic.Pointer[func()]
 
 func setShow(f func()) { show.Store(&f) }
 
+// OnShow sets what happens when the user starts the program again after its window has closed.
+func OnShow(f func()) { setShow(f) }
+
 // Run opens the program window on address and blocks until the user closes it.
 func Run(address, title, dataDir string) error {
 	if v, err := webviewloader.GetInstalledVersion(); err == nil && v != "" {

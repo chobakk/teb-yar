@@ -31,6 +31,8 @@ func Run(url, title, dataDir string) error {
 // SingleInstance always reports the first instance outside Windows.
 func SingleInstance(name string) (release func(), first bool) { return func() {}, true }
 
+func OnShow(f func()) {}
+
 func MessageBox(title, text string) { fmt.Fprintf(os.Stderr, "%s: %s\n", title, text) }
 
 func PickFolder(title string) (string, error) {

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 
 	"tebyar/internal/admin"
@@ -60,6 +61,9 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		if err != nil {
 			return err
 		}
+		if insideTemp(exe) {
+			return errors.New("برنامه از داخل فایل فشرده یا پوشهٔ موقت اجرا شده است و اطلاعات شما در آن پاک می‌شود.\n\nاول فایل TebYar.exe را در پوشه‌ای مثل D:\\TebYar کپی کنید و از همان‌جا اجرا کنید.")
+		}
 		dbPath = filepath.Join(filepath.Dir(exe), "TebYar.db")
 	}
 	a, err := core.OpenWith(dbPath, func(path string) error {
@@ -70,6 +74,9 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		return copyOnce(path, filepath.Join(dir, "TebYar-before-"+version+".db"))
 	})
 	if err != nil {
+		if dir := filepath.Dir(dbPath); !writable(dir) {
+			return fmt.Errorf("برنامه اجازهٔ نوشتن در پوشهٔ «%s» را ندارد.\n\nپوشهٔ برنامه را با همهٔ فایل‌هایش به جایی مثل D:\\TebYar یا Documents ببرید و دوباره اجرا کنید.", dir)
+		}
 		return fmt.Errorf("برنامه اجرا نشد.\n%w", err)
 	}
 	defer a.Close()
@@ -109,12 +116,33 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 	if err != nil {
 		return err
 	}
-	err = admin.AutoBackup(a, "exit") // does nothing when the data did not change since the backup before an update
+	desktop.OnShow(func() { restart.Store(true) }) // started again while the last backup is being written
+	err = admin.AutoBackup(a, "exit")              // does nothing when the data did not change since the backup before an update
 	if restart.Load() {
 		// The new version must find the database closed. It waits until this process lets go of the instance lock.
 		return errors.Join(err, a.Close(), update.Restart())
 	}
 	return err
+}
+
+// insideTemp reports a program started from inside a ZIP file: Windows unpacks it to the temporary folder and cleans that up later.
+func insideTemp(exe string) bool {
+	long := func(p string) string { // TEMP may hold a short name such as ALI~1
+		if q, err := filepath.EvalSymlinks(p); err == nil {
+			p = q
+		}
+		return strings.ToLower(filepath.Clean(p))
+	}
+	return strings.HasPrefix(long(exe), long(os.TempDir())+string(filepath.Separator))
+}
+
+func writable(dir string) bool {
+	f, err := os.CreateTemp(dir, "TebYar-*.tmp")
+	if err != nil {
+		return false
+	}
+	f.Close()
+	return os.Remove(f.Name()) == nil
 }
 
 func copyOnce(src, dst string) error {

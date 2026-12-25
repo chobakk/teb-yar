@@ -23,18 +23,18 @@ const COLUMN_NUMBER = ['money', 'qty', 'percent', 'num', 'date', 'datetime'];
 /** Plain table node for printing. rows: arrays in column order; foot: one more such row. */
 export const plainTable = (columns, rows, foot) => h('table', { class: 'print-table' },
   h('thead', h('tr', columns.map(c => h('th', c.label)))),
-  h('tbody', rows.map(r => h('tr', columns.map((c, i) => h('td', { class: COLUMN_NUMBER.includes(c.type) ? 'n' : null }, cellText(r[i], c.type)))))),
+  h('tbody', rows.map(r => h('tr', columns.map((c, i) => h('td', { class: COLUMN_NUMBER.includes(c.type) ? 'n' : /^\S{1,20}$/.test(r[i]) ? 'nowrap' : null }, cellText(r[i], c.type)))))), // a code like K-1001 stays on one line
   foot && h('tfoot', h('tr', columns.map((c, i) => h('td', { class: COLUMN_NUMBER.includes(c.type) ? 'n' : null }, typeof foot[i] === 'string' ? foot[i] : cellText(foot[i], c.type))))));
 
 const PAPER = {
-  a4: { page: 'A4', margin: '12mm' }, a5: { page: 'A5', margin: '8mm' },
+  a4: { page: 'A4', margin: '12mm', room: [186, 273] }, a5: { page: 'A5', margin: '8mm', room: [132, 194] }, // room: mm between the margins, portrait and landscape
   thermal80: { roll: 80, margin: '2mm 4mm 0' }, thermal58: { roll: 58, margin: '2mm 3mm 0' }, label: { page: '50mm 30mm', margin: '0' },
 };
 /** Prints a node. paper: a4 a5 thermal80 thermal58 label. Extra: landscape (a4/a5), size (label size, e.g. '40mm 25mm'). In a label sheet give each label class "label".
  *  Resolves when the print window has closed. The page has style.css loaded, so the same classes work. */
 export async function printHTML({ title = '', body, paper = state.settings.print_paper || 'a4', css = '', landscape = false, size }) {
   document.getElementById('print-frame')?.remove();
-  const p = PAPER[paper] ?? PAPER.a4, frame = h('iframe', { id: 'print-frame', 'aria-hidden': 'true', tabindex: -1, style: { width: p.roll ? `${p.roll}mm` : '210mm' } });
+  const p = PAPER[paper] ?? PAPER.a4, frame = h('iframe', { id: 'print-frame', 'aria-hidden': 'true', tabindex: -1, style: { width: `${p.roll ?? p.room?.[+landscape] ?? 210}mm` } });
   document.body.append(frame);
   const doc = frame.contentDocument;
   doc.documentElement.lang = 'fa'; doc.documentElement.dir = 'rtl';
@@ -52,6 +52,8 @@ export async function printHTML({ title = '', body, paper = state.settings.print
   await loaded;
   await Promise.all([...doc.images].map(i => i.decode().catch(() => {})));
   await Promise.all(['400', '700'].map(w => doc.fonts.load(`${w} 12px Vazirmatn`)));
+  // A table wider than the paper gets smaller letters instead of losing its last columns.
+  for (const t of doc.querySelectorAll('table')) { const share = t.parentElement.clientWidth / t.offsetWidth; if (share < 1) t.style.zoom = share * 0.98; }
   // A receipt has no page breaks: the page is made exactly as long as its content.
   if (p.roll) rule(`${p.roll}mm ${Math.ceil(doc.body.getBoundingClientRect().height * 25.4 / 96) + 4}mm`);
   frame.contentWindow.focus();

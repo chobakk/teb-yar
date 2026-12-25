@@ -13,7 +13,7 @@ async function list(el, query) {
   let filters = { range: { from: '', to: '' } };
   const bar = filterBar([
     { name: 'q', label: 'جستجو', placeholder: 'شماره، مشتری، توضیح', value: query.q },
-    { name: 'range', label: 'تاریخ', type: 'daterange', value: query.range ?? 'month' },
+    { name: 'range', label: 'تاریخ', type: 'daterange', value: query.from || query.to ? { from: query.from ?? '', to: query.to ?? '' } : query.range ?? 'month' },
     { name: 'status', label: 'نوع', type: 'select', placeholder: 'فاکتورها', options: [{ value: 'posted', label: 'ثبت‌شده' }, { value: 'draft', label: 'پیش‌فاکتور' }, { value: 'void', label: 'باطل' }], value: query.status },
     { name: 'pay', label: 'پرداخت', type: 'select', options: [{ value: 'paid', label: 'تسویه‌شده' }, { value: 'open', label: 'مانده‌دار' }, { value: 'partial', label: 'بخشی پرداخت‌شده' }, { value: 'unpaid', label: 'پرداخت‌نشده' }], value: query.pay },
     { name: 'customer_id', label: 'مشتری', type: 'picker', search: searchCustomers, placeholder: 'همه', value: query.customer_id ? +query.customer_id : null },
