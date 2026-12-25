@@ -76,7 +76,7 @@ var rules = map[string]rule{
 	"shop_name": {"نام فروشگاه", text(100, true)}, "shop_phone": {"تلفن", text(100, false)},
 	"shop_address": {"نشانی", text(300, false)}, "shop_economic_code": {"کد اقتصادی", text(50, false)},
 	"logo_attachment_id": {"لوگو", checkLogo},
-	"currency":           {"واحد پول", oneOf("toman", "rial")}, "decimals": {"نمایش ریال", onOff},
+	"currency":           {"واحد پول", oneOf("toman", "rial")}, "decimals": {"نمایش ریال", onOff}, "date_format": {"شکل تاریخ", oneOf("jalali", "jalali_text")},
 	"tax_enabled": {"مالیات", onOff}, "tax_rate": {"نرخ مالیات", rate(10000)},
 	"costing_method":     {"روش قیمت‌گذاری موجودی", checkCosting},
 	"sale_number_format": {"شمارهٔ فاکتور فروش", numberFormat("sale", "sales")}, "purchase_number_format": {"شمارهٔ فاکتور خرید", numberFormat("purchase", "purchases")},

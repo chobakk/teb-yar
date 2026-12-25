@@ -634,7 +634,7 @@ func importApply(c *core.Ctx) (any, error) {
 	if err := openStock(c, in.OpeningDate, stock); err != nil {
 		return nil, err
 	}
-	c.Audit("import", "product", 0, fmt.Sprintf("ورود کالا از اکسل: %d کالای تازه، %d کالای به‌روز شده، %d سطر کنار گذاشته شد", counts["new"], counts["update"], counts["error"]), nil, counts)
+	c.Audit("import", "product", 0, fmt.Sprintf("ورود کالا از اکسل: %d کالای جدید، %d کالای به‌روز شده، %d سطر کنار گذاشته شد", counts["new"], counts["update"], counts["error"]), nil, counts)
 	return M{"counts": counts, "stock_lines": len(stock)}, nil
 }
 

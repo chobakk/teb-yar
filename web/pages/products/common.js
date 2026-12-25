@@ -21,7 +21,7 @@ export function categoryTree(list) {
 export const categoryOptions = async () => categoryTree(await lookup('categories')).map(c => ({ value: c.id, label: c.path }));
 
 /** Picker over a reference list that can also take a new name. Read it with refValue. */
-export function refPicker(name, { value, placeholder = 'جستجو یا نام تازه' } = {}) {
+export function refPicker(name, { value, placeholder = 'جستجو یا نام جدید' } = {}) {
   const rows = async () => {
     const list = await lookup(name);
     return name === 'categories' ? categoryTree(list).map(c => ({ id: c.id, label: c.path, name: c.name })) : list.map(x => ({ id: x.id, label: x.name, name: x.name }));
@@ -30,7 +30,7 @@ export function refPicker(name, { value, placeholder = 'جستجو یا نام �
     value, placeholder,
     search: async q => {
       const all = await rows(), n = norm(q).toLowerCase(), found = all.filter(r => norm(r.label).toLowerCase().includes(n));
-      if (n && !all.some(r => norm(r.name).toLowerCase() === n)) found.push({ id: 'new', label: q, sub: 'ثبت به عنوان مورد تازه' });
+      if (n && !all.some(r => norm(r.name).toLowerCase() === n)) found.push({ id: 'new', label: q, sub: 'ثبت به عنوان مورد جدید' });
       return found;
     },
   });

@@ -23,8 +23,8 @@ export async function renderBulkPrice(el, query) {
   const body = () => { const v = f.values(); return { field: v.field, from: v.from, mode: v.mode, value: (v.way ?? 1) * ((v.mode === 'percent' ? v.percent : v.amount) ?? 0), round: v.round, category_id: v.category_id ?? 0, brand_id: v.brand_id ?? 0, reason: v.reason, ...(ids ? { ids } : {}) }; };
   const note = h('p', { class: 'hint', role: 'status' }), result = h('div');
   const table = dataTable({ title: 'پیش‌نمایش', rows: [], empty: 'با این انتخاب قیمتی عوض نمی‌شود. درصد یا مبلغ را وارد کنید.', columns: [
-    { key: 'code', label: 'کد', render: r => h('span', { class: 'ltr' }, r.code) }, { key: 'name', label: 'نام کالا' }, { key: 'old_price', label: 'قیمت فعلی', type: 'money' }, { key: 'new_price', label: 'قیمت تازه', type: 'money' }, { key: 'diff', label: 'تفاوت', type: 'money' }] });
-  const apply = button('اعمال قیمت‌های تازه', { primary: true, icon: 'check', disabled: true, run: async () => {
+    { key: 'code', label: 'کد', render: r => h('span', { class: 'ltr' }, r.code) }, { key: 'name', label: 'نام کالا' }, { key: 'old_price', label: 'قیمت فعلی', type: 'money' }, { key: 'new_price', label: 'قیمت جدید', type: 'money' }, { key: 'diff', label: 'تفاوت', type: 'money' }] });
+  const apply = button('اعمال قیمت‌های جدید', { primary: true, icon: 'check', disabled: true, run: async () => {
     const n = table.rows.length;
     if (!await confirmBox(`قیمت ${fmt.num(n)} کالا عوض می‌شود. قیمت‌های قبلی در تاریخچهٔ هر کالا می‌ماند.`, { okLabel: 'اعمال شود' })) return;
     const r = await api.post('/api/products/bulk-price', body());

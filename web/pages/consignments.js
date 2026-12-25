@@ -2,7 +2,7 @@ import { h, api, fmt, can, go, button, card, form, filterBar, dataTable, pageHea
 import { goodsGrid, kv, printDocument } from './stock-lines.js';
 
 const DIRECTION = { out: 'امانی داده‌ایم', in: 'امانی گرفته‌ایم' };
-const state = r => r.status === 'void' ? badge('باطل‌شده', 'bad') : r.status === 'returned' ? badge('برگشته', 'ok') : r.overdue ? badge('از مهلت گذشته', 'bad') : r.returned_qty ? badge('بخشی برگشته', 'warn') : badge('باز', 'info');
+const state = r => r.status === 'void' ? badge('باطل', 'bad') : r.status === 'returned' ? badge('برگشته', 'ok') : r.overdue ? badge('از مهلت گذشته', 'bad') : r.returned_qty ? badge('بخشی برگشته', 'warn') : badge('باز', 'info');
 
 const canCreate = () => can('stock.docs') && (can('customers.view') || can('suppliers.view')); // the other side has to be picked from one of the lists
 
@@ -23,7 +23,7 @@ function list(el) {
     load: p => api.get('/api/consignments', { ...filters, ...p }), onrow: r => go(`#/consignments/${r.id}`), rowClass: r => r.status === 'void' ? 'muted' : '', empty: 'کالای امانی با این مشخصات نیست.',
   });
   const bar = filterBar([{ name: 'q', label: 'جستجو', placeholder: 'کالا، شخص یا شماره' }, { name: 'direction', label: 'نوع', type: 'select', options: Object.entries(DIRECTION).map(([value, label]) => ({ value, label })) },
-    { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'open', label: 'باز' }, { value: 'overdue', label: 'از مهلت گذشته' }, { value: 'returned', label: 'برگشته' }, { value: 'void', label: 'باطل‌شده' }], value: 'open' }, { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }], v => { filters = v; table.reload(); });
+    { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'open', label: 'باز' }, { value: 'overdue', label: 'از مهلت گذشته' }, { value: 'returned', label: 'برگشته' }, { value: 'void', label: 'باطل' }], value: 'open' }, { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }], v => { filters = v; table.reload(); });
   el.append(pageHead('کالای امانی', { sub: 'کالایی که امانی داده‌اید مال شماست و در موجودی می‌ماند. کالای امانی گرفته‌شده جزو موجودی و حساب‌ها نیست.', actions: canCreate() ? [
     { label: 'امانی گرفتن', icon: 'download', run: () => go('#/consignments/new?direction=in') }, { label: 'امانی دادن', icon: 'upload', primary: true, run: () => go('#/consignments/new?direction=out') }] : [] }), !canCreate() && can('stock.docs') ? h('p', { class: 'hint' }, 'برای ثبت امانی جدید، دسترسی دیدن مشتریان یا تأمین‌کنندگان هم لازم است.') : '', bar, table);
 }

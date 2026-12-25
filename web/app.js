@@ -1,5 +1,5 @@
 // Shell: login, first run, menu, router, header.
-import { state, can, h, icon, button, go, api, modal, toast, form, picker, menu, popover, fmt, errorPanel, emptyState } from './ui.js';
+import { state, can, h, icon, button, go, api, modal, confirmBox, toast, form, picker, menu, popover, fmt, errorPanel, emptyState } from './ui.js';
 import { setUnauthorizedHandler, clearBlobs } from './ui/api.js';
 import { closeModals } from './ui/dom.js';
 
@@ -164,7 +164,7 @@ function startShell() {
   const search = picker({
     placeholder: 'جستجو در برنامه (F3)', 'aria-label': 'جستجو در برنامه', class: 'global-search', clearOnPick: true,
     search: async q => q ? (await api.get('/api/search', { q }) ?? []).map((r, i) => ({ ...r, id: i + 1, sub: [TYPES[r.type] ?? r.type, fmt.date(r.sub) || r.sub].filter(Boolean).join(' · ') })) : [],
-    onpick: r => { if (r) go(r.link); },
+    onpick: r => { if (r) leave(r.link); },
   });
   const badgeEl = h('span', { class: 'bell-count', hidden: true }), bell = button('', { icon: 'bell', ghost: true, title: 'اعلان‌ها', class: 'bell', 'aria-haspopup': 'dialog', onclick: openBell });
   bell.append(badgeEl);
@@ -172,7 +172,14 @@ function startShell() {
     { label: 'تغییر رمز عبور', icon: 'lock', run: () => { changePassword(); } }, { label: 'خروج از حساب', icon: 'logout', run: logout }]) });
   userBtn.classList.remove('icon-only');
   userBtn.append(h('span', state.user?.full_name || state.user?.username || ''));
-  const main = h('main', { id: 'main', tabindex: -1 });
+  // A form page (…/new, …/edit) that was typed in is not left by a click on a link without a question.
+  let typed = false;
+  const main = h('main', { id: 'main', tabindex: -1, oninput: e => { if (e.isTrusted && /\/(new|edit)(\?|$)/.test(location.hash)) typed = true; } });
+  const leave = async hash => { if (!typed || await confirmBox('این فرم ذخیره نشده است. بدون ذخیره از آن خارج می‌شوید؟', { okLabel: 'خروج بدون ذخیره', danger: true })) go(hash); };
+  const links = e => {
+    const a = typed && !e.ctrlKey && !e.shiftKey && e.target.closest?.('a[href^="#/"]:not([target])');
+    if (a) { e.preventDefault(); e.stopPropagation(); leave(a.hash); }
+  };
   const frame = h('div', { class: 'shell' }, side, h('div', { class: 'scrim', onclick: () => showNav(false) }),
     h('header', { class: 'topbar' }, toggle, h('span', { class: 'shop' }), search, h('div', { class: 'top-actions' }, bell, userBtn)), main);
 
@@ -193,7 +200,7 @@ function startShell() {
     const box = h('div', { class: 'notes', role: 'dialog', 'aria-label': 'اعلان‌ها', tabindex: -1 });
     const draw = () => box.replaceChildren(h('h2', 'اعلان‌ها'), notes.length ? h('ul', notes.map(n => h('li',
       h(n.link ? 'a' : 'div', { class: 'note', href: n.link || null, onclick: () => { if (n.link) closeBell?.(); } }, h('strong', n.title), n.body && h('span', n.body), h('small', fmt.dateTime(n.created_at))),
-      button('', { icon: 'check', ghost: true, title: 'دیدم، بردار', run: async () => { await api.post(`/api/notifications/${n.id}/dismiss`); await loadNotes(); draw(); box.focus(); } })))) : emptyState('اعلان تازه‌ای نیست.'));
+      button('', { icon: 'check', ghost: true, title: 'دیدم، بردار', run: async () => { await api.post(`/api/notifications/${n.id}/dismiss`); await loadNotes(); draw(); box.focus(); } })))) : emptyState('اعلان جدیدی نیست.'));
     draw();
     closeBell = popover(bell, box, { onclose: () => { closeBell = null; } });
     box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeBell(); bell.focus(); } });
@@ -204,11 +211,12 @@ function startShell() {
   let cleanup = null, turn = 0;
   async function route() {
     const me = ++turn;
+    typed = false;
     closeModals(); showNav(!narrow.matches && navOpen());
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
     const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
     const [page = '', ...rest] = path.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch { return s; } });
-    if (!page) { const first = groups[0][2][0][0]; return first !== 'help' ? location.replace(`#/${first}`) : main.replaceChildren(emptyState('هنوز هیچ دسترسی‌ای به شما داده نشده است. از مدیر فروشگاه بخواهید دسترسی بدهد.')); }
+    if (!page) { const first = ['dashboard', 'pos', 'stock'].find(x => can(PAGES[x].permission)) ?? groups[0][2][0][0]; return first !== 'help' ? location.replace(`#/${first}`) : main.replaceChildren(emptyState('هنوز هیچ دسترسی‌ای به شما داده نشده است. از مدیر فروشگاه بخواهید دسترسی بدهد.')); }
     for (const a of nav.querySelectorAll('a')) {
       const on = a.hash === `#/${page}`;
       on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -240,18 +248,18 @@ function startShell() {
 
   const keys = e => {
     if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
-    if (e.key === 'F2' && can('sales.create')) { e.preventDefault(); go('#/pos'); }
+    if (e.key === 'F2' && can('sales.create')) { e.preventDefault(); leave('#/pos'); }
     if (e.key === 'F3') { e.preventDefault(); search.focus(); search.control.select(); }
     if (e.key === 'Escape' && narrow.matches) showNav(false);
   };
   const onNarrow = () => { frame.classList.remove('nav-open', 'nav-hidden'); toggle.setAttribute('aria-expanded', !narrow.matches); };
   const poll = setInterval(loadNotes, 300000);
-  addEventListener('hashchange', route); addEventListener('settingschange', paintShop); document.addEventListener('keydown', keys); narrow.addEventListener('change', onNarrow);
+  addEventListener('hashchange', route); addEventListener('settingschange', paintShop); document.addEventListener('keydown', keys); document.addEventListener('click', links, true); narrow.addEventListener('change', onNarrow);
   shell = { stop() {
     turn++;
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } }
     clearInterval(poll); closeModals();
-    removeEventListener('hashchange', route); removeEventListener('settingschange', paintShop); document.removeEventListener('keydown', keys); narrow.removeEventListener('change', onNarrow);
+    removeEventListener('hashchange', route); removeEventListener('settingschange', paintShop); document.removeEventListener('keydown', keys); document.removeEventListener('click', links, true); narrow.removeEventListener('change', onNarrow);
   } };
   paintShop(); onNarrow();
   root.replaceChildren(frame);

@@ -15,7 +15,7 @@ function list(el) {
   });
   el.append(pageHead('انتقال بین انبارها', { actions: [{ label: 'انتقال جدید', icon: 'plus', primary: true, run: () => go('#/transfers/new') }] }),
     filterBar([{ name: 'q', label: 'جستجو', placeholder: 'شماره، کالا یا توضیح' }, { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') },
-      { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'posted', label: 'ثبت‌شده' }, { value: 'void', label: 'باطل‌شده' }] }, { name: 'range', label: 'بازه', type: 'daterange', value: 'all' }],
+      { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'posted', label: 'ثبت‌شده' }, { value: 'void', label: 'باطل' }] }, { name: 'range', label: 'تاریخ', type: 'daterange', value: 'all' }],
     ({ range, ...v }) => { filters = { ...v, ...range }; table.reload(); }), table);
 }
 
@@ -23,7 +23,7 @@ async function edit(el, id, query) {
   const [doc, own, all] = await Promise.all([id ? api.get(`/api/transfers/${id}`) : null, lookup('warehouses'), api.get('/api/stock/warehouses')]), requestId = newRequestId();
   if (doc?.status === 'void') return go(`#/transfers/${id}`);
   if (all.length < 2) {
-    el.append(pageHead('انتقال جدید'), card(null, h('p', 'برای انتقال، دست‌کم دو انبار لازم است. انبار تازه را در تنظیمات تعریف کنید.')));
+    el.append(pageHead('انتقال جدید'), card(null, h('p', 'برای انتقال، دست‌کم دو انبار لازم است. انبار جدید را در تنظیمات تعریف کنید.')));
     return;
   }
   const from = doc?.from_warehouse_id ?? own[0]?.id, branches = new Set(all.map(w => w.branch_id)).size > 1;

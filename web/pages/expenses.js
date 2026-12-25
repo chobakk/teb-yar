@@ -61,7 +61,7 @@ async function copyMonth(done) {
 async function list(box, kind, query) {
   const w = WORDS[kind], read = ({ range, fund, ...v }) => ({ ...v, ...range, ...splitFund(fund) });
   let filter = {};
-  const bar = filterBar([{ name: 'range', label: 'تاریخ', type: 'daterange', value: 'month' }, { name: 'category_id', label: 'دسته', type: 'select', options: await api.get('/api/expense-categories', { kind }), value: Number(query.category_id) || undefined }, { name: 'fund', label: 'صندوق یا بانک', type: 'select', options: await fundOptions() }, { name: 'q', label: 'جستجو', placeholder: 'شرح، شماره، پیگیری' }, { name: 'status', label: 'وضعیت', type: 'select', placeholder: 'ثبت‌شده', options: [{ value: 'void', label: 'باطل‌شده' }, { value: 'all', label: 'همه' }] }], v => { filter = read(v); table.reload(); });
+  const bar = filterBar([{ name: 'range', label: 'تاریخ', type: 'daterange', value: 'month' }, { name: 'category_id', label: 'دسته', type: 'select', options: await api.get('/api/expense-categories', { kind }), value: Number(query.category_id) || undefined }, { name: 'fund', label: 'صندوق یا بانک', type: 'select', options: await fundOptions() }, { name: 'q', label: 'جستجو', placeholder: 'شرح، شماره، پیگیری' }, { name: 'status', label: 'وضعیت', type: 'select', placeholder: 'ثبت‌شده', options: [{ value: 'void', label: 'باطل' }, { value: 'all', label: 'همه' }] }], v => { filter = read(v); table.reload(); });
   filter = read(bar.values());
   const reload = () => table.reload({ keepPage: true });
   const table = dataTable({
@@ -77,9 +77,9 @@ async function list(box, kind, query) {
 async function categoryForm(c, done) {
   const requestId = newRequestId(), accounts = can('accounting.view') || c ? (await lookup('accounts')).filter(a => a.level === 3 && !['cogs', 'inv_variance'].includes(a.sys_key)) : [];
   const of = kind => accounts.filter(a => a.type === (kind === 'income' ? 'revenue' : 'expense')).map(a => ({ value: a.id, label: `${a.code} ${a.name}` }));
-  const account = select(of(c?.kind), { placeholder: 'ساخت حساب تازه با همین نام', value: c?.account_id });
+  const account = select(of(c?.kind), { placeholder: 'ساخت حساب جدید با همین نام', value: c?.account_id });
   const f = form([{ name: 'kind', label: 'نوع', type: 'select', required: true, disabled: !!c, value: c?.kind, options: [{ value: 'expense', label: 'هزینه' }, { value: 'income', label: 'درآمد' }], onchange: e => { account.value = null; account.setOptions(of(e.target.value)); } }, { name: 'name', label: 'نام دسته', required: true, value: c?.name }, { name: 'account_id', label: 'حساب در دفتر', type: 'custom', input: account, span: 'full', hint: 'معمولاً لازم نیست چیزی انتخاب کنید.' }, c && { name: 'active', label: 'فعال', type: 'checkbox', value: !!c.active }]);
-  modal({ title: c ? `ویرایش «${c.name}»` : 'دستهٔ تازه', width: 520, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
+  modal({ title: c ? `ویرایش «${c.name}»` : 'دستهٔ جدید', width: 520, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
     if (!f.validate()) return;
     await (c ? api.put(`/api/expense-categories/${c.id}`, f.values(), { requestId }) : api.post('/api/expense-categories', f.values(), { requestId }));
     clearLookups(); close(); toast('دسته ذخیره شد.'); done();
@@ -88,7 +88,7 @@ async function categoryForm(c, done) {
 
 function categories(box) {
   const table = dataTable({
-    exportName: 'دسته‌های هزینه و درآمد', toolbar: can('expenses.edit') ? [button('دستهٔ تازه', { icon: 'plus', primary: true, run: () => categoryForm(null, () => table.reload()) })] : [], rowClass: r => r.active ? '' : 'muted',
+    exportName: 'دسته‌های هزینه و درآمد', toolbar: can('expenses.edit') ? [button('دستهٔ جدید', { icon: 'plus', primary: true, run: () => categoryForm(null, () => table.reload()) })] : [], rowClass: r => r.active ? '' : 'muted',
     columns: [{ key: 'name', label: 'نام' }, { key: 'kind', label: 'نوع', type: 'badge', tones: { expense: ['هزینه', 'warn'], income: ['درآمد', 'ok'] } }, { key: 'account_name', label: 'حساب در دفتر', render: r => `${r.account_code} ${r.account_name}` }, { key: 'used', label: 'تعداد سند', type: 'num' }, { key: 'active', label: 'وضعیت', type: 'badge', tones: { 1: ['فعال', 'ok'], 0: ['غیرفعال', 'muted'] } }],
     load: () => api.get('/api/expense-categories'),
     actions: can('expenses.edit') ? [{ label: 'ویرایش', icon: 'edit', run: r => categoryForm(r, () => table.reload()) }, { label: 'حذف', icon: 'trash', danger: true, show: r => r.active, run: async r => {

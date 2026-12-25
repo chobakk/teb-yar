@@ -208,7 +208,7 @@ export default {
           out.replaceChildren(
             h('p', { class: 'strong', style: { fontSize: '16px' } }, bad.length ? badge('مشکل پیدا شد', 'bad') : badge('همه چیز درست است', 'ok')),
             ...Object.entries(names).map(([k, [title, good]]) => line(r[k].ok ? 'ok' : 'bad', r[k].ok ? 'check' : 'alert', h('strong', title), ': ', r[k].ok ? good : r[k].message)),
-            bad.length ? h('p', 'سند تازه‌ای ثبت نکنید. از برگه «پشتیبان‌گیری» آخرین نسخه سالم را بازیابی کنید یا متن بالا را برای پشتیبانی برنامه بفرستید.') : '',
+            bad.length ? h('p', 'سند جدیدی ثبت نکنید. از برگه «پشتیبان‌گیری» آخرین نسخه سالم را بازیابی کنید یا متن بالا را برای پشتیبانی برنامه بفرستید.') : '',
             h('p', { class: 'hint' }, `زمان بررسی: ${fmt.dateTime(r.at)} · حجم فایل اطلاعات: ${size(r.size ?? 0)}`));
         } catch (e) { out.replaceChildren(line('bad', 'alert', e.message)); }
       }

@@ -3,6 +3,7 @@ package reports
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -494,6 +495,11 @@ func TestPurchasesTaxAndLists(t *testing.T) {
 	}
 	if r := f.report("purchases" + azar + "&by=day"); r.Sums["total"] != 11_000 || len(r.Rows) != 30 {
 		t.Errorf("purchases %v", r.Sums)
+	}
+	var d dash
+	f.web.Do("GET", "/api/dashboard"+azar, nil, 200, &d)
+	if i := slices.IndexFunc(d.Tiles, func(t dashTile) bool { return t.Key == "purchases" }); i < 0 || d.Tiles[i].Value != 11_000 || d.Tiles[i].Sub != 1 {
+		t.Errorf("purchase tile %+v", d.Tiles)
 	}
 	if r := f.report("purchases-supplier" + azar); r.Sums["net"] != 11_000 {
 		t.Errorf("suppliers %v", r.Rows)

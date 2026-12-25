@@ -4,8 +4,8 @@ import { link, posLink, showTab, side, sideBadge, abs, editParty, editAdjustment
 import { correctPoints } from './list.js';
 import { printStatement } from '../../print/parties.js';
 
-const DOC_STATUS = { posted: ['قطعی', 'ok'], void: ['باطل', 'bad'], draft: ['پیش‌نویس', 'muted'] };
-const CHECK_STATUS = { open: ['نزد ما', 'info'], deposited: ['در جریان وصول', 'warn'], endorsed: ['خرج‌شده', 'info'], cleared: ['وصول‌شده', 'ok'], bounced: ['برگشتی', 'bad'], void: ['باطل', 'muted'] };
+const DOC_STATUS = { posted: ['ثبت‌شده', 'ok'], void: ['باطل', 'bad'], draft: ['پیش‌نویس', 'muted'] };
+const CHECK_STATUS = { open: ['نزد ما', 'info'], deposited: ['در جریان وصول', 'warn'], endorsed: ['خرج‌شده', 'info'], cleared: ['وصول شد', 'ok'], bounced: ['برگشتی', 'bad'], void: ['باطل', 'muted'] };
 const PURPOSE = { deposit: 'بیعانه / پیش‌پرداخت', other: 'متفرقه' };
 
 export async function renderDetail(el, k, id, query) {
@@ -42,7 +42,7 @@ export async function renderDetail(el, k, id, query) {
     const hasOpening = d.adjustments.some(a => a.kind === 'opening' && a.status === 'posted');
     const receive = can('treasury.create') && button('دریافت پول', { icon: 'money', onclick: () => go(`#/receipts/new?party_type=${k.key}&party_id=${p.id}`) });
     const pay = can('treasury.create') && button('پرداخت پول', { icon: 'money', primary: !isCustomer, onclick: () => go(`#/payments/new?party_type=${k.key}&party_id=${p.id}`) });
-    const share = button('فرستادن مانده', { icon: 'phone', 'aria-haspopup': 'menu', onclick: () => shareMenu(share, p) });
+    const share = button('ارسال مانده', { icon: 'phone', 'aria-haspopup': 'menu', onclick: () => shareMenu(share, p) });
     const more = button('', { icon: 'more', title: 'کارهای بیشتر', 'aria-haspopup': 'menu', onclick: () => menu(more, [
       isCustomer ? can('treasury.create') && { label: 'پرداخت پول به مشتری', icon: 'money', run: () => go(`#/payments/new?party_type=customer&party_id=${p.id}`) } : can('treasury.create') && { label: 'دریافت پول از او', icon: 'money', run: () => go(`#/receipts/new?party_type=supplier&party_id=${p.id}`) },
       adjust && { label: 'سند بدهکار/بستانکار', icon: 'receipt', run: () => editAdjustment(k, p, {}, reload) },
@@ -158,7 +158,7 @@ export async function renderDetail(el, k, id, query) {
   function notesTab() {
     const text = textArea({ rows: 2, placeholder: 'مثلاً: قرار شد هفته بعد تسویه کند.' });
     const add = button('افزودن یادداشت', { icon: 'plus', run: async () => { await api.post(`/api/${k.page}/${id}/notes`, { note: text.value }); await reload(); } });
-    return h('div', { class: 'stack' }, edit && h('div', { class: 'stack', style: { gap: '8px' } }, field('یادداشت تازه', text), h('div', add)),
+    return h('div', { class: 'stack' }, edit && h('div', { class: 'stack', style: { gap: '8px' } }, field('یادداشت جدید', text), h('div', add)),
       d.notes.length ? h('ul', { class: 'stack', style: { gap: '10px' } }, d.notes.map(n => {
         const del = edit && button('', { icon: 'trash', ghost: true, danger: true, title: 'حذف یادداشت', onclick: () => busy(del, async () => {
           if (!await confirmBox('این یادداشت حذف شود؟', { danger: true, okLabel: 'حذف' })) return;

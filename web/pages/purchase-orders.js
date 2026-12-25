@@ -13,13 +13,13 @@ function listPage(el, query) {
   ], () => list.reload());
   const list = dataTable({
     exportName: 'سفارش‌های خرید', onrow: r => go(`#/purchase-orders/${r.id}`), rowClass: r => r.status === 'cancelled' ? 'muted' : null,
-    empty: emptyState('سفارشی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'سفارش تازه', icon: 'plus', run: () => go('#/purchase-orders/new') }),
+    empty: emptyState('سفارشی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'سفارش جدید', icon: 'plus', run: () => go('#/purchase-orders/new') }),
     load: p => { const { range, ...v } = bar.values(); return api.get('/api/purchase-orders', { ...v, from: range.from, to: range.to, ...p }); },
     columns: [{ key: 'number', label: 'شماره', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true }, { key: 'supplier_name', label: 'تأمین‌کننده', sortable: true }, { key: 'expected_date', label: 'تاریخ تحویل', type: 'date', sortable: true }, { key: 'item_count', label: 'ردیف', type: 'num' },
       { key: 'progress', label: 'رسیده', type: 'percent' }, cost() && { key: 'total', label: 'مبلغ', type: 'money', sum: true, sortable: true }, { key: 'status', label: 'وضعیت', render: orderBadges }],
     actions: [{ label: 'رسید کالا و ثبت خرید', icon: 'truck', show: r => pending(r) && can('purchases.create'), run: r => go(`#/purchases/new?order=${r.id}`) }, { label: 'ویرایش', icon: 'edit', show: r => r.status !== 'cancelled' && can('purchases.edit') && cost(), run: r => go(`#/purchase-orders/${r.id}/edit`) }, { label: 'چاپ', icon: 'print', run: async r => printOrder(await api.get(`/api/purchase-orders/${r.id}`)) }],
   });
-  el.append(pageHead('سفارش خرید', { actions: [can('purchases.create') && button('سفارش تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchase-orders/new') })] }), bar, list);
+  el.append(pageHead('سفارش خرید', { actions: [can('purchases.create') && button('سفارش جدید', { primary: true, icon: 'plus', onclick: () => go('#/purchase-orders/new') })] }), bar, list);
 }
 
 /** Products asked for in ?items=[{product_id,qty}], e.g. from the reorder list of the stock page. */
@@ -83,7 +83,7 @@ async function orderForm(el, query, old) {
       if (r) { r.qty.value += 1000; show(); } else addRow({ product: p });
     } catch (e) { toast(e.message, 'error'); }
   });
-  el.append(pageHead(old ? `ویرایش سفارش ${old.number}` : 'سفارش خرید تازه', { actions: [button('انصراف', { onclick: () => history.back() })] }),
+  el.append(pageHead(old ? `ویرایش سفارش ${old.number}` : 'سفارش خرید جدید', { actions: [button('انصراف', { onclick: () => history.back() })] }),
     h('div', { class: 'stack' }, card(null, head), card('کالاها', h('div', { class: 'stack' }, h('div', { style: { maxWidth: '480px' } }, add), nothing, wrap))),
     saveBar(saveBtn, h('div', { class: 'toolbar' }, 'جمع سفارش:', grand)));
   start.forEach(addRow); show();

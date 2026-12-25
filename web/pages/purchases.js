@@ -49,9 +49,9 @@ async function renderList(el, query) {
   const params = () => { const { range, ...v } = bar.values(); return { ...v, from: range.from, to: range.to }; };
   const money = cost() ? [{ key: 'total', label: 'مبلغ کل', type: 'money', sum: true, sortable: true }, { key: 'paid', label: 'پرداخت‌شده', type: 'money', sum: true }, { key: 'remaining', label: 'مانده', type: 'money', sum: true, sortable: true }] : [];
   const list = dataTable({
-    exportName: 'فاکتورهای خرید', empty: emptyState('خریدی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'خرید تازه', icon: 'plus', run: () => go('#/purchases/new') }),
+    exportName: 'فاکتورهای خرید', empty: emptyState('خریدی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'خرید جدید', icon: 'plus', run: () => go('#/purchases/new') }),
     load: p => api.get('/api/purchases', { ...params(), ...p }), onrow: r => go(`#/purchases/${r.id}`), rowClass: r => r.status === 'void' ? 'muted' : null,
-    columns: [{ key: 'number', label: 'شماره', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true }, { key: 'supplier_name', label: 'تأمین‌کننده', sortable: true }, { key: 'supplier_invoice_no', label: 'فاکتور فروشنده' },
+    columns: [{ key: 'number', label: 'شماره', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true }, { key: 'supplier_name', label: 'تأمین‌کننده', sortable: true }, { key: 'supplier_invoice_no', label: 'فاکتور تأمین‌کننده' },
       branches.length > 1 && { key: 'branch_name', label: 'شعبه' }, ...money, { key: 'due_date', label: 'سررسید', type: 'date', sortable: true },
       { key: 'status', label: 'وضعیت', render: r => [badge(...payState(r)), !!r.has_return && [' ', badge('برگشتی دارد', 'info')]] }],
     actions: [
@@ -98,7 +98,7 @@ function renderPrices(el, query) {
 }
 
 function listPage(el, query) {
-  el.append(pageHead('فاکتورهای خرید', { actions: [can('purchases.create') && button('خرید تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchases/new') })] }));
+  el.append(pageHead('فاکتورهای خرید', { actions: [can('purchases.create') && button('خرید جدید', { primary: true, icon: 'plus', onclick: () => go('#/purchases/new') })] }));
   const sections = [{ key: 'list', label: 'فاکتورها', render: box => renderList(box, query) }, (cost() || can('treasury.view')) && { key: 'dues', label: 'بدهی به تأمین‌کنندگان', render: renderDues }, cost() && { key: 'prices', label: 'مقایسه قیمت خرید', render: box => renderPrices(box, query) }].filter(Boolean);
   el.append(sections.length > 1 ? tabs(sections, { value: sections.some(s => s.key === query.tab) ? query.tab : 'list' }) : h('div'));
   if (sections.length === 1) return renderList(el.lastChild, query);
@@ -141,7 +141,7 @@ async function detail(el, id) {
       seen && { key: 'files', label: 'پیوست‌ها', render: () => attachmentsBox('purchase', id, { readonly: !can('purchases.create') }) },
       seen && { key: 'history', label: 'تاریخچه', render: () => historyBox('purchase', id) },
     ].filter(Boolean)),
-    card('مشخصات', kv([['تأمین‌کننده', can('suppliers.view') ? h('a', { href: `#/suppliers/${p.supplier_id}` }, p.supplier_name) : p.supplier_name], ['تلفن', p.supplier_phone && h('span', { class: 'ltr' }, p.supplier_phone)], ['فاکتور فروشنده', p.supplier_invoice_no && h('span', { class: 'ltr' }, p.supplier_invoice_no)],
+    card('مشخصات', kv([['تأمین‌کننده', can('suppliers.view') ? h('a', { href: `#/suppliers/${p.supplier_id}` }, p.supplier_name) : p.supplier_name], ['تلفن', p.supplier_phone && h('span', { class: 'ltr' }, p.supplier_phone)], ['فاکتور تأمین‌کننده', p.supplier_invoice_no && h('span', { class: 'ltr' }, p.supplier_invoice_no)],
       ['انبار', p.warehouse_name], ['شعبه', p.branch_name], ['سفارش', p.order_id && h('a', { href: `#/purchase-orders/${p.order_id}` }, `شماره ${p.order_number}`)], ['ثبت‌کننده', p.user_name], ['توضیح', p.note]]),
     seen && h('div', { class: 'totals', style: { marginBlockStart: '12px' } }, [['جمع ردیف‌ها', p.gross], ['تخفیف', -(p.item_discount + p.invoice_discount)], ['مالیات', p.tax], ['کرایه حمل', p.freight], ['هزینه‌های دیگر', p.other_cost], ['مبلغ کل', p.total]].filter(([k, v]) => v || k === 'مبلغ کل').map(([k, v]) => [h('span', k), h('span', { class: 'n' }, fmt.money(v))])))));
 }

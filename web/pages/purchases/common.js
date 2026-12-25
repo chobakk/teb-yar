@@ -32,7 +32,7 @@ const quickForm = (title, fields, save) => new Promise(resolve => {
   modal({ title, body: f, onclose: () => resolve(result), actions: [{ label: 'ذخیره', primary: true, run: async close => { if (f.validate()) { result = await save(f.values()); close(); } } }, { label: 'انصراف' }] });
 });
 
-const newSupplier = q => quickForm('تأمین‌کنندهٔ تازه', [
+const newSupplier = q => quickForm('تأمین‌کنندهٔ جدید', [
   { name: 'name', label: 'نام', required: true, value: q, span: 'full' }, { name: 'phone', label: 'تلفن', dir: 'ltr' },
   { name: 'payment_days', label: 'مهلت پرداخت', type: 'number', hint: 'چند روز بعد از خرید' }],
 async v => {
@@ -41,7 +41,7 @@ async v => {
   return { id, label: v.name, name: v.name, payment_days: v.payment_days ?? 0 };
 });
 /** value and items: {id, label, payment_days}. */
-export const supplierPicker = o => creatingPicker({ search: searchSuppliers, create: newSupplier, allowed: can('suppliers.edit'), newLabel: q => `ثبت تأمین‌کنندهٔ تازه: ${q}`, placeholder: 'نام یا تلفن تأمین‌کننده', ...o });
+export const supplierPicker = o => creatingPicker({ search: searchSuppliers, create: newSupplier, allowed: can('suppliers.edit'), newLabel: q => `ثبت تأمین‌کنندهٔ جدید: ${q}`, placeholder: 'نام یا تلفن تأمین‌کننده', ...o });
 
 /** The supplier named by ?supplier_id= in the address, ready for supplierPicker; null when there is none or it can't be read. */
 export async function supplierOf({ supplier_id: id }) {
@@ -55,7 +55,7 @@ export async function supplierOf({ supplier_id: id }) {
 /** Form for a product that is not in the program yet; resolves to a row like those of searchProducts. */
 export function newProduct(q, warehouse) {
   const code = /^[\d-]{6,}$/.test(norm(q));
-  return quickForm('کالای تازه', [
+  return quickForm('کالای جدید', [
     { name: 'name', label: 'نام کالا', required: true, value: code ? '' : q, span: 'full' },
     { name: 'barcode', label: 'بارکد', value: code ? norm(q) : '', dir: 'ltr' }, { name: 'code', label: 'کد کالا', dir: 'ltr', hint: 'خالی بماند تا خودکار ساخته شود.' },
     { name: 'unit_id', label: 'واحد', type: 'select', required: true, options: lookup('units') }, { name: 'sale_price', label: 'قیمت فروش', type: 'money' }],
@@ -66,7 +66,7 @@ export function newProduct(q, warehouse) {
 }
 /** Adds products to a document: onpick(product row). */
 export const productPicker = ({ onpick, warehouse, ...o }) => creatingPicker({
-  search: q => searchProducts(q, { warehouse_id: warehouse?.() }), create: q => newProduct(q, warehouse), allowed: can('products.edit'), newLabel: q => `تعریف کالای تازه: ${q}`,
+  search: q => searchProducts(q, { warehouse_id: warehouse?.() }), create: q => newProduct(q, warehouse), allowed: can('products.edit'), newLabel: q => `تعریف کالای جدید: ${q}`,
   clearOnPick: true, placeholder: 'نام، کد یا بارکد کالا', onpick: p => { if (p) onpick(p); }, ...o });
 
 export const factorOf = (units, unitId) => units.find(u => u.unit_id === unitId)?.factor ?? 1000;

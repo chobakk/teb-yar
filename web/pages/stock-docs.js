@@ -23,8 +23,8 @@ function list(el) {
   const add = button('سند جدید', { icon: 'plus', primary: true, 'aria-haspopup': 'menu', onclick: () => menu(add, Object.entries(KIND).map(([k, v]) => ({ label: v[0], run: () => go(`#/stock-docs/new?kind=${k}`) }))) });
   el.append(pageHead('ورود، خروج و ضایعات', { actions: [add] }),
     filterBar([{ name: 'q', label: 'جستجو', placeholder: 'شماره، کالا یا دلیل' }, { name: 'kind', label: 'نوع', type: 'select', options: Object.entries(KIND).map(([value, v]) => ({ value, label: v[0] })) },
-      { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }, { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'posted', label: 'ثبت‌شده' }, { value: 'void', label: 'باطل‌شده' }] },
-      { name: 'range', label: 'بازه', type: 'daterange', value: 'all' }], ({ range, ...v }) => { filters = { ...v, ...range }; table.reload(); }), table);
+      { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }, { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'posted', label: 'ثبت‌شده' }, { value: 'void', label: 'باطل' }] },
+      { name: 'range', label: 'تاریخ', type: 'daterange', value: 'all' }], ({ range, ...v }) => { filters = { ...v, ...range }; table.reload(); }), table);
 }
 
 async function edit(el, id, query) {

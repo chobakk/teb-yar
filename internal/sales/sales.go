@@ -208,7 +208,7 @@ func voidSale(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	if in.Reason = strings.TrimSpace(in.Reason); in.Reason == "" {
-		return nil, core.Errf("علت ابطال را بنویسید.")
+		return nil, core.Errf("دلیل ابطال را بنویسید.")
 	}
 	what := map[string]string{"draft": "پیش‌فاکتور ", "posted": "فاکتور فروش "}[core.S(s, "status")]
 	switch core.S(s, "status") {

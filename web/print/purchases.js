@@ -20,7 +20,7 @@ const goods = i => [i.product_name, i.lot_no && `سری ${i.lot_no}`, i.expiry_d
 const supplier = d => [['تأمین‌کننده', d.supplier_name], ['تلفن', d.supplier_phone], ['نشانی', d.supplier_address]];
 
 export const printPurchase = p => page(`فاکتور خرید ${p.number}${p.status === 'void' ? ' (باطل)' : ''}`,
-  [...supplier(p), ['کد اقتصادی', p.supplier_economic_code], ['تاریخ', fmt.date(p.doc_date)], ['فاکتور فروشنده', p.supplier_invoice_no], ['سررسید', fmt.date(p.due_date)], ['انبار', p.warehouse_name]],
+  [...supplier(p), ['کد اقتصادی', p.supplier_economic_code], ['تاریخ', fmt.date(p.doc_date)], ['فاکتور تأمین‌کننده', p.supplier_invoice_no], ['سررسید', fmt.date(p.due_date)], ['انبار', p.warehouse_name]],
   [{ label: 'ردیف', type: 'num' }, { label: 'کد' }, { label: 'کالا' }, { label: 'تعداد', type: 'qty' }, { label: 'واحد' }, ...moneyColumns(['قیمت واحد', 'تخفیف', 'مالیات', 'جمع'])],
   p.items.map((i, k) => [k + 1, i.product_code, goods(i), i.unit_qty, i.unit_name, ...moneyCells([i.price, i.discount + i.invoice_discount, i.tax, i.net + i.tax])]),
   can('products.cost') && [['جمع ردیف‌ها', p.gross], ['تخفیف', p.item_discount + p.invoice_discount], ['مالیات', p.tax], ['کرایه حمل', p.freight], ['هزینه‌های دیگر', p.other_cost], ['مبلغ کل', p.total, true], ['مانده', p.status === 'posted' ? p.remaining : 0]].filter(r => r[1] || r[2]),
@@ -33,7 +33,7 @@ export const printOrder = o => page(`سفارش خرید ${o.number}${o.status =
   can('products.cost') && o.total > 0 && [['جمع سفارش', o.total, true]], ['سفارش‌دهنده', 'تأییدکننده'], o.note);
 
 export const printReturn = r => page(`برگشت از خرید ${r.number}${r.status === 'void' ? ' (باطل)' : ''}`,
-  [...supplier(r), ['تاریخ', fmt.date(r.doc_date)], ['از خرید شماره', r.purchase_number], ['فاکتور فروشنده', r.supplier_invoice_no], ['دلیل', r.reason]],
+  [...supplier(r), ['تاریخ', fmt.date(r.doc_date)], ['از خرید شماره', r.purchase_number], ['فاکتور تأمین‌کننده', r.supplier_invoice_no], ['دلیل', r.reason]],
   [{ label: 'ردیف', type: 'num' }, { label: 'کد' }, { label: 'کالا' }, { label: 'تعداد', type: 'qty' }, { label: 'واحد' }, ...moneyColumns(['بهای کالا', 'مالیات', 'جمع'])],
   r.items.map((i, k) => [k + 1, i.product_code, goods(i), i.qty, i.unit_name, ...moneyCells([i.net, i.tax, i.net + i.tax])]),
   can('products.cost') && [['بهای کالا', r.net], ['مالیات', r.tax], ['جمع برگشت', r.total, true]].filter(x => x[1] || x[2]), ['تحویل‌دهنده', 'تحویل‌گیرندهٔ تأمین‌کننده']);

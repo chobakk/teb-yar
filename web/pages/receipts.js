@@ -49,7 +49,7 @@ export function moneyPage(kind) {
       { name: 'method', label: 'روش', type: 'select', options: Object.entries(METHOD).map(([value, label]) => ({ value, label })) },
       { name: 'fund', label: 'صندوق یا بانک', type: 'select', options: await fundOptions() },
       { name: 'purpose', label: 'بابت', type: 'select', options: Object.entries(PURPOSE).map(([value, label]) => ({ value, label })) },
-      { name: 'status', label: 'وضعیت', type: 'select', placeholder: 'ثبت‌شده', options: [{ value: 'void', label: 'باطل‌شده' }, { value: 'all', label: 'همه' }] },
+      { name: 'status', label: 'وضعیت', type: 'select', placeholder: 'ثبت‌شده', options: [{ value: 'void', label: 'باطل' }, { value: 'all', label: 'همه' }] },
     ], v => { filter = read(v); table.reload(); });
     filter = read(bar.values());
     const table = dataTable({

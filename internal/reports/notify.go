@@ -195,7 +195,7 @@ func backupAlerts(s scope) ([]alert, error) {
 	}
 	body := "هنوز هیچ پشتیبانی گرفته نشده است. همین حالا یک نسخه روی فلش یا هارد دیگر بگیرید."
 	if last != "" {
-		body = "آخرین پشتیبان: " + core.JalaliText(last[:10]) + ". همین حالا یک نسخهٔ تازه بگیرید."
+		body = "آخرین پشتیبان: " + core.JalaliText(last[:10]) + ". همین حالا یک نسخهٔ جدید بگیرید."
 	}
 	// one reminder a week: dismissing it is not a reason to stay silent for ever
 	return []alert{{ref: "backup:" + spanOf(s.Today(), "week").from, title: "از پشتیبان‌گیری بیش از یک هفته گذشته است", body: body, link: "#/backup"}}, nil

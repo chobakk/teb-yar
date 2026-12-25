@@ -116,7 +116,7 @@ func saveWarehouse(c *core.Ctx, id int64) (any, error) {
 		} else if n == 0 {
 			return nil, core.Errf("شعبهٔ انتخاب‌شده فعال نیست.")
 		}
-		if err := refuseIf(c, id, [][2]string{{"SELECT COUNT(*) FROM stock_movements WHERE warehouse_id=?", "این انبار گردش کالا دارد و شعبهٔ آن عوض نمی‌شود. انبار تازه‌ای بسازید و کالا را به آن منتقل کنید."}}); err != nil {
+		if err := refuseIf(c, id, [][2]string{{"SELECT COUNT(*) FROM stock_movements WHERE warehouse_id=?", "این انبار گردش کالا دارد و شعبهٔ آن عوض نمی‌شود. انبار جدیدی بسازید و کالا را به آن منتقل کنید."}}); err != nil {
 			return nil, err
 		}
 	}

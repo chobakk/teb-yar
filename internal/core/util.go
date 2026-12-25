@@ -81,15 +81,19 @@ var normReplacer = strings.NewReplacer("ي", "ی", "ى", "ی", "ك", "ک", "ة",
 func Norm(s string) string {
 	s = normReplacer.Replace(s)
 	s = strings.Map(func(r rune) rune {
-		switch {
-		case r >= '۰' && r <= '۹':
-			return r - '۰' + '0'
-		case r >= '٠' && r <= '٩':
-			return r - '٠' + '0'
-		}
-		return unicode.ToLower(r)
+		return unicode.ToLower(latinDigit(r))
 	}, s)
 	return strings.Join(strings.Fields(s), " ")
+}
+
+func latinDigit(r rune) rune {
+	switch {
+	case r >= '۰' && r <= '۹':
+		return r - '۰' + '0'
+	case r >= '٠' && r <= '٩':
+		return r - '٠' + '0'
+	}
+	return r
 }
 
 // SearchLike returns SQL conditions so that every word of q must appear in col (a column holding Norm text).

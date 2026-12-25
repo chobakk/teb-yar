@@ -2,6 +2,7 @@ package reports
 
 import (
 	"fmt"
+	"slices"
 
 	"tebyar/internal/core"
 )
@@ -93,9 +94,23 @@ func figureTiles(s scope) ([]dashTile, error) {
 			}
 			out = append(out, t)
 		}
+		if g.key == "period" && c.Can("purchases.view") {
+			w, args := g.s.branchSQL("branch_id")
+			args = append([]any{g.s.from, g.s.to}, args...)
+			p, err := s.Tx.Row(`SELECT (SELECT COUNT(*) FROM purchases WHERE status='posted' AND doc_date BETWEEN ? AND ?`+w+`) AS n,
+				(SELECT COALESCE(SUM(total),0) FROM purchases WHERE status='posted' AND doc_date BETWEEN ? AND ?`+w+`)-(SELECT COALESCE(SUM(total),0) FROM purchase_returns WHERE status='posted' AND doc_date BETWEEN ? AND ?`+w+`) AS total`, slices.Concat(args, args, args)...)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, dashTile{Key: "purchases", Group: g.key, Label: "خرید", Value: core.I(p, "total"), Type: "money", Sub: core.I(p, "n"), SubKey: "فاکتور", Link: pick(c, "purchases"+dates+"&by=day", "#/purchases")})
+		}
 		if g.key == "period" && c.Can("expenses.view") {
+			income := dashTile{Key: "income", Group: g.key, Label: "سایر درآمدها", Value: f[secIncome], Type: "money", Link: pick(c, "incomes"+dates, "#/expenses")}
+			if c.Can("sales.view") {
+				income.Sub, income.SubKey = f.net()+f[secIncome], "مجموع با فروش"
+			}
 			out = append(out, dashTile{Key: "expenses", Group: g.key, Label: "هزینه‌ها", Value: f.spent(), Type: "money", Link: pick(c, "expenses"+dates, "#/expenses")},
-				dashTile{Key: "income", Group: g.key, Label: "سایر درآمدها", Value: f[secIncome], Type: "money", Link: pick(c, "incomes"+dates, "#/expenses")})
+				income)
 		}
 	}
 	return out, nil

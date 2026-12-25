@@ -57,8 +57,8 @@ async function summaryTab(el) {
 }
 
 // ---------- movements ----------
-const kindCell = r => [KINDS[r.base_kind] ?? r.base_kind, ' ', r.kind === 'reversal' ? badge('برگشت', 'warn') : r.reversed ? badge('باطل‌شده', 'muted') : null];
-const kindText = r => (KINDS[r.base_kind] ?? r.base_kind ?? '') + (r.kind === 'reversal' ? ' (برگشت)' : r.reversed ? ' (باطل‌شده)' : '');
+const kindCell = r => [KINDS[r.base_kind] ?? r.base_kind, ' ', r.kind === 'reversal' ? badge('برگشت', 'warn') : r.reversed ? badge('باطل', 'muted') : null];
+const kindText = r => (KINDS[r.base_kind] ?? r.base_kind ?? '') + (r.kind === 'reversal' ? ' (برگشت)' : r.reversed ? ' (باطل)' : '');
 const moveColumns = {
   kind: { key: 'base_kind', label: 'نوع', type: 'node', sortable: false, render: r => h('span', { class: 'nowrap' }, r.kind ? kindCell(r) : ''), exportValue: kindText },
   doc: { key: 'doc_number', label: 'سند', type: 'node', sortable: false, render: r => h('span', docLink(r)), exportValue: r => [r.doc_title, r.doc_number].filter(Boolean).join(' ') },
@@ -68,7 +68,7 @@ async function kardexTab(el, query) {
   const box = h('div', { class: 'stack' }), productId = Number(query.product_id) || null;
   const product = picker({ search: searchProducts, placeholder: 'نام، کد یا بارکد کالا…', onpick: p => p && show(), value: null });
   const f = form([{ name: 'product', label: 'کالا', type: 'custom', input: product, span: 2 }, { name: 'warehouse_id', label: 'انبار', type: 'select', placeholder: 'همهٔ انبارها', options: await lookup('warehouses'), value: Number(query.warehouse_id) || null },
-    { name: 'range', label: 'بازه', type: 'daterange', value: 'year' }], { columns: 4 });
+    { name: 'range', label: 'تاریخ', type: 'daterange', value: 'year' }], { columns: 4 });
   f.classList.add('filters'); f.classList.remove('form');
   f.input('warehouse_id').addEventListener('change', () => show()); f.input('range').addEventListener('change', () => show());
   el.append(f, box);
@@ -101,7 +101,7 @@ async function kardexTab(el, query) {
 
 async function movementsTab(el) {
   const kinds = [...Object.entries(KINDS).filter(([k]) => !k.startsWith('transfer')), ['transfer', 'انتقال بین انبارها']].map(([value, label]) => ({ value, label }));
-  filtered(el, [search, ...await common(), { name: 'kind', label: 'نوع', type: 'select', options: kinds }, { name: 'range', label: 'بازه', type: 'daterange', value: 'month' }], filters => dataTable({
+  filtered(el, [search, ...await common(), { name: 'kind', label: 'نوع', type: 'select', options: kinds }, { name: 'range', label: 'تاریخ', type: 'daterange', value: 'month' }], filters => dataTable({
     title: 'همهٔ گردش‌های انبار', landscape: true, columns: [{ key: 'doc_date', label: 'تاریخ', type: 'date' }, { key: 'code', label: 'کد' }, { key: 'name', label: 'کالا', type: 'node', render: productLink, exportValue: r => r.name }, moveColumns.kind, moveColumns.doc, { key: 'party_name', label: 'طرف حساب' }, { key: 'warehouse_name', label: 'انبار' },
       { key: 'in_qty', label: 'وارده', type: 'qty', sum: true, render: r => r.in_qty ? fmt.qty(r.in_qty) : '' }, { key: 'out_qty', label: 'صادره', type: 'qty', sum: true, render: r => r.out_qty ? fmt.qty(r.out_qty) : '' }, money() && { key: 'value', label: 'ارزش', type: 'money', sum: true }, { key: 'user_name', label: 'کاربر' }],
     rowClass: r => r.reversed || r.kind === 'reversal' ? 'muted' : '', load: p => api.get('/api/stock/movements', { ...filters(), ...p }), empty: 'در این بازه گردشی نیست.',
@@ -110,7 +110,7 @@ async function movementsTab(el) {
 
 async function turnoverTab(el) {
   const pair = (key, label) => [{ key: `${key}_qty`, label, type: 'qty', sum: true, sortable: true }, money() && { key: `${key}_value`, label: `ارزش ${label}`, type: 'money', sum: true, sortable: true }];
-  filtered(el, [search, ...await common(), { name: 'range', label: 'بازه', type: 'daterange', value: 'month' }], filters => dataTable({
+  filtered(el, [search, ...await common(), { name: 'range', label: 'تاریخ', type: 'daterange', value: 'month' }], filters => dataTable({
     title: 'گردش دوره', landscape: true, columns: [{ key: 'code', label: 'کد', sortable: true }, { key: 'name', label: 'کالا', type: 'node', sortable: true, render: productLink, exportValue: r => r.name }, { key: 'unit_name', label: 'واحد' }, ...pair('opening', 'اول دوره'), ...pair('in', 'وارده'), ...pair('out', 'صادره'), ...pair('closing', 'پایان دوره')],
     load: p => api.get('/api/stock/turnover', { ...filters(), ...p }), empty: 'در این بازه گردشی نیست.',
   }), dateRange({ value: 'month' }).value);
@@ -184,7 +184,7 @@ function serialsTab(el) {
 }
 const serialCard = r => card(null, h('div', { class: 'page-head', style: { marginBlockEnd: '8px' } }, h('h2', h('span', { class: 'ltr' }, r.serial), ' · ', productLink(r)), badge(r.status === 'in_stock' ? `در ${r.warehouse_name}` : r.sale ? 'فروخته‌شده' : 'خارج از انبار', r.status === 'in_stock' ? 'ok' : 'info')),
   kv([['خرید', r.purchase && [docLink(r.purchase), `، ${fmt.date(r.purchase.doc_date)} از ${r.purchase.party_name}`]], ['فروش', r.sale && [docLink(r.sale), `، ${fmt.date(r.sale.doc_date)} به ${r.sale.party_name}`]]]),
-  h('ol', { style: { marginBlockStart: '8px' } }, r.moves.map(m => h('li', { class: m.reversed ? 'muted' : '' }, `${fmt.date(m.doc_date)} · ${KINDS[m.kind] ?? m.kind} · ${m.warehouse_name} · `, docLink(m), m.reversed ? ' (باطل‌شده)' : ''))));
+  h('ol', { style: { marginBlockStart: '8px' } }, r.moves.map(m => h('li', { class: m.reversed ? 'muted' : '' }, `${fmt.date(m.doc_date)} · ${KINDS[m.kind] ?? m.kind} · ${m.warehouse_name} · `, docLink(m), m.reversed ? ' (باطل)' : ''))));
 
 export default { title: 'موجودی انبار', render(el, { query }) {
   let onCode = null;

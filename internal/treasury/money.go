@@ -266,7 +266,7 @@ func editMoney(c *core.Ctx, kind string) (any, error) {
 		return nil, err
 	}
 	if len(in.Parts) != 1 {
-		return nil, core.Errf("در ویرایش هر سند یک روش پرداخت دارد. برای روش دوم سند تازه ثبت کنید.")
+		return nil, core.Errf("در ویرایش هر سند یک روش پرداخت دارد. برای روش دوم سند جدید ثبت کنید.")
 	}
 	part := in.Parts[0]
 	if err := fromInvoice(r, part.Amount); err != nil {

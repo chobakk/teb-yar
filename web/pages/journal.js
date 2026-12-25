@@ -198,7 +198,7 @@ async function renderEditor(el, { id, copy, kind = 'manual' }) {
   el.append(
     pageHead(id ? `ویرایش سند ${old.number}` : copy ? `سند جدید از روی سند ${old.number}` : type.value === 'adjust' ? 'سند اصلاحی جدید' : 'سند دستی جدید', { actions: [button('انصراف', { onclick: () => go(id ? `#/journal/${id}` : '#/journal') }), save] }),
     h('div', { class: 'stack' },
-      id && h('p', { class: 'hint' }, 'سند قبلی پاک نمی‌شود: برگشت می‌خورد و سند تازه‌ای با شمارهٔ جدید جای آن را می‌گیرد.'),
+      id && h('p', { class: 'hint' }, 'سند قبلی پاک نمی‌شود: برگشت می‌خورد و سند جدیدی با شمارهٔ جدید جای آن را می‌گیرد.'),
       top,
       h('div', { class: 'table-wrap' }, h('table', { class: 'lines', style: { minWidth: '900px' } },
         h('thead', h('tr', [['', 36], ['حساب', 250], ['طرف حساب', 190], ['شرح ردیف'], [`بدهکار (${moneyUnit()})`, 150], [`بستانکار (${moneyUnit()})`, 150], ['', 44]].map(([t, w]) => h('th', { style: w ? { width: `${w}px` } : null }, t)))),

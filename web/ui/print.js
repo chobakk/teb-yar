@@ -59,7 +59,7 @@ export async function printHTML({ title = '', body, paper = state.settings.print
 }
 
 const asArrays = (columns, rows) => rows.map(r => Array.isArray(r) ? r : columns.map(c => r[c.key]));
-const fileName = name => String(name).replace(/[\\/:*?"<>|]/g, ' ').trim() + ' ' + fmt.date(jalali.today()).replaceAll('/', '-');
+const fileName = name => String(name).replace(/[\\/:*?"<>|]/g, ' ').trim() + ' ' + jalali.text(jalali.today()).replaceAll('/', '-');
 /** columns: [{key,label,type}]; rows: arrays in column order, or objects read by key. Cells are wire values (rial, thousandths, ISO dates); the server formats them by type. */
 export const exportXLSX = (name, columns, rows) => api.download('/api/export/xlsx', null, `${fileName(name)}.xlsx`,
   { body: { name, title: name, columns: columns.map(c => ({ label: c.label, type: ['node', 'badge'].includes(c.type) ? 'text' : c.type ?? 'text' })), rows: asArrays(columns, rows) } });

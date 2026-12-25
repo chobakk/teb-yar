@@ -5,7 +5,7 @@ export const KINDS = {
   opening: 'موجودی اولیه', purchase: 'خرید', purchase_return: 'برگشت از خرید', sale: 'فروش', sale_return: 'برگشت از فروش', transfer_in: 'ورود از انبار دیگر', transfer_out: 'خروج به انبار دیگر',
   receipt: 'رسید انبار', issue: 'خروج از انبار', waste: 'ضایعات', count: 'انبارگردانی', adjust: 'اصلاح موجودی', revise: 'اصلاح سند ورود', revalue: 'اصلاح ارزش',
 };
-export const STATUS = { posted: ['ثبت‌شده', 'ok'], void: ['باطل‌شده', 'bad'], open: ['باز', 'info'] };
+export const STATUS = { posted: ['ثبت‌شده', 'ok'], void: ['باطل', 'bad'], open: ['باز', 'info'] };
 
 const PERMISSION = { sales: 'sales.view', 'sales-returns': 'sales.return', purchases: 'purchases.view', 'purchase-returns': 'purchases.return', 'stock-docs': 'stock.docs', transfers: 'stock.docs', 'stock-count': 'stock.count' };
 /** Title and number of the document behind a movement; a link when the user may open it. */

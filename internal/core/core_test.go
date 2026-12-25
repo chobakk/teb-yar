@@ -77,6 +77,16 @@ func out(c *core.Ctx, p, qty, src int64) (int64, error) {
 	return cost, err
 }
 
+func TestPasswordDigits(t *testing.T) {
+	hash, err := core.HashPassword("Ab۱۲۳۴")
+	if err != nil || !core.CheckPassword(hash, "Ab1234") || !core.CheckPassword(hash, "Ab۱۲۳۴") {
+		t.Fatal("a password typed on a Persian layout must open on an English one", err)
+	}
+	if core.CheckPassword(hash, "ab1234") {
+		t.Fatal("letters must keep their case")
+	}
+}
+
 func TestCosting(t *testing.T) {
 	for method, want := range map[string]int64{"average": 1500, "fifo": 1200} { // buy 10@100, 10@200; sell 10, then 2
 		a := coretest.New(t)

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { state, jalali, fmt, amountInWords, norm, parseScaled, scaledText, csvText, code128 } from './ui/format.js';
+import { state, jalali, fmt, amountInWords, norm, parseScaled, scaledText, csvText, plainValue, code128 } from './ui/format.js';
 
 const plain = s => s.replace('\u200e', '');
 
@@ -64,6 +64,11 @@ test('fmt', () => {
   assert.equal(fmt.date('2026-12-26'), '1405/10/05');
   assert.equal(fmt.dateTime('2026-12-26 14:30:11'), '1405/10/05 14:30');
   assert.equal(fmt.date(''), '');
+  state.settings = { ...state.settings, date_format: 'jalali_text' };
+  assert.equal(fmt.date('2026-12-26'), '\u20675 دی 1405\u2069');
+  assert.equal(jalali.text('2026-12-26'), '1405/10/05');
+  assert.equal(plainValue('2026-12-26 14:30:11', 'datetime'), '1405/10/05 14:30');
+  state.settings.date_format = 'jalali';
   assert.equal(fmt.dateLong('2026-12-26'), 'شنبه 5 دی 1405');
 });
 

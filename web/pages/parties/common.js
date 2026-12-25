@@ -143,8 +143,8 @@ export function shareMenu(anchor, party) {
   const text = balanceText(party), mobile = [party.phone, party.phone2].find(p => /^09\d{9}$/.test(p ?? '')) ?? '';
   const open = href => { const a = h('a', { href, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); };
   menu(anchor, [
-    { label: 'فرستادن در واتساپ', icon: 'phone', run: () => open(`https://wa.me/${mobile && '98' + mobile.slice(1)}?text=${encodeURIComponent(text)}`) },
-    { label: 'فرستادن با پیامک', icon: 'phone', run: () => open(`sms:${mobile}?body=${encodeURIComponent(text)}`) },
+    { label: 'ارسال در واتساپ', icon: 'phone', run: () => open(`https://wa.me/${mobile && '98' + mobile.slice(1)}?text=${encodeURIComponent(text)}`) },
+    { label: 'ارسال با پیامک', icon: 'phone', run: () => open(`sms:${mobile}?body=${encodeURIComponent(text)}`) },
     { label: 'کپی متن', icon: 'copy', run: async () => { await navigator.clipboard.writeText(text); toast('متن مانده حساب کپی شد.'); } },
   ]);
 }

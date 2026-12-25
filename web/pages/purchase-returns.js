@@ -16,7 +16,7 @@ function listPage(el, query) {
       cost() && { key: 'total', label: 'مبلغ', type: 'money', sum: true, sortable: true }, { key: 'status', label: 'وضعیت', type: 'badge', tones: DOC_STATES }],
     actions: [{ label: 'ویرایش', icon: 'edit', show: r => r.status === 'posted' && cost(), run: r => go(`#/purchase-returns/${r.id}/edit`) }, { label: 'چاپ', icon: 'print', run: async r => printReturn(await api.get(`/api/purchase-returns/${r.id}`)) }],
   });
-  el.append(pageHead('برگشت از خرید', { actions: [can('purchases.return') && button('برگشت تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchase-returns/new') })] }), bar, list);
+  el.append(pageHead('برگشت از خرید', { actions: [can('purchases.return') && button('برگشت جدید', { primary: true, icon: 'plus', onclick: () => go('#/purchase-returns/new') })] }), bar, list);
 }
 
 async function choosePurchase(el, query) {
@@ -26,7 +26,7 @@ async function choosePurchase(el, query) {
     search: async q => (await api.get('/api/purchases', { q, supplier_id: supplier?.id, status: 'posted', limit: 20 })).rows.map(r => ({ id: r.id, label: `خرید ${r.number}، ${r.supplier_name}`, sub: [fmt.date(r.doc_date), r.supplier_invoice_no && `فاکتور ${r.supplier_invoice_no}`, r.total !== undefined && fmt.money(r.total, { unit: true })].filter(Boolean).join(' · ') })),
     onpick: p => { if (p) go(`#/purchase-returns/new?purchase=${p.id}`); },
   });
-  el.append(pageHead('برگشت از خرید تازه', { sub: supplier ? `کالا از کدام خرید ${supplier.label} برگشت داده می‌شود؟` : 'کالا از کدام خرید برگشت داده می‌شود؟' }), h('div', { style: { maxWidth: '480px' } }, field('خرید', find)));
+  el.append(pageHead('برگشت از خرید جدید', { sub: supplier ? `کالا از کدام خرید ${supplier.label} برگشت داده می‌شود؟` : 'کالا از کدام خرید برگشت داده می‌شود؟' }), h('div', { style: { maxWidth: '480px' } }, field('خرید', find)));
   find.focus();
 }
 
@@ -95,7 +95,7 @@ async function returnForm(el, purchaseId, old) {
   body.addEventListener('input', changed); body.addEventListener('change', changed);
   enterNext(body, () => head.input('reason').focus());
   el.append(
-    pageHead(old ? `ویرایش برگشت ${old.number}` : 'برگشت از خرید تازه', { sub: `خرید ${p.number}، ${p.supplier_name}، ${fmt.date(p.doc_date)}`, actions: [button('انصراف', { onclick: () => history.back() })] }),
+    pageHead(old ? `ویرایش برگشت ${old.number}` : 'برگشت از خرید جدید', { sub: `خرید ${p.number}، ${p.supplier_name}، ${fmt.date(p.doc_date)}`, actions: [button('انصراف', { onclick: () => history.back() })] }),
     h('div', { class: 'stack' }, card(null, head),
       card('کالاهای برگشتی', h('div', { class: 'stack' }, h('div', { class: 'table-wrap' }, h('table', { class: 'lines' }, h('thead', h('tr', ['کالا', 'خریده‌شده', 'قابل برگشت', 'تعداد برگشتی', 'واحد', seen && 'مبلغ با مالیات'].filter(Boolean).map(t => h('th', { scope: 'col' }, t)))), body)), h('div', all), problem)),
       seen && card('حساب تأمین‌کننده', h('div', { class: 'stack', style: { maxWidth: '760px' } }, story, refundBox, h('p', { class: 'hint' }, 'اگر پولی پس گرفته نشود، مبلغ اضافه طلب شما می‌ماند و در خرید بعدی قابل استفاده است.')))),
@@ -125,7 +125,7 @@ async function detail(el, id) {
       can('accounting.view') && { key: 'journal', label: 'سند حسابداری', render: () => journalTable(r.journal) },
       can('audit.view') && { key: 'history', label: 'تاریخچه', render: () => historyBox('purchase_return', id) },
     ].filter(Boolean)),
-    card('مشخصات', kv([['خرید', h('a', { href: `#/purchases/${r.purchase_id}` }, `شماره ${r.purchase_number}`)], ['تاریخ خرید', fmt.date(r.purchase_date)], ['فاکتور فروشنده', r.supplier_invoice_no && h('span', { class: 'ltr' }, r.supplier_invoice_no)], ['انبار', r.warehouse_name], ['دلیل', r.reason], ['ثبت‌کننده', r.user_name]]))));
+    card('مشخصات', kv([['خرید', h('a', { href: `#/purchases/${r.purchase_id}` }, `شماره ${r.purchase_number}`)], ['تاریخ خرید', fmt.date(r.purchase_date)], ['فاکتور تأمین‌کننده', r.supplier_invoice_no && h('span', { class: 'ltr' }, r.supplier_invoice_no)], ['انبار', r.warehouse_name], ['دلیل', r.reason], ['ثبت‌کننده', r.user_name]]))));
 }
 
 export default {

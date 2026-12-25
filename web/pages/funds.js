@@ -19,7 +19,7 @@ async function fundForm(fund, done) {
     { name: 'opening_account', label: 'در برابر', type: 'select', required: true, options: [{ value: 'opening', label: 'تراز افتتاحیه' }, { value: 'capital', label: 'سرمایه' }], hint: 'اگر این پول را مالک آورده است «سرمایه» را انتخاب کنید.', visible: v => !!v.opening_amount && !fund?.opening_amount },
     fund && { name: 'active', label: 'فعال', type: 'checkbox', value: !!fund.active },
   ]);
-  modal({ title: fund ? `ویرایش «${fund.name}»` : 'صندوق یا حساب بانکی تازه', width: 640, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
+  modal({ title: fund ? `ویرایش «${fund.name}»` : 'صندوق یا حساب بانکی جدید', width: 640, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
     if (!f.validate()) return;
     const v = f.values(), body = { ...v, opening_amount: v.opening_amount ?? 0 };
     await (fund ? api.put(`/api/funds/${fund.fund_type}/${fund.id}`, body, { requestId }) : api.post('/api/funds', body, { requestId }));
@@ -67,7 +67,7 @@ async function overview(el, query) {
         const x = await api.del(`/api/funds/${r.fund_type}/${r.id}`); clearLookups(); toast(x.deleted ? 'حذف شد.' : 'غیرفعال شد.'); reload();
       } }],
   });
-  el.append(pageHead('صندوق‌ها و بانک‌ها', { actions: [can('treasury.funds') && { label: 'صندوق یا بانک تازه', icon: 'plus', run: () => fundForm(null, reload) }, can('treasury.create') && { label: 'انتقال وجه', icon: 'swap', primary: true, run: () => transferForm(null, reload) }].filter(Boolean) }), stats,
+  el.append(pageHead('صندوق‌ها و بانک‌ها', { actions: [can('treasury.funds') && { label: 'صندوق یا بانک جدید', icon: 'plus', run: () => fundForm(null, reload) }, can('treasury.create') && { label: 'انتقال وجه', icon: 'swap', primary: true, run: () => transferForm(null, reload) }].filter(Boolean) }), stats,
     tabs([{ key: 'funds', label: 'موجودی', render: () => funds }, { key: 'transfers', label: 'انتقال‌ها', render: box => {
       let filter = {};
       const bar = filterBar([{ name: 'range', label: 'تاریخ', type: 'daterange', value: query.id ? 'all' : 'month' }, { name: 'q', label: 'جستجو', placeholder: 'شماره، پیگیری، توضیح' }], v => { filter = { q: v.q, ...v.range }; transfers.reload(); });

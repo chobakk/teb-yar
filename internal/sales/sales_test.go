@@ -212,7 +212,7 @@ func TestSaleVoid(t *testing.T) {
 	if *d.Profit != 24_000 || len(d.Payments) != 2 || len(d.Entries) != 3 {
 		t.Errorf("%+v", d)
 	}
-	s.fails(s.admin, "POST", path(x.ID, "/void"), M{}, "علت")
+	s.fails(s.admin, "POST", path(x.ID, "/void"), M{}, "دلیل")
 	s.admin.Do("POST", path(x.ID, "/void"), M{"reason": "اشتباه"}, 200, nil)
 	for _, acc := range []string{"sales", "cogs", "cash", "bank", "ar"} {
 		s.want(acc+" after void", s.bal(acc), 0)

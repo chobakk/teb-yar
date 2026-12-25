@@ -144,7 +144,7 @@ func TestSettings(t *testing.T) {
 		return admin.Do("PUT", "/api/settings", core.M{k: v}, status, nil)
 	}
 	put("shop_name", "تجهیزات نمونه", 200)
-	for k, v := range map[string]string{"shop_name": " ", "tax_rate": "10001", "session_minutes": "2", "currency": "dollar", "sms_url": "https://x",
+	for k, v := range map[string]string{"shop_name": " ", "tax_rate": "10001", "session_minutes": "2", "currency": "dollar", "date_format": "gregorian", "sms_url": "https://x",
 		"sale_number_format": "A-1", "purchase_number_format": "{seq}{foo}", "logo_attachment_id": "7", "backup_dir": "/tmp", "update_token": "x", "setup_done": "0"} {
 		put(k, v, 400)
 	}

@@ -30,7 +30,7 @@ export default {
         !u && { name: 'repeat', label: 'تکرار رمز عبور', type: 'password', required: true, dir: 'ltr', validate: (v, all) => v !== all.password ? 'با رمز عبور یکی نیست.' : null },
         { name: 'role_ids', label: 'نقش', type: 'custom', required: true, span: 'full', input: checkList(roles.map(r => ({ value: r.id, label: r.name })), u?.roles.map(r => r.id)), validate: v => v.length ? null : 'دست‌کم یک نقش انتخاب کنید.' },
       ]);
-      modal({ title: u ? `ویرایش ${u.full_name}` : 'کاربر تازه', width: 620, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
+      modal({ title: u ? `ویرایش ${u.full_name}` : 'کاربر جدید', width: 620, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
         if (!f.validate()) return;
         const { repeat, ...v } = f.values();
         if (u) await api.put(`/api/users/${u.id}`, { ...v, active: !!u.active }, { requestId }); else await api.post('/api/users', v, { requestId });
@@ -49,10 +49,10 @@ export default {
     }
     function resetPassword(u) {
       const f = form([
-        { name: 'password', label: 'رمز تازه', type: 'password', required: true, dir: 'ltr', validate: passwordCheck },
-        { name: 'repeat', label: 'تکرار رمز تازه', type: 'password', required: true, dir: 'ltr', validate: (v, all) => v !== all.password ? 'با رمز تازه یکی نیست.' : null },
+        { name: 'password', label: 'رمز جدید', type: 'password', required: true, dir: 'ltr', validate: passwordCheck },
+        { name: 'repeat', label: 'تکرار رمز جدید', type: 'password', required: true, dir: 'ltr', validate: (v, all) => v !== all.password ? 'با رمز جدید یکی نیست.' : null },
       ], { columns: 1 });
-      modal({ title: `رمز تازه برای ${u.full_name}`, width: 400, body: [h('p', 'رمز را به کاربر بگویید. در ورود بعدی باید رمز خودش را بگذارد.'), f], actions: [{ label: 'ذخیره رمز', primary: true, run: async close => {
+      modal({ title: `رمز جدید برای ${u.full_name}`, width: 400, body: [h('p', 'رمز را به کاربر بگویید. در ورود بعدی باید رمز خودش را بگذارد.'), f], actions: [{ label: 'ذخیره رمز', primary: true, run: async close => {
         if (!f.validate()) return;
         await api.post(`/api/users/${u.id}/password`, { password: f.values().password });
         close(); saved('رمز عبور عوض شد.');
@@ -60,7 +60,7 @@ export default {
     }
     const usersTab = () => users = dataTable({
       title: 'کاربران', load: () => api.get('/api/users'), onrow: editUser, empty: 'کاربری ثبت نشده است.', rowClass: u => u.active ? '' : 'muted',
-      toolbar: [button('کاربر تازه', { primary: true, icon: 'plus', onclick: () => editUser() })],
+      toolbar: [button('کاربر جدید', { primary: true, icon: 'plus', onclick: () => editUser() })],
       columns: [
         { key: 'full_name', label: 'نام' }, { key: 'username', label: 'نام کاربری', render: u => h('span', { class: 'ltr' }, u.username) },
         { key: 'roles', label: 'نقش', render: u => u.roles.map(r => r.name).join('، '), sortable: false },
@@ -70,7 +70,7 @@ export default {
       ],
       actions: [
         { label: 'ویرایش', icon: 'edit', run: editUser },
-        { label: 'رمز تازه', icon: 'lock', show: u => u.id !== state.user.id && u.active, run: resetPassword },
+        { label: 'رمز جدید', icon: 'lock', show: u => u.id !== state.user.id && u.active, run: resetPassword },
         { label: 'غیرفعال کردن', icon: 'ban', danger: true, show: u => u.id !== state.user.id && u.active, run: u => setActive(u, false) },
         { label: 'فعال کردن', icon: 'check', show: u => !u.active, run: u => setActive(u, true) },
       ],
@@ -95,7 +95,7 @@ export default {
         return box;
       });
       modal({
-        title: fixed ? 'نقش مدیر سیستم' : role && !copy ? `ویرایش نقش ${role.name}` : 'نقش تازه', width: 940,
+        title: fixed ? 'نقش مدیر سیستم' : role && !copy ? `ویرایش نقش ${role.name}` : 'نقش جدید', width: 940,
         body: h('div', { class: 'form stack', style: { '--cols': 1 } }, fixed && h('p', { class: 'hint' }, 'مدیر سیستم همیشه همه دسترسی‌ها را دارد. برای ساختن نقشی شبیه آن، «کپی» را بزنید.'), nameField, h('div', { class: 'cols', style: { '--min': '260px' } }, groups)),
         actions: fixed ? [{ label: 'بستن' }] : [{ label: 'ذخیره', primary: true, run: async close => {
           if (!name.value.trim()) { nameField.error('نام نقش را بنویسید.'); name.focus(); return; }
@@ -107,7 +107,7 @@ export default {
     }
     const rolesTab = () => roleTable = dataTable({
       title: 'نقش‌ها', rows: roles, onrow: r => editRole(r),
-      toolbar: [button('نقش تازه', { primary: true, icon: 'plus', onclick: () => editRole() })],
+      toolbar: [button('نقش جدید', { primary: true, icon: 'plus', onclick: () => editRole() })],
       columns: [{ key: 'name', label: 'نام نقش' }, { key: 'users', label: 'تعداد کاربر', type: 'num' },
         { key: 'count', label: 'دسترسی‌ها', render: r => r.permissions.length === permissions.length ? 'همه' : `${r.permissions.length} از ${permissions.length}`, sortable: false },
         { key: 'is_system', label: 'نوع', type: 'badge', tones: { 1: ['اصلی', 'info'], 0: ['ساخته شما', 'muted'] } }],

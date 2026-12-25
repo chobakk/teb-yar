@@ -50,7 +50,7 @@ export function attachmentsBox(ownerType, ownerId, { readonly = false } = {}) {
 
 // Snapshot fields a shop owner understands; the others (ids, internal flags) are not shown.
 const SNAPSHOT = {
-  number: ['شماره'], doc_date: ['تاریخ', 'date'], doc_time: ['ساعت'], customer_name: ['مشتری'], supplier_name: ['تأمین‌کننده'], party_name: ['طرف حساب'], supplier_invoice_no: ['شماره فاکتور فروشنده'], warehouse_name: ['انبار'],
+  number: ['شماره'], doc_date: ['تاریخ', 'date'], doc_time: ['ساعت'], customer_name: ['مشتری'], supplier_name: ['تأمین‌کننده'], party_name: ['طرف حساب'], supplier_invoice_no: ['شماره فاکتور تأمین‌کننده'], warehouse_name: ['انبار'],
   code: ['کد'], product_code: ['کد کالا'], product_name: ['کالا'], name: ['نام'], unit_name: ['واحد'], unit_qty: ['تعداد', 'qty'], qty: ['تعداد پایه', 'qty'], price: ['قیمت', 'money'], unit_cost: ['بهای واحد', 'money'], gross: ['مبلغ', 'money'], discount: ['تخفیف', 'money'],
   item_discount: ['تخفیف ردیف‌ها', 'money'], invoice_discount: ['تخفیف فاکتور', 'money'], tax_rate: ['نرخ مالیات', 'percent'], tax: ['مالیات', 'money'], extra: ['هزینه اضافه', 'money'], freight: ['کرایه', 'money'], other_cost: ['هزینه‌های دیگر', 'money'],
   net: ['خالص', 'money'], total: ['جمع کل', 'money'], amount: ['مبلغ', 'money'], fee: ['کارمزد', 'money'], refund: ['بازپرداخت', 'money'], method: ['روش'], tracking_no: ['شماره پیگیری'], due_date: ['سررسید', 'date'], expiry_date: ['تاریخ انقضا', 'date'], lot_no: ['سری ساخت'],
@@ -94,7 +94,7 @@ export function historyBox(docType, docId) {
 }
 
 const FUND_OF = { cash: 'cashbox', card: 'bank', transfer: 'bank', check: '' };
-/** Payment rows of a document. .value = [{method, fund_type, fund_id, amount, tracking_no, check}] without empty rows; check = {number, sayad_id, due_date, bank_name, bank_branch, owner_name, bank_account_id} or null.
+/** Payment rows of a document. .value = [{method, fund_type, fund_id, amount, tracking_no, check}] without empty rows; check = {number, sayad_id, due_date, issue_date, bank_name, bank_branch, owner_name, bank_account_id} or null.
  *  A single row that was not touched follows .total (settable). .remaining = total − paid. .validate() marks problems and returns a bool.
  *  allowCredit lets part of the total stay on the party's account. Extra: value (rows to edit), onchange(rows). Fires 'change'. */
 export function paymentEditor({ total = 0, partyType = 'customer', direction = 'in', allowCredit = false, value, onchange } = {}) {
@@ -110,7 +110,7 @@ export function paymentEditor({ total = 0, partyType = 'customer', direction = '
     r.amount = moneyInput({ value: v.amount });
     r.tracking = textInput({ value: v.tracking_no ?? '', dir: 'ltr' });
     r.fund = select([]);
-    r.check = { number: textInput({ value: c.number ?? '', dir: 'ltr', inputmode: 'numeric' }), due_date: dateInput({ value: c.due_date }), bank_name: textInput({ value: c.bank_name ?? '' }), bank_branch: textInput({ value: c.bank_branch ?? '' }),
+    r.check = { number: textInput({ value: c.number ?? '', dir: 'ltr', inputmode: 'numeric' }), due_date: dateInput({ value: c.due_date }), issue_date: dateInput({ value: c.issue_date }), bank_name: textInput({ value: c.bank_name ?? '' }), bank_branch: textInput({ value: c.bank_branch ?? '' }),
       owner_name: textInput({ value: c.owner_name ?? '' }), sayad_id: textInput({ value: c.sayad_id ?? '', dir: 'ltr', inputmode: 'numeric', maxlength: 16 }), bank_account_id: select(banks.map(b => ({ value: b.id, label: b.name })), { value: c.bank_account_id }) };
     r.fundId = v.fund_id;
     const main = h('div', { class: 'pay-main' }), extra = h('div', { class: 'pay-check' });
@@ -130,7 +130,7 @@ export function paymentEditor({ total = 0, partyType = 'customer', direction = '
       main.replaceChildren(...Object.values(F), drop);
       const k = r.check;
       extra.hidden = method !== 'check';
-      extra.replaceChildren(...(extra.hidden ? [] : [F.number = field('شماره چک', k.number, { required: true }), F.due = field('سررسید', k.due_date, { required: true }), field('شناسه صیاد', k.sayad_id),
+      extra.replaceChildren(...(extra.hidden ? [] : [F.number = field('شماره چک', k.number, { required: true }), F.due = field('سررسید', k.due_date, { required: true }), field('تاریخ صدور', k.issue_date), field('شناسه صیاد', k.sayad_id),
         ...(direction === 'out' ? [F.account = field('از حساب', k.bank_account_id, { required: true })] : [field('بانک', k.bank_name), field('شعبه', k.bank_branch), field('صاحب چک', k.owner_name)])]));
     }
     r.amount.addEventListener('input', () => { touched = true; tell(); });
@@ -139,7 +139,7 @@ export function paymentEditor({ total = 0, partyType = 'customer', direction = '
   function paint() {
     const rest = el.remaining;
     left.className = `pay-left ${rest < 0 || (rest > 0 && !allowCredit) ? 'bad' : rest > 0 ? 'warn' : 'ok'}`;
-    left.textContent = rest === 0 ? 'مبلغ کامل است' : rest < 0 ? `${fmt.money(-rest, { unit: true })} بیشتر از مبلغ سند` : `${fmt.money(rest, { unit: true })} ${allowCredit ? `به حساب ${partyType === 'supplier' ? 'تأمین‌کننده' : 'مشتری'} می‌ماند` : 'مانده است'}`;
+    left.textContent = rest === 0 ? (total ? 'مبلغ کامل است' : '') : rest < 0 ? `${fmt.money(-rest, { unit: true })} بیشتر از مبلغ سند` : `${fmt.money(rest, { unit: true })} ${allowCredit ? `به حساب ${partyType === 'supplier' ? 'تأمین‌کننده' : 'مشتری'} می‌ماند` : 'مانده است'}`;
   }
   const tell = () => el.dispatchEvent(new Event('change', { bubbles: true }));
   el.addEventListener('change', () => { paint(); onchange?.(el.value); });
@@ -156,8 +156,8 @@ export function paymentEditor({ total = 0, partyType = 'customer', direction = '
     remaining: { get: () => total - paid() },
   });
   el.validate = () => {
-    let good = true;
-    const need = (f, bad, text) => { f?.error(bad ? text : null); if (bad) good = false; };
+    let good = true, first;
+    const need = (f, bad, text) => { f?.error(bad ? text : null); if (bad) { good = false; first ??= f; } };
     for (const r of rows) {
       if (!r.amount.value) continue;
       need(r.fields.fund, r.fundType && !r.fund.value, 'یک مورد را انتخاب کنید.');
@@ -169,6 +169,7 @@ export function paymentEditor({ total = 0, partyType = 'customer', direction = '
     const rest = el.remaining;
     if (rest < 0 || (rest > 0 && !allowCredit)) { good = false; if (rows[0]) need(rows.at(-1).fields.amount, true, rest < 0 ? 'جمع پرداخت از مبلغ سند بیشتر است.' : 'جمع پرداخت با مبلغ سند برابر نیست.'); }
     else rows.forEach(r => r.fields.amount.error(null));
+    first?.querySelector('input,select').focus();
     return good;
   };
   function start() { rows = []; box.replaceChildren(); for (const v of value?.length ? value : [{ amount: total || null }]) addRow(v); paint(); }
