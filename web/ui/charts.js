@@ -37,7 +37,7 @@ function frame({ labels = [], series = [], format = 'num', height = 240, title }
     const names = scale.map(v => compact(v, format)), axis = Math.max(...names.map(n => n.length)) * 6.5 + 12, top = 10, bottom = 26;
     const w = width - axis, band = w / labels.length;
     const y = v => top + (hi - v) / (hi - lo) * (height - top - bottom), x = i => w - (i + 0.5) * band;
-    const every = Math.ceil(Math.max(...labels.map(l => String(l).length)) * 7 / band);
+    const every = Math.ceil((Math.max(...labels.map(l => String(l).length)) * 7 + 8) / band);
     const cursor = svg('g');
     plot.replaceChildren(svg('svg', { width, height, 'aria-hidden': 'true' },
       scale.map((v, i) => [svg('line', { class: v === 0 ? 'axis' : 'grid', x1: 0, x2: w, y1: y(v), y2: y(v) }), svg('text', { x: width - 2, y: y(v) + 4, 'text-anchor': 'start' }, names[i])]),

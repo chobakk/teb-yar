@@ -99,7 +99,6 @@ export function checkbox(label, { value, checked = value, class: _, ...o } = {})
   const el = h('label', { class: cls('check', { class: _ }) }, box, h('span', label));
   for (const x of [box, el]) defValue(x, () => box.checked, v => { box.checked = !!v; });
   Object.defineProperty(el, 'checked', { get: () => box.checked, set: v => { box.checked = !!v; } });
-  el.control = box;
   return el;
 }
 
@@ -292,7 +291,7 @@ function makeInput({ type = 'text', name, label, options, value, input, required
 }
 /** fields: [{name, label, type, required, options, span, hint, value, visible(values), validate(value, values) → text|null, …input options}].
  *  Types: text textarea money qty percent number date select checkbox picker daterange password custom ({input: element with .value}).
- *  Picker needs search; select takes options like select(). Hidden fields are left out of values().
+ *  Picker needs search; select takes options like select(): an optional one starts empty («—»), a required one starts on its first choice unless placeholder is given. Hidden fields are left out of values().
  *  .values(), .set(obj), .validate(), .input(name), .error(name, text). Enter goes to the next input; on the last one the form fires
  *  'formsubmit' (o.onsubmit(values) if given), which presses the primary button of the modal around it. */
 export function form(fields, { columns = 2, onsubmit } = {}) {
