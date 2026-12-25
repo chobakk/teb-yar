@@ -9,7 +9,6 @@ const STYLE = `
 .steps td, .steps th { white-space: nowrap; } .steps td:nth-child(2) { white-space: normal; } .steps .op { width: 28px; text-align: center; color: var(--ink-2); padding-inline: 8px 0; } .steps .total td { font-weight: 700; background: var(--soft); } .steps .final td { font-size: 16px; border-block-start: 2px solid var(--teal); }
 .steps a, .plain-links a { color: inherit; text-decoration: none; } .steps a:hover, .plain-links a:hover, .steps a:focus-visible, .plain-links a:focus-visible { color: var(--primary); text-decoration: underline; } .steps .side { color: var(--ink-2); font-weight: 400; }
 .month-pick { display: flex; gap: 6px; align-items: center; } .month-pick select { width: auto; }
-
 .month-more { margin-block-start: 10px; } .month-cash .stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 @media (max-width: 560px) { .month-story { font-size: 16px; } .steps .side { display: none; } .month-pick { width: 100%; } .month-pick select { flex: 1; } }`;
 
@@ -69,12 +68,13 @@ export default {
     const goods = m.products.filter(p => p.profit > 0);
     el.append(h('div', { class: 'cols' },
       card('سودآورترین کالاها', plain([['کالا'], ['تعداد', 1], ['فروش', 1], ['سود', 1]], goods.slice(0, 8).map(p => [linked(p.label, p.link), fmt.qty(p.qty), fmt.money(p.net), fmt.money(p.profit)]), 'در این ماه کالایی با سود فروخته نشده است.'), h('p', { class: 'month-more' }, h('a', { href: `#/reports/profit-product?${range}` }, 'سود همه کالاها'))),
-      card('بهترین مشتریان', plain([['مشتری'], ['فاکتور', 1], ['خرید', 1], ['سود', 1]], m.customers.slice(0, 8).map(c => [linked(c.label, c.link), fmt.num(c.count), fmt.money(c.net), fmt.money(c.profit)]), 'در این ماه فروشی ثبت نشده است.'), h('p', { class: 'month-more' }, h('a', { href: `#/reports/sales-customer?${range}` }, 'فروش به همه مشتریان')))));
+      card('بهترین مشتریان', plain([['مشتری'], ['فاکتور', 1], ['خرید', 1], ['سود', 1]], m.customers.slice(0, 8).map(c => [linked(c.label, c.link), fmt.num(c.count), fmt.money(c.net), fmt.money(c.profit)]), 'در این ماه فروشی به نام مشتری ثبت نشده است.'), h('p', { class: 'month-more' }, h('a', { href: `#/reports/sales-customer?${range}` }, 'فروش به همه مشتریان')))));
     el.append(balances());
 
     function compared() {
       if (m.previous.empty) return `از ${m.previous.label} چیزی برای مقایسه ثبت نشده است.`;
       const p = m.steps.find(s => s.key === 'profit').previous, d = f.profit - p, when = m.running ? `همین روزهای ${m.previous.label}` : m.previous.label;
+      if (f.profit < 0 || p < 0) return `در ${when} ${p < 0 ? 'زیان' : 'سود'} شما ${fmt.money(Math.abs(p), { unit: true })} بود.`;
       return d === 0 ? `سود شما با ${when} برابر است.` : `سود شما ${fmt.money(Math.abs(d), { unit: true })} ${d > 0 ? 'بیشتر' : 'کمتر'} از ${when} است.`;
     }
     function cash() {

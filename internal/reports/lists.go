@@ -243,7 +243,7 @@ func fundTurnover(s scope) (*result, error) {
 	rows, err := s.Tx.Rows(`WITH f AS (SELECT 'cashbox' AS t,f.id,f.name FROM cashboxes f WHERE 1`+b+` UNION ALL SELECT 'bank',id,name FROM bank_accounts),
 		d AS (SELECT fund_type,fund_id,MIN(doc_date) AS doc_date,SUM(amount) AS amount FROM cashbox_transactions GROUP BY fund_type,fund_id,source_type,source_id,doc_date)
 		SELECT f.id,f.name,CASE f.t WHEN 'cashbox' THEN 'صندوق' ELSE 'بانک' END AS kind,COALESCE(SUM(CASE WHEN d.doc_date<? THEN d.amount END),0) AS opening,
-			COALESCE(SUM(CASE WHEN d.doc_date>=? THEN MAX(d.amount,0) END),0) AS money_in,COALESCE(SUM(CASE WHEN d.doc_date>=? THEN MAX(-d.amount,0) END),0) AS money_out,COALESCE(SUM(d.amount),0) AS closing,'#/funds?type='||f.t||'&id='||f.id AS link
+			COALESCE(SUM(CASE WHEN d.doc_date>=? THEN MAX(d.amount,0) END),0) AS money_in,COALESCE(SUM(CASE WHEN d.doc_date>=? THEN MAX(-d.amount,0) END),0) AS money_out,COALESCE(SUM(d.amount),0) AS closing,'#/funds/'||f.t||'/'||f.id AS link
 		FROM f LEFT JOIN d ON d.fund_type=f.t AND d.fund_id=f.id AND d.doc_date<=? GROUP BY f.t,f.id ORDER BY f.t DESC,f.name`, append(ba, s.from, s.from, s.from, s.to)...)
 	return &result{Rows: rows, Note: "انتقال بین دو صندوق یا بانک در ورود یکی و خروج دیگری دیده می‌شود.", Columns: []column{text("name", "نام"), text("kind", "نوع"), money("opening", "ماندهٔ اول"), money("money_in", "ورود"), money("money_out", "خروج"), money("closing", "ماندهٔ آخر")}}, err
 }

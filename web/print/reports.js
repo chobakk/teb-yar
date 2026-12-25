@@ -26,8 +26,10 @@ const FACTORS = {
 export function cashStory(m) {
   const { change, factors } = m.cash, profit = m.figures.profit;
   if (change === profit) return 'تغییر پول نقد با سود این ماه برابر است.';
-  const top = Object.entries(factors).filter(([, v]) => v).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map(([k, v]) => `${money(Math.abs(v))} ${FACTORS[k][v > 0 ? 1 : 0]}`);
-  return `پول صندوق و بانک ${change === 0 ? 'تغییری نکرد' : `${money(Math.abs(change))} ${change > 0 ? 'بیشتر' : 'کمتر'} شد`} ولی ${profit < 0 ? 'زیان' : 'سود'} ${money(Math.abs(profit))} است، چون ${top.join(' و ')}.`;
+  // the two largest reasons, first the one that points the way cash differs from profit
+  const up = change > profit, top = Object.entries(factors).filter(([, v]) => v).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).sort((a, b) => (b[1] > 0 === up) - (a[1] > 0 === up));
+  const said = top.map(([k, v]) => `${money(Math.abs(v))} ${FACTORS[k][v > 0 ? 1 : 0]}`), against = top.length > 1 && top[0][1] > 0 !== top[1][1] > 0;
+  return `پول صندوق و بانک ${change === 0 ? 'تغییری نکرد' : `${money(Math.abs(change))} ${change > 0 ? 'بیشتر' : 'کمتر'} شد`} ولی ${profit < 0 ? 'زیان' : 'سود'} ${money(Math.abs(profit))} است، چون ${said.join(against ? '؛ در مقابل، ' : ' و ')}.`;
 }
 
 /** Lines of the calculation with the sign a shopkeeper expects: «منهای تخفیف» with a positive amount. */
@@ -50,16 +52,16 @@ export function monthSheetRows(m) {
   ] };
 }
 
-const CSS = `.month h1 { margin-block: 6px 2px; } .month .story { font-size: 12.5pt; line-height: 1.9; margin-block: 6px 8px; } .month .story b { white-space: nowrap; }
-.month h2 { margin-block: 12px 4px; font-size: 11.5pt; break-after: avoid; } .month .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; } .month .total td { font-weight: 700; background: #eee; } .month .op { width: 18px; text-align: center; } .month .n { white-space: nowrap; }
-.month .print-table { font-size: 9pt; } .month section { break-inside: avoid; } .month footer { margin-block-start: 10px; font-size: 8.5pt; color: #333; }`;
+const CSS = `.month h1 { margin-block: 6px 2px; } .month .story { font-size: 12.5pt; line-height: 1.8; margin-block: 4px 6px; } .month .story b { white-space: nowrap; }
+.month h2 { margin-block: 9px 3px; font-size: 11pt; break-after: avoid; } .month .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; } .month .total td { font-weight: 700; background: #eee; } .month .op { width: 18px; text-align: center; } .month .n { white-space: nowrap; }
+.month { padding-inline: 1px; } .month .print-table { font-size: 8.5pt; } .month .print-table :is(td, th) { padding-block: 1.5px; } .month section { break-inside: avoid; } .month footer { margin-block-start: 10px; font-size: 8.5pt; color: #333; }`;
 
 /** Prints the report on A4. */
 export function printMonth(m) {
   const text = label => ({ label, type: 'text' }), sum = label => ({ label, type: 'money' }), section = (title, ...body) => h('section', h('h2', title), body);
   const steps = stepRows(m), calc = plainTable([text(''), text('شرح'), sum(m.running ? 'تا امروز' : m.label), sum(m.previous.label), sum(m.last_year.label)], steps.map(s => [s.op, s.label, s.value, m.previous.empty ? null : s.previous, m.last_year.empty ? null : s.last_year]));
   steps.forEach((s, i) => { const row = calc.tBodies[0].rows[i]; row.cells[0].className = 'op'; if (s.total) row.className = 'total'; });
-  const products = m.products.filter(p => p.profit > 0).slice(0, 8), customers = m.customers.slice(0, 8);
+  const products = m.products.filter(p => p.profit > 0).slice(0, 5), customers = m.customers.slice(0, 5);
   return printHTML({ title: `گزارش ${m.label}`, paper: 'a4', css: CSS, body: h('div', { class: 'month' }, printHeader(),
     h('h1', `گزارش ${m.label}${m.branch ? `، ${m.branch}` : ''}`), h('p', { class: 'print-note' }, `از ${fmt.date(m.from)} تا ${fmt.date(m.to)}، مبالغ جدول‌ها به ${moneyUnit()}`),
     h('p', { class: 'story' }, monthStory(m)),

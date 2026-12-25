@@ -4,6 +4,7 @@ import { state, api, h, icon, fmt, norm, jalali, button, go, pageHead, textInput
 const STYLE = `
 .report-list li { display: flex; align-items: center; gap: 4px; border-block-end: 1px solid var(--line); } .report-list li:last-child { border: 0; } .report-list a { flex: 1; display: grid; padding-block: 7px; color: inherit; text-decoration: none; } .report-list a:hover strong { color: var(--primary); } .report-list strong { font-weight: 500; } .report-list small { color: var(--ink-2); font-size: 12.5px; }
 .report-list .btn { color: var(--ink-2); } .report-list [aria-pressed=true] .icon { fill: #e0a100; stroke: #b7791f; } .report-search { max-width: 420px; margin-block-end: 16px; } .report-note { margin-block-end: 12px; } .report-body[aria-busy=true] { opacity: .6; } .report-body > * { margin-block-end: 16px; }
+.report-page .req { display: none; }
 .report-groups { columns: 3 300px; column-gap: 16px; } .report-groups .card { break-inside: avoid; margin-block-end: 16px; }`;
 
 const favKey = () => `reports.fav.${state.user?.id}`;
@@ -76,7 +77,7 @@ async function view(el, key, query, reports) {
   const rest = Object.fromEntries(Object.entries(query).filter(([k]) => !own.has(k)));
   const heading = pageHead(meta.title, { sub: meta.hint, actions: [button('همه گزارش‌ها', { icon: 'arrow-right', ghost: true, onclick: () => go('#/reports') })] });
   const body = h('div', { class: 'report-body' }), bar = fields.length ? filterBar(fields, load) : null;
-  el.append(heading, bar ?? '', body);
+  el.append(h('div', { class: 'report-page' }, heading, bar, body));
   let turn = 0;
 
   function params() {

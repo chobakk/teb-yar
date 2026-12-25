@@ -108,7 +108,7 @@ func runReport(c *core.Ctx) (any, error) {
 		}
 		end := c.Today()
 		if r.due {
-			end = "9999-12-31"
+			first, end = "1900-01-01", "9999-12-31"
 		}
 		s, err := newScope(c, first, end)
 		if err != nil {
@@ -126,7 +126,9 @@ func runReport(c *core.Ctx) (any, error) {
 		}
 		switch r.Dates {
 		case "range":
-			res.From, res.To = s.from, s.to
+			if res.From, res.To = s.from, s.to; r.due && s.to == end { // open-ended
+				res.From, res.To = "", ""
+			}
 		case "to":
 			res.To = s.to
 		}
@@ -252,8 +254,8 @@ func init() {
 		{Key: "funds", Title: "گردش صندوق و بانک", Group: gMoney, Hint: "مانده اول، ورود، خروج و مانده آخر", perms: single("treasury.view"), run: fundTurnover},
 		{Key: "expenses", Title: "هزینه‌ها", Group: gMoney, Hint: "هزینه به تفکیک نوع", perms: single("expenses.view"), run: byAccount(secExpense, secLoss)},
 		{Key: "incomes", Title: "سایر درآمدها", Group: gMoney, Hint: "درآمد غیر از فروش", perms: single("expenses.view"), run: byAccount(secIncome)},
-		{Key: "checks", Title: "چک‌ها", Group: gMoney, Hint: "چک‌ها بر اساس سررسید", Filters: []string{"direction", "check_status"}, Period: "year", due: true, perms: single("checks.view"), run: checksReport},
-		{Key: "installments", Title: "اقساط", Group: gMoney, Hint: "قسط‌ها بر اساس سررسید", Filters: []string{"installment_status", "customer_id"}, Period: "year", due: true, perms: single("installments.view"), run: installmentsReport},
+		{Key: "checks", Title: "چک‌ها", Group: gMoney, Hint: "چک‌ها بر اساس سررسید", Filters: []string{"direction", "check_status"}, Period: "all", due: true, perms: single("checks.view"), run: checksReport},
+		{Key: "installments", Title: "اقساط", Group: gMoney, Hint: "قسط‌ها بر اساس سررسید", Filters: []string{"installment_status", "customer_id"}, Period: "all", due: true, perms: single("installments.view"), run: installmentsReport},
 
 		{Key: "debtors", Title: "بدهکاران", Group: gParties, Hint: "چه کسانی به شما بدهکارند", Dates: "to", perms: []string{"customers.view", "suppliers.view"}, run: parties(1)},
 		{Key: "creditors", Title: "بستانکاران", Group: gParties, Hint: "به چه کسانی بدهکارید", Dates: "to", perms: []string{"customers.view", "suppliers.view"}, run: parties(-1)},

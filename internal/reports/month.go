@@ -191,8 +191,9 @@ func topProducts(s scope) (any, error) {
 	return s.salesBy(byProduct, "SUM(f.net)<>0 OR SUM(f.profit)<>0", "profit DESC,net DESC", topCount)
 }
 
+// Buyers without a name are not a customer to rank; the full report shows them.
 func topCustomers(s scope) (any, error) {
-	return s.salesBy(byCustomer, "SUM(f.net)>0", "net DESC", topCount)
+	return s.salesBy(byCustomer, "SUM(f.net)>0 AND MAX(f.customer_id)>0", "net DESC", topCount)
 }
 
 func cashStory(s scope) (any, error) {
