@@ -80,7 +80,7 @@ var DefaultSettings = map[string]string{
 	"late_fee_rate": "0", "loyalty_enabled": "0", "loyalty_rial_per_point": "1000000", "loyalty_point_value": "10000",
 	"alert_check_days": "7", "alert_installment_days": "3", "alert_expiry_days": "90", "stagnant_days": "90", "require_shift": "0",
 	"backup_auto": "1", "backup_dir": "", "backup_dir2": "", "backup_keep": "30", "backup_last": "",
-	"update_repo": "chobakk/teb-yar", "update_token": "", "update_auto_check": "1", "sms_url": "", "open_drawer": "0",
+	"update_repo": "chobakk/teb-yar", "update_token": "", "update_auto_check": "1",
 }
 
 // secretSettings never leave the server in API answers.

@@ -48,7 +48,7 @@ export async function purchaseForm(el, { query = {}, purchase }) {
   const add = productPicker({ warehouse: () => head.input('warehouse_id').value, onpick: p => { enter(addRow({ product: p }).qty); } });
   const heads = ['', 'کالا', 'واحد', 'تعداد', 'قیمت واحد', 'تخفیف ردیف', 'مالیات ٪', 'جمع', mayPrice && 'قیمت فروش تازه', ''].filter(t => t !== false);
   const lines = h('div', { class: 'table-wrap', hidden: true }, h('table', { class: 'lines' }, h('thead', h('tr', heads.map(t => h('th', { scope: 'col' }, t)))), body));
-  const nothing = h('p', { class: 'hint' }, 'کالا را جست‌وجو کنید یا بارکد آن را بخوانید. بعد از تعداد و قیمت، Enter شما را به کالای بعدی می‌برد.');
+  const nothing = h('p', { class: 'hint' }, 'کالا را جستجو کنید یا بارکد آن را بخوانید. بعد از تعداد و قیمت، Enter شما را به کالای بعدی می‌برد.');
 
   function addRow(v) {
     const p = v.product, r = { id: v.id, product: p };

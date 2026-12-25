@@ -45,7 +45,7 @@ async function orderForm(el, query, old) {
   const body = h('tbody'), grand = h('strong', { class: 'n', style: { fontSize: '18px' } });
   const add = productPicker({ onpick: p => { if (p.is_service) toast('برای خدمات سفارش خرید لازم نیست.', 'info'); else enter(addRow({ product: p }).qty); } });
   const wrap = h('div', { class: 'table-wrap' }, h('table', { class: 'lines' }, h('thead', h('tr', ['', 'کالا', 'موجودی', 'تعداد', 'واحد', 'قیمت واحد', 'جمع', ''].map(t => h('th', { scope: 'col' }, t)))), body));
-  const nothing = h('p', { class: 'hint' }, 'کالاهایی را که می‌خواهید سفارش بدهید جست‌وجو کنید یا بارکدشان را بخوانید.');
+  const nothing = h('p', { class: 'hint' }, 'کالاهایی را که می‌خواهید سفارش بدهید جستجو کنید یا بارکدشان را بخوانید.');
   function addRow(v) {
     const p = v.product, r = { product: p };
     r.qty = qtyInput({ value: v.qty ?? 1000, 'aria-label': `تعداد، ${p.name}` });
