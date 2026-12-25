@@ -36,7 +36,7 @@ func registerReturns(a *core.App) {
 			return nil, err
 		}
 		if in.Reason = strings.TrimSpace(in.Reason); in.Reason == "" {
-			return nil, core.Errf("علت ابطال را بنویسید.")
+			return nil, core.Errf("دلیل ابطال را بنویسید.")
 		}
 		return M{"id": id}, voidReturn(c, id, in.Reason)
 	})
@@ -107,7 +107,7 @@ func saveReturn(c *core.Ctx, in returnIn) (M, error) {
 		return nil, core.Errf("تاریخ مرجوعی نمی‌تواند قبل از تاریخ فاکتور باشد.")
 	}
 	if in.Reason = strings.TrimSpace(in.Reason); in.Reason == "" && !in.Check {
-		return nil, core.Errf("علت مرجوعی را بنویسید.")
+		return nil, core.Errf("دلیل مرجوعی را بنویسید.")
 	}
 	lines, err := returnLines(c, in)
 	if err != nil {

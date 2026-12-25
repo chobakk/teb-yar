@@ -39,7 +39,7 @@ export async function quickAdd({ barcode, onsaved } = {}) {
   };
   fresh();
   modal({
-    title: 'کالای تازه', width: 620, body, actions: [
+    title: 'کالای جدید', width: 620, body, actions: [
       { label: 'ثبت و کالای بعدی', primary: true, run: async () => {
         const last = await save();
         if (last) { fresh(await listed(last)); f.input('name').focus(); }
@@ -179,7 +179,7 @@ export async function renderForm(el, id, { copy } = {}) {
   }
   const saveBtn = button(id ? 'ذخیرهٔ تغییرات' : 'ثبت کالا', { primary: true, icon: 'check' });
   saveBtn.addEventListener('click', () => busy(saveBtn, save));
-  el.append(pageHead(id ? `ویرایش ${p.name}` : 'کالای تازه', { sub: 'ذخیره: Ctrl+S', actions: [saveBtn, button('انصراف', { onclick: () => go(id ? `#/products/${id}` : '#/products') })] }), t);
+  el.append(pageHead(id ? `ویرایش ${p.name}` : 'کالای جدید', { sub: 'ذخیره: Ctrl+S', actions: [saveBtn, button('انصراف', { onclick: () => go(id ? `#/products/${id}` : '#/products') })] }), t);
   first.querySelector('input').focus();
   const keys = e => { if (e.ctrlKey && e.code === 'KeyS') { e.preventDefault(); if (!document.querySelector('dialog[open]')) saveBtn.click(); } };
   document.addEventListener('keydown', keys);

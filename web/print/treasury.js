@@ -6,7 +6,7 @@ export const PURPOSE = { party: 'تسویهٔ حساب', deposit: 'بیعانه 
 /** Cheque state → [label, tone]; the words differ a little for received and issued cheques. */
 export const CHECK_STATE = {
   in: { open: ['نزد صندوق', 'info'], deposited: ['در جریان وصول', 'info'], endorsed: ['خرج شده', 'muted'], cleared: ['وصول شد', 'ok'], bounced: ['برگشتی', 'bad'], returned: ['پس داده شد', 'muted'], void: ['باطل', 'muted'] },
-  out: { open: ['پرداخت‌نشده', 'info'], cleared: ['پاس شد', 'ok'], bounced: ['برگشتی', 'bad'], returned: ['پس گرفته شد', 'muted'], revoked: ['ابطال شد', 'muted'], void: ['باطل', 'muted'] },
+  out: { open: ['پاس‌نشده', 'info'], cleared: ['پاس شد', 'ok'], bounced: ['برگشتی', 'bad'], returned: ['پس گرفته شد', 'muted'], revoked: ['ابطال شد', 'muted'], void: ['باطل', 'muted'] },
 };
 
 /** Label/value list; pairs without a value are left out. */

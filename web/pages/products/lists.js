@@ -18,14 +18,14 @@ function list(key, x) {
   const path = `/api/${key}`, tree = key === 'categories';
   const load = async () => { const rows = await api.get(path); return tree ? categoryTree(rows) : rows; };
   const table = dataTable({
-    exportName: x.label, load, empty: x.empty, pageSize: 200, toolbar: [button(`${x.one} تازه`, { primary: true, icon: 'plus', onclick: () => edit() })],
+    exportName: x.label, load, empty: x.empty, pageSize: 200, toolbar: [button(`${x.one} جدید`, { primary: true, icon: 'plus', onclick: () => edit() })],
     onrow: r => edit(r),
     columns: [
       { key: 'name', label: 'نام', sortable: !tree, render: r => h('span', { style: { paddingInlineStart: `${(r.depth ?? 0) * 24}px` } }, r.depth ? '↲ ' : '', r.name) },
       { key: 'products', label: key === 'price-levels' ? 'کالای دارای قیمت جدا' : 'تعداد کالا', type: 'num', sortable: !tree },
     ],
     actions: [
-      tree && { label: 'زیردستهٔ تازه', icon: 'plus', run: r => edit(null, r.id) },
+      tree && { label: 'زیردستهٔ جدید', icon: 'plus', run: r => edit(null, r.id) },
       { label: 'ویرایش', icon: 'edit', run: r => edit(r) },
       can('products.delete') && { label: 'حذف', icon: 'trash', danger: true, run: async r => {
         if (!await confirmBox(`${x.one} «${r.name}» حذف شود؟`, { danger: true, okLabel: 'حذف' })) return;
@@ -40,7 +40,7 @@ function list(key, x) {
       { name: 'name', label: `نام ${x.one}`, required: true, value: r?.name },
       tree && { name: 'parent_id', label: 'زیرمجموعهٔ', type: 'select', placeholder: 'هیچ‌کدام (دستهٔ اصلی)', value: r ? r.parent_id : parent, options: table.rows.filter(c => c.id !== r?.id).map(c => ({ value: c.id, label: c.path })) },
     ], { columns: 1 });
-    modal({ title: r ? `ویرایش ${x.one}` : `${x.one} تازه`, width: 420, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
+    modal({ title: r ? `ویرایش ${x.one}` : `${x.one} جدید`, width: 420, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
       if (!f.validate()) return;
       await (r ? api.put(`${path}/${r.id}`, f.values()) : api.post(path, f.values()));
       close(); done('ذخیره شد.');

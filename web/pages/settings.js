@@ -64,6 +64,7 @@ export default {
       { name: 'shop_address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }, { name: 'shop_economic_code', label: 'کد اقتصادی / شناسه ملی', dir: 'ltr' },
     ], { intro: 'این مشخصات روی همه فاکتورها چاپ می‌شود.' }), logoCard(), section('واحد پول', [
       { name: 'currency', label: 'نمایش مبلغ‌ها به', type: 'select', required: true, options: [{ value: 'toman', label: 'تومان' }, { value: 'rial', label: 'ریال' }] },
+      { name: 'date_format', label: 'شکل تاریخ', type: 'select', required: true, options: [{ value: 'jalali', label: '1405/10/05' }, { value: 'jalali_text', label: '5 دی 1405' }] },
       { name: 'decimals', label: 'یک ریال آخر هم با اعشار تومان دیده شود', type: 'checkbox', visible: v => v.currency === 'toman' },
     ], { intro: 'با تغییر واحد پول، مبلغ سندهای قبلی عوض نمی‌شود؛ فقط شکل نمایش آن‌ها تغییر می‌کند.' }));
 
@@ -71,7 +72,7 @@ export default {
     const salesTab = () => h('div', { class: 'stack' }, section('مالیات بر ارزش افزوده', [
       { name: 'tax_enabled', label: 'فروشگاه من مالیات بر ارزش افزوده می‌گیرد', type: 'checkbox', span: 'full' },
       { name: 'tax_rate', label: 'نرخ مالیات', type: 'percent', required: true, visible: v => v.tax_enabled },
-    ], { intro: 'روی فاکتورهای تازه اثر دارد. برای هر کالا می‌توانید نرخ جداگانه بگذارید.' }), section('قیمت و پول', [
+    ], { intro: 'روی فاکتورهای جدید اثر دارد. برای هر کالا می‌توانید نرخ جداگانه بگذارید.' }), section('قیمت و پول', [
       { name: 'price_edit_below_cost', label: 'فروش زیر قیمت خرید', type: 'select', required: true, options: [{ value: 'warn', label: 'هشدار بده ولی اجازه بده' }, { value: 'block', label: 'اجازه نده' }, { value: 'allow', label: 'بدون هشدار اجازه بده' }] },
       { name: 'cash_negative', label: 'پرداخت بیشتر از موجودی صندوق', type: 'select', required: true, options: [{ value: 'block', label: 'اجازه نده' }, { value: 'allow', label: 'اجازه بده' }] },
       { name: 'require_shift', label: 'فروش فقط با شیفت بازِ صندوق ممکن باشد', type: 'checkbox' },
@@ -149,12 +150,12 @@ export default {
     const status = { key: 'active', label: 'وضعیت', type: 'badge', tones: { 1: ['فعال', 'ok'], 0: ['غیرفعال', 'muted'] } };
     function placesTab() {
       const branchFields = [{ name: 'name', label: 'نام شعبه', required: true }, { name: 'phone', label: 'تلفن', dir: 'ltr' }, { name: 'address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }];
-      const editBranch = r => placeForm('شعبه تازه', 'branches', r, branchFields);
-      const editWarehouse = async r => { const list = await lookup('branches'); placeForm('انبار تازه', 'warehouses', r, [{ name: 'name', label: 'نام انبار', required: true }, { name: 'branch_id', label: 'شعبه', type: 'select', required: true, options: list, value: list[0]?.id }, { name: 'address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }]); };
-      branchTable = dataTable({ title: 'شعبه‌ها', load: () => api.get('/api/settings/branches'), onrow: editBranch, toolbar: [button('شعبه تازه', { icon: 'plus', onclick: () => editBranch() })],
+      const editBranch = r => placeForm('شعبه جدید', 'branches', r, branchFields);
+      const editWarehouse = async r => { const list = await lookup('branches'); placeForm('انبار جدید', 'warehouses', r, [{ name: 'name', label: 'نام انبار', required: true }, { name: 'branch_id', label: 'شعبه', type: 'select', required: true, options: list, value: list[0]?.id }, { name: 'address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }]); };
+      branchTable = dataTable({ title: 'شعبه‌ها', load: () => api.get('/api/settings/branches'), onrow: editBranch, toolbar: [button('شعبه جدید', { icon: 'plus', onclick: () => editBranch() })],
         columns: [{ key: 'name', label: 'نام' }, { key: 'phone', label: 'تلفن', render: r => h('span', { class: 'ltr' }, r.phone) }, { key: 'warehouses', label: 'انبار فعال', type: 'num' }, status],
         actions: [{ label: 'ویرایش', icon: 'edit', run: editBranch }, toggle('branches', false), toggle('branches', true)] });
-      warehouseTable = dataTable({ title: 'انبارها', load: () => api.get('/api/settings/warehouses'), onrow: editWarehouse, toolbar: [button('انبار تازه', { icon: 'plus', run: () => editWarehouse() })],
+      warehouseTable = dataTable({ title: 'انبارها', load: () => api.get('/api/settings/warehouses'), onrow: editWarehouse, toolbar: [button('انبار جدید', { icon: 'plus', run: () => editWarehouse() })],
         columns: [{ key: 'name', label: 'نام' }, { key: 'branch_name', label: 'شعبه' }, { key: 'products', label: 'کالای موجود', type: 'num' }, status],
         actions: [{ label: 'ویرایش', icon: 'edit', run: editWarehouse }, toggle('warehouses', false), toggle('warehouses', true)] });
       return h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'هر شعبه برای خرید و فروش دست‌کم یک انبار و یک صندوق لازم دارد. صندوق را در ', h('a', { href: '#/funds' }, 'صندوق‌ها و بانک‌ها'), ' بسازید.'), branchTable, warehouseTable);
@@ -163,7 +164,7 @@ export default {
     // ---------- payment methods ----------
     async function methodsTab(panel) {
       const rows = await api.get('/api/settings/payment-methods');
-      panel.append(card('روش‌های پرداخت', h('p', { class: 'hint' }, 'روشی که خاموش باشد، در فاکتور و دریافت و پرداخت تازه نشان داده نمی‌شود.'), h('div', { style: { display: 'grid' } }, rows.map(m => {
+      panel.append(card('روش‌های پرداخت', h('p', { class: 'hint' }, 'روشی که خاموش باشد، در فاکتور و دریافت و پرداخت جدید نشان داده نمی‌شود.'), h('div', { style: { display: 'grid' } }, rows.map(m => {
         const box = checkbox(m.name, { checked: !!m.active });
         box.addEventListener('change', () => busy(box.control, async () => {
           try { await api.put(`/api/settings/payment-methods/${m.key}`, { active: box.checked }); clearLookups('payment_methods'); toast('ذخیره شد.'); } catch (e) { box.checked = !box.checked; throw e; }

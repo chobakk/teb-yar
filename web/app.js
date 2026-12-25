@@ -199,7 +199,7 @@ function startShell() {
     const box = h('div', { class: 'notes', role: 'dialog', 'aria-label': 'اعلان‌ها', tabindex: -1 });
     const draw = () => box.replaceChildren(h('h2', 'اعلان‌ها'), notes.length ? h('ul', notes.map(n => h('li',
       h(n.link ? 'a' : 'div', { class: 'note', href: n.link || null, onclick: () => { if (n.link) closeBell?.(); } }, h('strong', n.title), n.body && h('span', n.body), h('small', fmt.dateTime(n.created_at))),
-      button('', { icon: 'check', ghost: true, title: 'دیدم، بردار', run: async () => { await api.post(`/api/notifications/${n.id}/dismiss`); await loadNotes(); draw(); box.focus(); } })))) : emptyState('اعلان تازه‌ای نیست.'));
+      button('', { icon: 'check', ghost: true, title: 'دیدم، بردار', run: async () => { await api.post(`/api/notifications/${n.id}/dismiss`); await loadNotes(); draw(); box.focus(); } })))) : emptyState('اعلان جدیدی نیست.'));
     draw();
     closeBell = popover(bell, box, { onclose: () => { closeBell = null; } });
     box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeBell(); bell.focus(); } });

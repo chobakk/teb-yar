@@ -72,7 +72,7 @@ export default {
     const level = select(levels, { onchange: e => set('price_level_id', e.target.value) });
     const date = dateInput({ onchange: e => set('doc_date', e.target.value === jalali.today() ? null : e.target.value) });
     const note = textInput({ onchange: e => set('note', e.target.value.trim(), false) });
-    const reason = textInput({ placeholder: 'اختیاری', onchange: e => set('reason', e.target.value.trim(), false) }), reasonField = field('علت ویرایش', reason);
+    const reason = textInput({ placeholder: 'اختیاری', onchange: e => set('reason', e.target.value.trim(), false) }), reasonField = field('دلیل ویرایش', reason);
     const options = h('div', { class: 'pos-options' }, warehouses.length > 1 && field('انبار', warehouse), field('فروشنده', seller), levels.length > 1 && field('سطح قیمت', level), field('تاریخ', date), h('div', { class: 'wide' }, field('توضیح روی فاکتور', note)), reasonField);
 
     const discount = discountInput({ label: 'تخفیف فاکتور', disabled: !can('sales.discount'), onchange: v => { cart.invoice_discount = v.amount ?? 0; cart.invoice_discount_rate = v.rate; changed(); } });
@@ -236,7 +236,7 @@ export default {
     }
 
     // ---------- the open carts ----------
-    const nameOf = c => c.id ? `${c.status === 'draft' ? 'پیش‌فاکتور' : 'فاکتور'} ${c.number}` : c.customer?.name ?? (c.draft ? 'پیش‌فاکتور تازه' : 'فاکتور تازه');
+    const nameOf = c => c.id ? `${c.status === 'draft' ? 'پیش‌فاکتور' : 'فاکتور'} ${c.number}` : c.customer?.name ?? (c.draft ? 'پیش‌فاکتور جدید' : 'فاکتور جدید');
     function drawTabs() {
       const list = openCarts();
       tabs.replaceChildren(...list.map(c => h('div', { class: `pos-tab ${c === cart ? 'on' : ''}` }, h('button', { type: 'button', 'aria-current': c === cart ? 'true' : null, onclick: () => open(c) }, nameOf(c), c.items.length > 0 && badge(`${fmt.num(c.items.length)} قلم`)),

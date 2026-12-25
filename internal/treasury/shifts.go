@@ -212,7 +212,7 @@ func reopenShift(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	if later > 0 {
-		return nil, core.Errf("بعد از بستن این شیفت، صندوق گردش یا شیفت تازه داشته است و دیگر باز نمی‌شود. اختلاف را با سند هزینه یا درآمد ثبت کنید.")
+		return nil, core.Errf("بعد از بستن این شیفت، صندوق گردش یا شیفت جدید داشته است و دیگر باز نمی‌شود. اختلاف را با سند هزینه یا درآمد ثبت کنید.")
 	}
 	if err := c.ReverseDoc("shift", id, reason, core.ReverseOpts{}); err != nil {
 		return nil, err

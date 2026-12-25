@@ -90,7 +90,7 @@ func savePeriod(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	if later > 0 && (id == 0 || in.Start != old["start_date"] || in.End != old["end_date"]) {
-		return nil, core.Errf("پیش از یک دورهٔ بسته نمی‌توان دورهٔ تازه‌ای ساخت.")
+		return nil, core.Errf("پیش از یک دورهٔ بسته نمی‌توان دورهٔ جدیدی ساخت.")
 	}
 	if id == 0 {
 		if id, err = c.Tx.Insert("fiscal_periods", m); err != nil {

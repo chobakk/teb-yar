@@ -86,7 +86,7 @@ func saveRole(c *core.Ctx, id int64) (any, error) {
 			return nil, err
 		}
 		if key == "admin" {
-			return nil, core.Errf("نقش «مدیر سیستم» همیشه همهٔ دسترسی‌ها را دارد و تغییر نمی‌کند. می‌توانید از آن یک نسخهٔ تازه بسازید.")
+			return nil, core.Errf("نقش «مدیر سیستم» همیشه همهٔ دسترسی‌ها را دارد و تغییر نمی‌کند. می‌توانید از آن یک نسخهٔ جدید بسازید.")
 		}
 		if before, err = roleSnapshot(c, id); err != nil {
 			return nil, err

@@ -41,23 +41,23 @@ async function list(el, query) {
     actions: [
       { label: 'چاپ', icon: 'print', run: r => printSale(r.id) },
       { label: 'ویرایش', icon: 'edit', show: r => r.status === 'draft' ? can('sales.create') : r.status === 'posted' && can('sales.edit'), run: r => go(`#/pos/${r.id}`) },
-      { label: 'کپی در فاکتور تازه', icon: 'copy', show: () => can('sales.create'), run: r => go(`#/pos?copy=${r.id}`) },
+      { label: 'کپی در فاکتور جدید', icon: 'copy', show: () => can('sales.create'), run: r => go(`#/pos?copy=${r.id}`) },
       { label: 'مرجوعی', icon: 'undo', show: r => r.status === 'posted' && can('sales.return'), run: r => go(`#/sales-returns/new?sale=${r.id}`) },
     ],
   });
-  el.append(pageHead('فاکتورهای فروش', { actions: [can('sales.create') && { label: 'پیش‌فاکتور تازه', icon: 'file', run: () => go('#/pos?draft=1') }, can('sales.create') && { label: 'فروش تازه (F2)', icon: 'plus', primary: true, run: () => go('#/pos') }].filter(Boolean) }), bar, table);
+  el.append(pageHead('فاکتورهای فروش', { actions: [can('sales.create') && { label: 'پیش‌فاکتور جدید', icon: 'file', run: () => go('#/pos?draft=1') }, can('sales.create') && { label: 'فروش جدید (F2)', icon: 'plus', primary: true, run: () => go('#/pos') }].filter(Boolean) }), bar, table);
 }
 
 /** Asks for the reason and, when money was received, whether it is given back. */
 function voidDialog(s, done) {
   const received = s.payments.filter(p => p.own).reduce((n, p) => n + p.amount, 0), money = fmt.money(received, { unit: true }), requestId = newRequestId();
-  const reason = textInput(), box = field('علت ابطال', reason, { required: true }), refund = checkbox(`پول دریافتی (${money}) به مشتری پس داده شد`, { value: true });
+  const reason = textInput(), box = field('دلیل ابطال', reason, { required: true }), refund = checkbox(`پول دریافتی (${money}) به مشتری پس داده شد`, { value: true });
   const m = modal({
     title: `ابطال ${s.status === 'draft' ? 'پیش‌فاکتور' : 'فاکتور'} ${s.number}`, width: 480,
     body: h('div', { class: 'stack' }, s.status === 'posted' && h('p', 'کالاها به انبار برمی‌گردد و سند حسابداری فاکتور برگشت می‌خورد. این کار قابل بازگشت نیست.'), box,
       received > 0 && (s.customer_id ? h('div', refund, h('p', { class: 'hint' }, 'اگر تیک را بردارید، این پول به‌عنوان بستانکاری مشتری می‌ماند.')) : h('p', `پول دریافتی (${money}) هم از صندوق یا بانک برگشت می‌خورد.`))),
     actions: [{ label: 'ابطال', danger: true, run: async close => {
-      if (!reason.value.trim()) { box.error('علت را بنویسید.'); reason.focus(); return; }
+      if (!reason.value.trim()) { box.error('دلیل را بنویسید.'); reason.focus(); return; }
       await api.post(`/api/sales/${s.id}/void`, { reason: reason.value.trim(), refund: received > 0 && refund.checked }, { requestId });
       close(); toast('باطل شد.'); done();
     } }, { label: 'انصراف' }],
@@ -84,7 +84,7 @@ async function detail(el, id) {
         (posted && can('sales.void') || draft && can('sales.create')) && button('ابطال', { icon: 'ban', danger: true, onclick: () => voidDialog(s, reload) }),
       ].filter(Boolean),
     }),
-    s.status === 'void' && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, `این سند باطل شده است. علت: ${s.void_reason}`),
+    s.status === 'void' && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, `این سند باطل شده است. دلیل: ${s.void_reason}`),
     h('div', { class: 'split' },
       h('div', { class: 'stack', style: { gridTemplateColumns: 'minmax(0, 1fr)' } },
         dataTable({ rows: s.items, pageSize: 500, columns: [
@@ -99,7 +99,7 @@ async function detail(el, id) {
             dataTable({ rows: s.payments, empty: 'برای این فاکتور پولی دریافت نشده است.', onrow: can('treasury.view') ? p => go(`#/receipts/${p.id}`) : undefined, columns: [{ key: 'number', label: 'شماره', type: 'num' }, { key: 'doc_date', label: 'تاریخ', type: 'date' }, { key: 'method_name', label: 'روش', render: p => p.check_number ? `چک ${p.check_number}، سررسید ${fmt.date(p.due_date)}` : p.method_name }, { key: 'fund_name', label: 'صندوق یا بانک' }, { key: 'tracking_no', label: 'شماره پیگیری' }, { key: 'settled', label: 'مبلغ این فاکتور', type: 'money', sum: true }] }),
             s.remaining > 0 && s.customer_id && can('treasury.create') && !s.is_installment && h('div', h('a', { class: 'btn', href: `#/receipts/new?party_type=customer&party_id=${s.customer_id}&sale_id=${id}` }, 'ثبت دریافت'))) },
           s.installments.length > 0 && { key: 'plan', label: 'اقساط', render: () => dataTable({ rows: s.installments, columns: [{ key: 'seq', label: 'قسط', type: 'num' }, { key: 'due_date', label: 'سررسید', type: 'date' }, { key: 'amount', label: 'مبلغ', type: 'money' }, { key: 'paid', label: 'پرداخت‌شده', type: 'money' }, { key: 'status', label: 'وضعیت', type: 'badge', tones: { open: ['باز', 'warn'], paid: ['پرداخت‌شده', 'ok'], void: ['لغو', 'muted'] } }] }) },
-          s.returns.length > 0 && { key: 'returns', label: 'مرجوعی‌ها', render: () => dataTable({ rows: s.returns, onrow: r => go(`#/sales-returns/${r.id}`), columns: [{ key: 'number', label: 'شماره', type: 'num' }, { key: 'doc_date', label: 'تاریخ', type: 'date' }, { key: 'reason', label: 'علت' }, { key: 'total', label: 'مبلغ', type: 'money' }, { key: 'refund', label: 'پرداخت به مشتری', type: 'money' }, { key: 'status', label: 'وضعیت', type: 'badge', tones: SALE_STATUS }] }) },
+          s.returns.length > 0 && { key: 'returns', label: 'مرجوعی‌ها', render: () => dataTable({ rows: s.returns, onrow: r => go(`#/sales-returns/${r.id}`), columns: [{ key: 'number', label: 'شماره', type: 'num' }, { key: 'doc_date', label: 'تاریخ', type: 'date' }, { key: 'reason', label: 'دلیل' }, { key: 'total', label: 'مبلغ', type: 'money' }, { key: 'refund', label: 'پرداخت به مشتری', type: 'money' }, { key: 'status', label: 'وضعیت', type: 'badge', tones: SALE_STATUS }] }) },
           s.entries?.length > 0 && { key: 'entries', label: 'اسناد حسابداری', render: () => dataTable({ rows: s.entries, onrow: e => go(`#/journal/${e.id}`), columns: [{ key: 'number', label: 'سند', type: 'num' }, { key: 'entry_date', label: 'تاریخ', type: 'date' }, { key: 'description', label: 'شرح' }, { key: 'amount', label: 'مبلغ', type: 'money' }] }) },
           { key: 'files', label: 'پیوست‌ها', render: () => attachmentsBox('sale', id, { readonly: !can('sales.create') }) },
           { key: 'history', label: 'تاریخچه', render: () => historyBox('sale', id) },

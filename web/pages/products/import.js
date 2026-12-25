@@ -1,7 +1,7 @@
 // Excel import in three steps: file, columns, check.
 import { h, api, pageHead, card, button, busy, select, dateInput, checkbox, field, statTile, dataTable, confirmBox, toast, go, can, fmt, jalali, lookup, clearLookups, state, icon, newRequestId } from '../../ui.js';
 
-const STATUS = { new: ['کالای تازه', 'ok'], update: ['به‌روز می‌شود', 'info'], batch: ['سری دیگر', 'info'], skip: ['دست نمی‌خورد', 'muted'], error: ['ثبت نمی‌شود', 'bad'] };
+const STATUS = { new: ['کالای جدید', 'ok'], update: ['به‌روز می‌شود', 'info'], batch: ['سری دیگر', 'info'], skip: ['دست نمی‌خورد', 'muted'], error: ['ثبت نمی‌شود', 'bad'] };
 
 export function renderImport(el) {
   const steps = h('ol', { class: 'toolbar', style: { marginBlockEnd: '16px', gap: '20px' } }), box = h('div', { class: 'stack' });
@@ -98,20 +98,20 @@ export function renderImport(el) {
     const only = { all: r.rows, error: r.rows.filter(x => x.status === 'error'), warn: r.rows.filter(x => x.status !== 'error' && x.messages.length) };
     const filter = select([{ value: 'all', label: `همهٔ سطرها (${fmt.num(r.rows.length)})` }, { value: 'error', label: `سطرهای مشکل‌دار (${fmt.num(only.error.length)})` }, { value: 'warn', label: `سطرهای دارای هشدار (${fmt.num(only.warn.length)})` }], { value: 'all', onchange: e => table.setRows(only[e.target.value]) });
     if (only.error.length) { filter.value = 'error'; table.setRows(only.error); }
-    const created = [['categories', 'دستهٔ تازه'], ['brands', 'برند تازه'], ['units', 'واحد تازه']].filter(([k]) => r.created[k].length);
+    const created = [['categories', 'دستهٔ جدید'], ['brands', 'برند جدید'], ['units', 'واحد جدید']].filter(([k]) => r.created[k].length);
     const go2 = button(`ثبت ${fmt.num(ready)} کالا`, { primary: true, icon: 'check', disabled: !ready, run: async () => {
       if (c.error && !await confirmBox(`${fmt.num(c.error)} سطر مشکل دارد و ثبت نمی‌شود. بقیه ثبت شود؟`, { okLabel: 'بقیه ثبت شود' })) return;
       const done = await api.post('/api/products/import', request(), { requestId });
       clearLookups();
       finish(done);
     } });
-    show(2, h('div', { class: 'stats' }, statTile({ label: 'کالای تازه', value: fmt.num(c.new ?? 0), tone: 'ok' }), statTile({ label: 'به‌روز می‌شود', value: fmt.num(c.update ?? 0), tone: 'info' }), c.skip && statTile({ label: 'دست نمی‌خورد', value: fmt.num(c.skip) }), statTile({ label: 'دارای هشدار', value: fmt.num(warned), tone: warned ? 'warn' : '' }), statTile({ label: 'ثبت نمی‌شود', value: fmt.num(c.error ?? 0), tone: c.error ? 'bad' : '' })),
+    show(2, h('div', { class: 'stats' }, statTile({ label: 'کالای جدید', value: fmt.num(c.new ?? 0), tone: 'ok' }), statTile({ label: 'به‌روز می‌شود', value: fmt.num(c.update ?? 0), tone: 'info' }), c.skip && statTile({ label: 'دست نمی‌خورد', value: fmt.num(c.skip) }), statTile({ label: 'دارای هشدار', value: fmt.num(warned), tone: warned ? 'warn' : '' }), statTile({ label: 'ثبت نمی‌شود', value: fmt.num(c.error ?? 0), tone: c.error ? 'bad' : '' })),
       created.length > 0 && card('این نام‌ها تازه ساخته می‌شود', h('dl', { class: 'kv' }, created.map(([k, label]) => [h('dt', label), h('dd', r.created[k].join('، '))])), h('p', { class: 'hint' }, 'اگر نامی فقط به خاطر غلط املایی تازه است، آن را در فایل درست کنید و دوباره بفرستید.')),
       h('div', { class: 'toolbar' }, go2, button('برگشت به ستون‌ها', { run: columnStep }), button('فایل دیگر', { ghost: true, onclick: fileStep })), h('div', { style: { maxWidth: '320px' } }, field('نمایش', filter)), table);
   }
   function finish({ counts, stock_lines }) {
     toast('فهرست کالا ثبت شد.');
-    box.replaceChildren(card('فهرست کالا ثبت شد', h('ul', { class: 'stack', style: { gap: '4px' } }, h('li', `${fmt.num(counts.new ?? 0)} کالای تازه ثبت شد.`), counts.update && h('li', `${fmt.num(counts.update)} کالا به‌روز شد.`), stock_lines > 0 && h('li', `موجودی اولیهٔ ${fmt.num(stock_lines)} ردیف وارد انبار شد.`), counts.error && h('li', `${fmt.num(counts.error)} سطر به خاطر مشکل کنار گذاشته شد.`)),
+    box.replaceChildren(card('فهرست کالا ثبت شد', h('ul', { class: 'stack', style: { gap: '4px' } }, h('li', `${fmt.num(counts.new ?? 0)} کالای جدید ثبت شد.`), counts.update && h('li', `${fmt.num(counts.update)} کالا به‌روز شد.`), stock_lines > 0 && h('li', `موجودی اولیهٔ ${fmt.num(stock_lines)} ردیف وارد انبار شد.`), counts.error && h('li', `${fmt.num(counts.error)} سطر به خاطر مشکل کنار گذاشته شد.`)),
       h('div', { class: 'toolbar', style: { marginBlockStart: '14px' } }, button('دیدن کالاها', { primary: true, onclick: () => go('#/products') }), button('فایل دیگر', { onclick: fileStep }))));
   }
 

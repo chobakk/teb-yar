@@ -19,11 +19,11 @@ function list(el) {
         { key: 'system_qty', label: 'موجودی برنامه', type: 'qty' }, { key: 'counted_qty', label: 'شمارش', type: 'qty' }, { key: 'short_qty', label: 'کسری', type: 'qty', sum: true }, { key: 'over_qty', label: 'اضافه', type: 'qty', sum: true }, money() && { key: 'short_value', label: 'ارزش کسری', type: 'money', sum: true }, money() && { key: 'over_value', label: 'ارزش اضافه', type: 'money', sum: true }],
       load: p => api.get('/api/stock/count-differences', { ...f, ...p }), empty: 'در شمارش‌های ثبت‌شده اختلافی نیست.',
     });
-    return h('div', filterBar([{ name: 'q', label: 'کالا' }, { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }, { name: 'side', label: 'نوع', type: 'select', options: [{ value: 'short', label: 'کسری' }, { value: 'over', label: 'اضافه' }] }, { name: 'range', label: 'بازه', type: 'daterange', value: 'all' }],
+    return h('div', filterBar([{ name: 'q', label: 'کالا' }, { name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }, { name: 'side', label: 'نوع', type: 'select', options: [{ value: 'short', label: 'کسری' }, { value: 'over', label: 'اضافه' }] }, { name: 'range', label: 'تاریخ', type: 'daterange', value: 'all' }],
       ({ range, ...v }) => { f = { ...v, ...range }; t.reload(); }), t);
   };
   el.append(pageHead('انبارگردانی', { sub: 'شمارش واقعی کالاها و اصلاح خودکار موجودی', actions: [{ label: 'شروع انبارگردانی', icon: 'plus', primary: true, run: start }] }), tabs([
-    { key: 'list', label: 'انبارگردانی‌ها', render: () => h('div', filterBar([{ name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }, { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'open', label: 'باز' }, { value: 'posted', label: 'ثبت نهایی' }, { value: 'void', label: 'باطل‌شده' }] }], v => { filters = v; table.reload(); }), table) },
+    { key: 'list', label: 'انبارگردانی‌ها', render: () => h('div', filterBar([{ name: 'warehouse_id', label: 'انبار', type: 'select', options: lookup('warehouses') }, { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'open', label: 'باز' }, { value: 'posted', label: 'ثبت نهایی' }, { value: 'void', label: 'باطل' }] }], v => { filters = v; table.reload(); }), table) },
     { key: 'report', label: 'گزارش کسری و اضافه', render: report }]));
 }
 
@@ -66,7 +66,7 @@ function count(el, d) {
     return r;
   }
   function paint(r) {
-    r.sys.replaceChildren(fmt.qty(r.changed ? r.live_qty : r.system_qty), ...(r.changed ? [h('small', { class: 'muted', title: 'بعد از شمارش، این کالا فروش یا جابه‌جایی داشته است. برنامه این گردش را حساب می‌کند و لازم نیست کاری بکنید.' }, ` (هنگام شمارش ${fmt.qty(r.system_qty)}) `), button('دوباره شمردم', { ghost: true, title: 'تعداد نوشته‌شده، شمارش تازهٔ همین حالا است', onclick: () => { touch(r); flush(); } })] : []));
+    r.sys.replaceChildren(fmt.qty(r.changed ? r.live_qty : r.system_qty), ...(r.changed ? [h('small', { class: 'muted', title: 'بعد از شمارش، این کالا فروش یا جابه‌جایی داشته است. برنامه این گردش را حساب می‌کند و لازم نیست کاری بکنید.' }, ` (هنگام شمارش ${fmt.qty(r.system_qty)}) `), button('دوباره شمردم', { ghost: true, title: 'تعداد نوشته‌شده، شمارش جدیدٔ همین حالا است', onclick: () => { touch(r); flush(); } })] : []));
     const d = r.counted_qty === null ? null : r.counted_qty - r.system_qty;
     r.diff.textContent = d === null ? '' : d ? fmt.qty(d) : 'برابر'; r.diff.className = `n ${d < 0 ? 'neg' : d ? 'strong' : 'muted'}`;
     r.val.textContent = d && !dirty.has(r) ? fmt.money(r.diff_value) : '';

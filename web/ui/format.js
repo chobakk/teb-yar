@@ -56,6 +56,8 @@ export const jalali = {
     const [jm, jd] = d < 186 ? [div(d, 31) + 1, d % 31 + 1] : [div(d - 186, 30) + 7, (d - 186) % 30 + 1];
     return Object.assign([jy, jm, jd], { jy, jm, jd });
   },
+  /** ISO → 1405/10/05, whatever the display setting: for input boxes, files and exports. */
+  text: iso => { const j = jalali.fromISO(iso); return j ? `${j.jy}/${pad(j.jm)}/${pad(j.jd)}` : ''; },
   monthRange: (jy, jm) => [jalali.toISO(jy, jm, 1), jalali.toISO(jy, jm, jalali.monthLength(jy, jm))],
   yearRange: jy => [jalali.toISO(jy, 1, 1), jalali.monthRange(jy, 12)[1]],
   /** Local date of this computer as ISO. */
@@ -98,7 +100,11 @@ const isRial = () => state.settings.currency === 'rial';
 export const moneyUnit = () => isRial() ? 'ریال' : 'تومان';
 /** How many decimal places a wire value has behind it, by type. */
 export const wireDigits = type => ({ money: isRial() ? 0 : 1, qty: 3, percent: 2 })[type] ?? 0;
-const dateText = iso => { const j = jalali.fromISO(iso); return j ? `${j.jy}/${pad(j.jm)}/${pad(j.jd)}` : ''; };
+// The setting «شکل تاریخ»: 1405/10/05 or 5 دی 1405. U+2067…U+2069 keep the words in order inside left-to-right cells.
+const dateText = iso => {
+  const j = state.settings.date_format === 'jalali_text' && jalali.fromISO(iso);
+  return j ? `\u2067${j.jd} ${MONTHS[j.jm - 1]} ${j.jy}\u2069` : jalali.text(iso);
+};
 
 export const fmt = {
   /** Rial → text in the display currency. Empty string for null. */
@@ -111,7 +117,7 @@ export const fmt = {
   qty: q => none(q) ? '' : signed(q < 0, scaled(q, 3)),
   percent: bp => none(bp) ? '' : signed(bp < 0, scaled(bp, 2)) + '٪',
   num: n => none(n) ? '' : signed(n < 0, Math.abs(Number(n)).toLocaleString('en-US', { maximumFractionDigits: 3 })),
-  /** ISO → 1405/10/05 */
+  /** ISO → 1405/10/05, or 5 دی 1405 by the setting date_format */
   date: dateText,
   /** '2026-12-26 14:30:00' → 1405/10/05 14:30 */
   dateTime: ts => ts ? `${dateText(ts)} ${String(ts).slice(11, 16)}`.trim() : '',
@@ -162,8 +168,8 @@ export function amountInWords(rial) {
 /** Wire value → plain value a spreadsheet can use: money in the display currency, Jalali dates, 1.5 for quantity. */
 export function plainValue(v, type) {
   if (v === null || v === undefined) return '';
-  if (type === 'date') return fmt.date(v);
-  if (type === 'datetime') return fmt.dateTime(v);
+  if (type === 'date') return jalali.text(v);
+  if (type === 'datetime') return v ? `${jalali.text(v)} ${String(v).slice(11, 16)}`.trim() : '';
   return ['money', 'qty', 'percent'].includes(type) && v !== '' && !isNaN(v) ? Number(v) / 10 ** wireDigits(type) : v;
 }
 export function csvText(columns, rows) {

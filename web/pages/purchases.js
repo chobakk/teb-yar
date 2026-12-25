@@ -49,7 +49,7 @@ async function renderList(el, query) {
   const params = () => { const { range, ...v } = bar.values(); return { ...v, from: range.from, to: range.to }; };
   const money = cost() ? [{ key: 'total', label: 'مبلغ کل', type: 'money', sum: true, sortable: true }, { key: 'paid', label: 'پرداخت‌شده', type: 'money', sum: true }, { key: 'remaining', label: 'مانده', type: 'money', sum: true, sortable: true }] : [];
   const list = dataTable({
-    exportName: 'فاکتورهای خرید', empty: emptyState('خریدی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'خرید تازه', icon: 'plus', run: () => go('#/purchases/new') }),
+    exportName: 'فاکتورهای خرید', empty: emptyState('خریدی با این شرایط پیدا نشد.', can('purchases.create') && { label: 'خرید جدید', icon: 'plus', run: () => go('#/purchases/new') }),
     load: p => api.get('/api/purchases', { ...params(), ...p }), onrow: r => go(`#/purchases/${r.id}`), rowClass: r => r.status === 'void' ? 'muted' : null,
     columns: [{ key: 'number', label: 'شماره', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true }, { key: 'supplier_name', label: 'تأمین‌کننده', sortable: true }, { key: 'supplier_invoice_no', label: 'فاکتور تأمین‌کننده' },
       branches.length > 1 && { key: 'branch_name', label: 'شعبه' }, ...money, { key: 'due_date', label: 'سررسید', type: 'date', sortable: true },
@@ -98,7 +98,7 @@ function renderPrices(el, query) {
 }
 
 function listPage(el, query) {
-  el.append(pageHead('فاکتورهای خرید', { actions: [can('purchases.create') && button('خرید تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchases/new') })] }));
+  el.append(pageHead('فاکتورهای خرید', { actions: [can('purchases.create') && button('خرید جدید', { primary: true, icon: 'plus', onclick: () => go('#/purchases/new') })] }));
   const sections = [{ key: 'list', label: 'فاکتورها', render: box => renderList(box, query) }, (cost() || can('treasury.view')) && { key: 'dues', label: 'بدهی به تأمین‌کنندگان', render: renderDues }, cost() && { key: 'prices', label: 'مقایسه قیمت خرید', render: box => renderPrices(box, query) }].filter(Boolean);
   el.append(sections.length > 1 ? tabs(sections, { value: sections.some(s => s.key === query.tab) ? query.tab : 'list' }) : h('div'));
   if (sections.length === 1) return renderList(el.lastChild, query);

@@ -46,9 +46,9 @@ export async function purchaseForm(el, { query = {}, purchase }) {
   // ---- lines ----
   const body = h('tbody');
   const add = productPicker({ warehouse: () => head.input('warehouse_id').value, onpick: p => { enter(addRow({ product: p }).qty); } });
-  const heads = ['', 'کالا', 'واحد', 'تعداد', 'قیمت واحد', 'تخفیف ردیف', 'مالیات ٪', 'جمع', mayPrice && 'قیمت فروش تازه', ''].filter(t => t !== false);
+  const heads = ['', 'کالا', 'واحد', 'تعداد', 'قیمت واحد', 'تخفیف ردیف', 'مالیات ٪', 'جمع', mayPrice && 'قیمت فروش جدید', ''].filter(t => t !== false);
   const lines = h('div', { class: 'table-wrap', hidden: true }, h('table', { class: 'lines' }, h('thead', h('tr', heads.map(t => h('th', { scope: 'col' }, t)))), body));
-  const nothing = h('p', { class: 'hint' }, 'کالا را جست‌وجو کنید یا بارکد آن را بخوانید. بعد از تعداد و قیمت، Enter شما را به کالای بعدی می‌برد.');
+  const nothing = h('p', { class: 'hint' }, 'کالا را جستجو کنید یا بارکد آن را بخوانید. بعد از تعداد و قیمت، Enter شما را به کالای بعدی می‌برد.');
 
   function addRow(v) {
     const p = v.product, r = { id: v.id, product: p };
@@ -63,7 +63,7 @@ export async function purchaseForm(el, { query = {}, purchase }) {
     r.discount = moneyInput({ value: v.discount || null, ...label('تخفیف') });
     r.tax = percentInput({ value: (v.tax_rate ?? defaultTax(p)) || null, ...label('درصد مالیات') });
     r.total = h('td', { class: 'n' });
-    r.sale = moneyInput({ placeholder: p.sale_price ? fmt.money(p.sale_price) : '', ...label('قیمت فروش تازه') });
+    r.sale = moneyInput({ placeholder: p.sale_price ? fmt.money(p.sale_price) : '', ...label('قیمت فروش جدید') });
     r.lot = textInput({ value: v.lot_no ?? '', dir: 'ltr' });
     r.mfg = dateInput({ value: v.mfg_date });
     r.expiry = dateInput({ value: v.expiry_date });
@@ -197,7 +197,7 @@ export async function purchaseForm(el, { query = {}, purchase }) {
   const reason = editing ? textInput({}) : null;
 
   el.append(
-    pageHead(editing ? `ویرایش خرید ${purchase.number}` : 'خرید تازه', { sub: start.order_number && `از سفارش شماره ${start.order_number}`, actions: [button('انصراف', { onclick: () => history.length > 1 ? history.back() : go('#/purchases') })] }),
+    pageHead(editing ? `ویرایش خرید ${purchase.number}` : 'خرید جدید', { sub: start.order_number && `از سفارش شماره ${start.order_number}`, actions: [button('انصراف', { onclick: () => history.length > 1 ? history.back() : go('#/purchases') })] }),
     h('div', { class: 'stack' },
       card(null, h('div', { class: 'stack' }, head, duplicate)),
       card('کالاها', h('div', { class: 'stack' }, h('div', { style: { maxWidth: '480px' } }, add), nothing, lines)),

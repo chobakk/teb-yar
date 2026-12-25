@@ -37,7 +37,7 @@ export default {
       const isNew = !account, locked = !isNew && (!!account.sys_key || children(account.id).length > 0);
       const parents = all.filter(a => isNew ? a.level < 3 && a.active : a.level === account.level - 1 && a.type === account.type);
       const code = textInput({ value: account?.code ?? (parent && nextCode(parent)), dir: 'ltr', inputmode: 'numeric', disabled: locked });
-      const top = select(parents.map(a => ({ value: a.id, label: `${a.code} ${a.name}` })), { value: isNew ? parent?.id ?? null : account.parent_id, disabled: locked, placeholder: isNew || account.level === 1 ? 'ندارد (گروه تازه)' : undefined,
+      const top = select(parents.map(a => ({ value: a.id, label: `${a.code} ${a.name}` })), { value: isNew ? parent?.id ?? null : account.parent_id, disabled: locked, placeholder: isNew || account.level === 1 ? 'ندارد (گروه جدید)' : undefined,
         onchange: () => { const p = all.find(a => a.id === top.value); if (p && !code.value.startsWith(p.code)) code.value = nextCode(p); } });
       const f = form([
         { name: 'parent_id', label: 'حساب بالادست', type: 'custom', input: top, span: 'full' },

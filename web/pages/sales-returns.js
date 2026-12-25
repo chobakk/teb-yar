@@ -11,7 +11,7 @@ export default {
 function list(el) {
   let filters;
   const bar = filterBar([
-    { name: 'q', label: 'جستجو', placeholder: 'شماره، فاکتور، مشتری، علت' }, { name: 'range', label: 'تاریخ', type: 'daterange', value: 'month' },
+    { name: 'q', label: 'جستجو', placeholder: 'شماره، فاکتور، مشتری، دلیل' }, { name: 'range', label: 'تاریخ', type: 'daterange', value: 'month' },
     { name: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'posted', label: 'ثبت‌شده' }, { value: 'void', label: 'باطل' }] },
   ], v => { filters = v; table.reload(); });
   filters = bar.values();
@@ -22,17 +22,17 @@ function list(el) {
       { key: 'number', label: 'شماره', type: 'num', sortable: true }, { key: 'doc_date', label: 'تاریخ', type: 'date', sortable: true },
       { key: 'sale_number', label: 'فاکتور', sortable: true, render: r => h('a', { href: `#/sales/${r.sale_id}` }, r.sale_number) }, { key: 'customer_name', label: 'مشتری', sortable: true },
       { key: 'total', label: 'مبلغ', type: 'money', sum: true, sortable: true }, { key: 'refund', label: 'پرداخت به مشتری', type: 'money', sum: true, sortable: true },
-      { key: 'reason', label: 'علت' }, { key: 'status', label: 'وضعیت', type: 'badge', tones: SALE_STATUS, sortable: false },
+      { key: 'reason', label: 'دلیل' }, { key: 'status', label: 'وضعیت', type: 'badge', tones: SALE_STATUS, sortable: false },
     ],
   });
-  el.append(pageHead('مرجوعی فروش', { actions: can('sales.return') ? [{ label: 'مرجوعی تازه', icon: 'plus', primary: true, run: () => go('#/sales-returns/new') }] : [] }), bar, table);
+  el.append(pageHead('مرجوعی فروش', { actions: can('sales.return') ? [{ label: 'مرجوعی جدید', icon: 'plus', primary: true, run: () => go('#/sales-returns/new') }] : [] }), bar, table);
 }
 
 /** First step without an invoice: find it. */
 function chooseSale(el) {
   const find = picker({ placeholder: 'شماره فاکتور یا نام مشتری', onpick: s => s && go(`#/sales-returns/new?sale=${s.id}`),
     search: async q => (await api.get('/api/sales', { q, status: 'posted', limit: 20 })).rows.map(s => ({ ...s, label: `فاکتور ${s.number}، ${s.customer_name}`, sub: `${fmt.date(s.doc_date)} · ${fmt.money(s.total, { unit: true })}` })) });
-  el.append(pageHead('مرجوعی تازه'), h('div', { style: { maxWidth: '480px' } }, field('کدام فاکتور؟', find, { hint: 'مرجوعی همیشه از روی فاکتور فروش ثبت می‌شود.' })));
+  el.append(pageHead('مرجوعی جدید'), h('div', { style: { maxWidth: '480px' } }, field('کدام فاکتور؟', find, { hint: 'مرجوعی همیشه از روی فاکتور فروش ثبت می‌شود.' })));
   find.focus();
 }
 
@@ -47,10 +47,10 @@ async function entry(el, query) {
   const s = await loadSale(old?.sale_id ?? query.sale), before = id => old?.items.find(i => i.sale_item_id === id), requestId = newRequestId();
   const rows = s.items.map(i => ({ i, was: before(i.id), left: i.qty - i.returned_qty + (before(i.id)?.qty ?? 0) })).filter(r => r.left > 0);
   if (s.status !== 'posted' || !rows.length) {
-    el.append(pageHead('مرجوعی تازه'), emptyState(s.status !== 'posted' ? 'فقط کالای فاکتور ثبت‌شده برگشت داده می‌شود.' : 'همه کالاهای این فاکتور قبلاً برگشت داده شده است.', { label: 'دیدن فاکتور', run: () => go(`#/sales/${s.id}`) }));
+    el.append(pageHead('مرجوعی جدید'), emptyState(s.status !== 'posted' ? 'فقط کالای فاکتور ثبت‌شده برگشت داده می‌شود.' : 'همه کالاهای این فاکتور قبلاً برگشت داده شده است.', { label: 'دیدن فاکتور', run: () => go(`#/sales/${s.id}`) }));
     return;
   }
-  const date = dateInput({ value: old?.doc_date ?? jalali.today() }), reason = textInput({ value: old?.reason ?? '' }), reasonField = field('علت مرجوعی', reason, { required: true });
+  const date = dateInput({ value: old?.doc_date ?? jalali.today() }), reason = textInput({ value: old?.reason ?? '' }), reasonField = field('دلیل مرجوعی', reason, { required: true });
   const sums = h('div', { class: 'totals' }), problem = h('p', { class: 'form-error', role: 'alert', hidden: true }), payBox = h('div', { class: 'stack' });
   let money = null, refund = null, turn = 0;
   const say = text => { problem.textContent = text ?? ''; problem.hidden = !text; };
@@ -87,7 +87,7 @@ async function entry(el, query) {
     payBox.replaceChildren(...[h('h2', 'پرداخت به مشتری'), s.customer_id && h('p', { class: 'hint' }, 'هر مبلغی که حالا پس ندهید، بستانکاری مشتری می‌ماند و در خرید بعدی مصرف می‌شود.'), refund].filter(Boolean));
   }
   const save = button(old ? 'ثبت مرجوعی اصلاح‌شده' : 'ثبت مرجوعی', { primary: true, run: async () => {
-    if (!reason.value.trim()) { reasonField.error('علت مرجوعی را بنویسید.'); reason.focus(); return; }
+    if (!reason.value.trim()) { reasonField.error('دلیل مرجوعی را بنویسید.'); reason.focus(); return; }
     if (refund && !refund.validate()) return;
     const done = await api.post('/api/sales-returns', body({ refund: refund?.value ?? [] }), { requestId });
     toast(`مرجوعی ${done.number} ثبت شد.`);
@@ -128,6 +128,6 @@ async function detail(el, id) {
       r.payments.length > 0 && dataTable({ title: 'پرداخت به مشتری', rows: r.payments, onrow: can('treasury.view') ? p => go(`#/payments/${p.id}`) : undefined, columns: [{ key: 'number', label: 'شماره', type: 'num' }, { key: 'doc_date', label: 'تاریخ', type: 'date' }, { key: 'method_name', label: 'روش' }, { key: 'fund_name', label: 'صندوق یا بانک' }, { key: 'amount', label: 'مبلغ', type: 'money' }] }),
       r.entries?.length > 0 && dataTable({ title: 'اسناد حسابداری', rows: r.entries, onrow: e => go(`#/journal/${e.id}`), columns: [{ key: 'number', label: 'سند', type: 'num' }, { key: 'entry_date', label: 'تاریخ', type: 'date' }, { key: 'description', label: 'شرح' }, { key: 'amount', label: 'مبلغ', type: 'money' }] }),
       can('audit.view') && card('تاریخچه', historyBox('sale_return', id))),
-    h('div', { class: 'stack' }, card('مشخصات', kv([['فاکتور', h('a', { href: `#/sales/${r.sale_id}` }, r.sale_number)], ['مشتری', r.customer_name ?? 'مشتری متفرقه'], ['علت', r.reason], ['انبار', r.warehouse_name], ['جمع مرجوعی', fmt.money(r.total, { unit: true })],
+    h('div', { class: 'stack' }, card('مشخصات', kv([['فاکتور', h('a', { href: `#/sales/${r.sale_id}` }, r.sale_number)], ['مشتری', r.customer_name ?? 'مشتری متفرقه'], ['دلیل', r.reason], ['انبار', r.warehouse_name], ['جمع مرجوعی', fmt.money(r.total, { unit: true })],
       r.settled > 0 && ['کم‌شده از مانده فاکتور', fmt.money(r.settled, { unit: true })], r.refund > 0 && ['پرداخت به مشتری', fmt.money(r.refund, { unit: true })], posted && r.total - r.settled - r.refund > 0 && ['بستانکاری مشتری', fmt.money(r.total - r.settled - r.refund, { unit: true })], ['ثبت‌کننده', r.user_name]])))));
 }

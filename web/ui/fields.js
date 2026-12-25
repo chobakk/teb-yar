@@ -110,10 +110,10 @@ export function dateInput({ value, class: _, ...o } = {}) {
   const el = h('div', { class: cls('date-input', { class: _ }) }, input, btn);
   let closeCal = null;
   const check = () => input.setCustomValidity(rawValue(input).trim() && !jalali.parse(rawValue(input)) ? 'تاریخ درست نیست. نمونه: 1405/10/05' : '');
-  const settle = () => { check(); const iso = jalali.parse(rawValue(input)); if (iso) rawValue(input, fmt.date(iso)); };
+  const settle = () => { check(); const iso = jalali.parse(rawValue(input)); if (iso) rawValue(input, jalali.text(iso)); };
   input.addEventListener('input', () => { check(); });
   ownChange(input, settle);
-  for (const x of [input, el]) defValue(x, () => jalali.parse(rawValue(input)), v => { rawValue(input, fmt.date(v)); check(); });
+  for (const x of [input, el]) defValue(x, () => jalali.parse(rawValue(input)), v => { rawValue(input, jalali.text(v)); check(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!closeCal) open(); }
     if (e.key === 'Enter') settle();

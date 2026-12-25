@@ -41,7 +41,7 @@ function renderList(el, query) {
       edit && button('تغییر قیمت', { icon: 'percent', onclick: () => go(`#/products/prices?ids=${ids}`) }), button('لغو انتخاب', { ghost: true, onclick: () => { chosen.clear(); showPicked(); table.reload({ keepPage: true }); } })].filter(Boolean) : []));
   };
   const table = dataTable({
-    exportName: 'کالاها', empty: h('div', emptyState('کالایی با این مشخصات پیدا نشد.', edit && { label: 'ثبت کالای تازه', icon: 'plus', run: () => add() })),
+    exportName: 'کالاها', empty: h('div', emptyState('کالایی با این مشخصات پیدا نشد.', edit && { label: 'ثبت کالای جدید', icon: 'plus', run: () => add() })),
     load: p => { const v = filters.values(); return api.get('/api/products', { ...v, ...p }); },
     onrow: r => go(`#/products/${r.id}`), rowClass: r => r.active ? '' : 'muted', toolbar: [picked],
     columns: [
@@ -67,12 +67,12 @@ function renderList(el, query) {
     { label: 'تغییر گروهی قیمت', icon: 'percent', run: () => go('#/products/prices') },
     { label: 'دسته، برند، واحد و سطح قیمت', icon: 'tag', run: () => go('#/products/lists') },
   ]) });
-  el.append(pageHead('کالاها', { actions: [edit && button('کالای تازه', { primary: true, icon: 'plus', onclick: () => add() }), button('چاپ برچسب', { icon: 'barcode', onclick: () => go('#/labels') }), edit && moreBtn].filter(Boolean) }), filters, table);
+  el.append(pageHead('کالاها', { actions: [edit && button('کالای جدید', { primary: true, icon: 'plus', onclick: () => add() }), button('چاپ برچسب', { icon: 'barcode', onclick: () => go('#/labels') }), edit && moreBtn].filter(Boolean) }), filters, table);
   return onScan(async code => {
     try {
       const r = (await api.get('/api/pick/products', { q: code, limit: 2 }))[0];
       if (r?.exact) return go(`#/products/${r.id}`);
-      if (edit && await confirmBox(`کالایی با بارکد ${code} ثبت نشده است. کالای تازه‌ای با این بارکد ثبت می‌کنید؟`, { okLabel: 'ثبت کالا' })) add(code);
+      if (edit && await confirmBox(`کالایی با بارکد ${code} ثبت نشده است. کالای جدیدی با این بارکد ثبت می‌کنید؟`, { okLabel: 'ثبت کالا' })) add(code);
       else if (!edit) toast(`کالایی با بارکد ${code} پیدا نشد.`, 'error');
     } catch (e) { toast(e.message, 'error'); }
   });
@@ -119,7 +119,7 @@ async function renderDetail(el, id) {
       { key: 'info', label: 'مشخصات', render: () => info(p) },
       !p.is_service && { key: 'stock', label: 'موجودی و سری‌ها', render: () => stockPanel(p) },
       { key: 'prices', label: 'تاریخچهٔ قیمت', render: () => dataTable({ exportName: `قیمت‌های ${p.name}`, empty: 'هنوز قیمتی ثبت نشده است.', load: q => api.get(`/api/products/${id}/prices`, q), columns: [
-        { key: 'at', label: 'زمان', type: 'datetime' }, { key: 'field_name', label: 'نوع قیمت' }, { key: 'old_price', label: 'قیمت قبلی', type: 'money' }, { key: 'new_price', label: 'قیمت تازه', type: 'money' }, { key: 'diff', label: 'تفاوت', type: 'money' }, { key: 'reason', label: 'دلیل' }, { key: 'username', label: 'کاربر' }] }) },
+        { key: 'at', label: 'زمان', type: 'datetime' }, { key: 'field_name', label: 'نوع قیمت' }, { key: 'old_price', label: 'قیمت قبلی', type: 'money' }, { key: 'new_price', label: 'قیمت جدید', type: 'money' }, { key: 'diff', label: 'تفاوت', type: 'money' }, { key: 'reason', label: 'دلیل' }, { key: 'username', label: 'کاربر' }] }) },
       can('purchases.view') && { key: 'buys', label: 'خریدها', render: () => trade(p, 'purchases', 'تأمین‌کننده', cost) },
       can('sales.view') && { key: 'sells', label: 'فروش‌ها', render: () => trade(p, 'sales', 'مشتری', cost) },
       { key: 'files', label: 'پیوست‌ها', render: () => attachmentsBox('product', p.id, { readonly: !edit }) },
@@ -152,6 +152,6 @@ function stockPanel(p) {
 const trade = (p, kind, party, cost) => dataTable({
   exportName: `${kind === 'sales' ? 'فروش' : 'خرید'} ${p.name}`, empty: kind === 'sales' ? 'این کالا هنوز فروخته نشده است.' : 'این کالا هنوز خریداری نشده است.', load: q => api.get(`/api/products/${p.id}/${kind}`, q), onrow: r => go(`#/${kind}/${r.doc_id}`),
   columns: [{ key: 'doc_date', label: 'تاریخ', type: 'date' }, { key: 'number', label: 'فاکتور' }, { key: 'party_name', label: party }, { key: 'unit_qty', label: 'تعداد', type: 'qty', render: r => `${fmt.qty(r.unit_qty)} ${r.unit_name}` },
-    (kind === 'sales' || cost) && { key: 'price', label: 'فی', type: 'money' }, (kind === 'sales' || cost) && { key: 'net', label: 'مبلغ پس از تخفیف', type: 'money', sum: true },
+    (kind === 'sales' || cost) && { key: 'price', label: 'قیمت', type: 'money' }, (kind === 'sales' || cost) && { key: 'net', label: 'مبلغ پس از تخفیف', type: 'money', sum: true },
     cost && { key: 'cost', label: kind === 'sales' ? 'بهای تمام‌شده' : 'بهای ورود به انبار', type: 'money', sum: true }, { key: 'returned_qty', label: 'مرجوعی', type: 'qty', sum: true, render: r => r.returned_qty ? badge(fmt.qty(r.returned_qty), 'warn') : '' }],
 });
