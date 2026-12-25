@@ -1,6 +1,6 @@
 // Attachments, history and payment rows.
 import { fmt, moneyUnit } from './format.js';
-import { h, icon, button, modal, confirmBox, toast, busy, badge, emptyState, errorPanel, uid } from './dom.js';
+import { h, icon, button, modal, confirmBox, toast, busy, badge, emptyState, errorPanel } from './dom.js';
 import { api, lookup } from './api.js';
 import { field, textInput, moneyInput, dateInput, select } from './fields.js';
 
@@ -84,7 +84,8 @@ export function historyBox(docType, docId) {
       el.replaceChildren(
         versions?.length ? h('section', h('h3', 'نسخه‌های قبلی'), versions.map(v => {
           const snap = typeof v.snapshot === 'string' ? JSON.parse(v.snapshot || '{}') : v.snapshot;
-          return h('details', h('summary', badge(`نسخه ${v.version}`, 'info'), h('span', fmt.dateTime(v.created_at)), h('span', v.username), v.reason && h('span', { class: 'hint' }, `دلیل: ${v.reason}`)), snapshotView(snap));
+          const head = [badge(`نسخه ${v.version}`, 'info'), h('span', fmt.dateTime(v.created_at)), h('span', v.username), v.reason && h('span', { class: 'hint' }, `دلیل: ${v.reason}`)];
+          return snap ? h('details', h('summary', head), snapshotView(snap)) : h('p', head); // without cost permission the server sends no snapshot
         })) : '',
         audit?.length ? h('section', h('h3', 'کارهای انجام‌شده'), h('ol', audit.map(a => h('li', h('time', fmt.dateTime(a.at)), h('strong', a.username), h('span', a.summary || a.action))))) : '');
     } catch (e) { el.replaceChildren(errorPanel(e.message, load)); }

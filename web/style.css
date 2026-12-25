@@ -31,7 +31,7 @@ button { cursor: pointer; } button:disabled { cursor: default; }
 .nowrap { white-space: nowrap; }
 .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ltr { direction: ltr; unicode-bidi: isolate; }
-.stack { display: grid; gap: 16px; align-content: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--h); padding: 4px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--paper); font-weight: 500; white-space: nowrap; text-decoration: none; color: var(--ink); }

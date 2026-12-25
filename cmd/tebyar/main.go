@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 
 	"tebyar/internal/admin"
 	"tebyar/internal/core"
@@ -77,6 +78,9 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 	admin.Hooks.PickFolder = desktop.PickFolder
 	admin.Hooks.OpenPath = desktop.OpenPath
 	admin.Hooks.DefaultBackupDir = desktop.DefaultBackupDir
+	var restart atomic.Bool
+	admin.Hooks.Quit = desktop.Quit
+	admin.Hooks.Restart = func() { restart.Store(true); desktop.Quit() }
 	modules.RegisterAll(a)
 	if useDemo {
 		if err := demo.Basic(a); err != nil {
@@ -99,13 +103,18 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 			a.Log("error", "server", err.Error())
 		}
 	}()
-	go admin.AutoBackup(a, "start")
+	go admin.Background(a)
 	err = desktop.Run("http://"+ln.Addr().String()+"/", appTitle, desktop.DataDir())
 	srv.Close()
 	if err != nil {
 		return err
 	}
-	return admin.AutoBackup(a, "exit")
+	err = admin.AutoBackup(a, "exit") // does nothing when the data did not change since the backup before an update
+	if restart.Load() {
+		// The new version must find the database closed. It waits until this process lets go of the instance lock.
+		return errors.Join(err, a.Close(), update.Restart())
+	}
+	return err
 }
 
 func copyOnce(src, dst string) error {

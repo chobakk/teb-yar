@@ -269,6 +269,7 @@ export function tabs(items, { value = items[0]?.key, onchange } = {}) {
   function select(key, silent) {
     value = key;
     items.forEach((t, i) => { heads[i].setAttribute('aria-selected', t.key === key); heads[i].tabIndex = t.key === key ? 0 : -1; });
+    requestAnimationFrame(() => heads.find(b => b.tabIndex === 0)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })); // tabs overflow sideways on phones
     const fresh = !panels.has(key);
     if (fresh) { panels.set(key, h('div', { role: 'tabpanel', 'aria-labelledby': `${base}-${key}` })); box.append(panels.get(key)); }
     for (const [k, p] of panels) p.hidden = k !== key;
@@ -321,6 +322,7 @@ export function onScan(handler) {
       if (code.length < 4 || gap > 90 || (e.timeStamp - first) / code.length > 45 || topDialog() !== scope || typed?.closest?.('[data-noscan]')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (before !== undefined && typed.isConnected) { rawValue(typed, before); typed.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (typed.getAttribute?.('role') === 'combobox') { typed.blur(); typed.focus(); } // drops the picker search the scan started
       handler(code.trim());
       return;
     }
