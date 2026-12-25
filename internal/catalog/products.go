@@ -371,6 +371,15 @@ func (p *product) check(c *core.Ctx, id int64) (err error) {
 	if err := p.resolveNames(c); err != nil {
 		return err
 	}
+	if id != 0 { // recorded quantities are in the base unit
+		n, err := c.Tx.Int("SELECT COUNT(*) FROM products p WHERE id=? AND unit_id<>? AND EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id)", id, p.UnitID)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return core.Errf("واحد اصلی «%s» پس از ثبت گردش انبار تغییر نمی‌کند؛ برای واحد دیگر، واحد فرعی تعریف کنید.", p.Name)
+		}
+	}
 	if err := p.checkUnits(c, id); err != nil {
 		return err
 	}

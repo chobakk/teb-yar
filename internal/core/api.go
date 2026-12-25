@@ -219,7 +219,7 @@ func (c *Ctx) ProductsForPick(q string, warehouseID, limit int64) ([]M, error) {
 	rows := []M{}
 	var err error
 	if n != "" {
-		rows, err = c.Tx.Rows(cols+" AND (p.id=(SELECT product_id FROM product_barcodes WHERE barcode=?) OR p.code=?) LIMIT 1", warehouseID, warehouseID, n, n)
+		rows, err = c.Tx.Rows(cols+" AND (p.id=(SELECT product_id FROM product_barcodes WHERE barcode=?) OR lower(p.code)=?) LIMIT 1", warehouseID, warehouseID, n, n)
 		if len(rows) == 1 {
 			rows[0]["exact"] = true
 			unit, err := c.Tx.Int("SELECT unit_id FROM product_barcodes WHERE barcode=?", n)

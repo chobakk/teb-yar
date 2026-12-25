@@ -95,6 +95,7 @@ func TestProductLifecycle(t *testing.T) {
 		t.Fatalf("history %v", h.Rows)
 	}
 	wantError(t, tc, "PUT", path, M{"track_expiry": false}, "دیگر عوض نمی‌شود")
+	wantError(t, tc, "PUT", path, M{"unit_id": 2}, "واحد اصلی")
 	wantError(t, tc, "PUT", path, M{"opening": []M{{"warehouse_id": 1, "qty": 1000}}}, "قبلاً موجودی ثبت شده")
 	wantError(t, tc, "PUT", path, M{"updated_at": "2020-01-01 00:00:00"}, "تغییر کرده است")
 	wantError(t, tc, "DELETE", path, nil, "غیرفعال کنید")
@@ -118,6 +119,10 @@ func TestProductRules(t *testing.T) {
 	id := add(t, tc, M{"name": "ویلچر", "code": "W-۱", "track_serial": 1, "purchase_price": 100, "barcodes": []M{{"barcode": "111"}}, "opening": []M{{"warehouse_id": 1, "qty": 2000, "serials": []string{"s1", "s2"}}}})
 	if s := get(t, tc, id)["serials"].([]any); len(s) != 2 {
 		t.Fatal(s)
+	}
+	var found []M
+	if body := tc.Do("GET", "/api/pick/products?q=W-1", nil, 200, &found); len(found) != 1 || found[0]["exact"] != true {
+		t.Fatalf("scanned code with a capital letter: %s", body)
 	}
 	for _, x := range []struct {
 		body M
