@@ -129,7 +129,7 @@ setUnauthorizedHandler(() => {
   state.user = user;
   const dialog = modal({
     title: 'دوباره وارد شوید', width: 380, locked: true, onclose: () => { asking = false; },
-    body: [h('p', 'زمان ورود شما تمام شده است. اطلاعاتی که وارد کرده‌اید سر جای خود می‌ماند.'), submitForm(loginFields(user?.username), 'ورود', async v => {
+    body: [h('p', 'زمان ورود شما تمام شده است. اطلاعاتی که وارد کرده‌اید سر جای خود می‌ماند؛ بعد از ورود، کار آخر را تکرار کنید.'), submitForm(loginFields(user?.username), 'ورود', async v => {
       const s = await api.post('/api/login', v);
       openSession(s);
       dialog.close();
@@ -162,7 +162,7 @@ function startShell() {
 
   const search = picker({
     placeholder: 'جستجو در برنامه (F3)', 'aria-label': 'جستجو در برنامه', class: 'global-search', clearOnPick: true,
-    search: async q => q ? (await api.get('/api/search', { q }) ?? []).map((r, i) => ({ ...r, id: i + 1, sub: [TYPES[r.type] ?? r.type, r.sub].filter(Boolean).join(' · ') })) : [],
+    search: async q => q ? (await api.get('/api/search', { q }) ?? []).map((r, i) => ({ ...r, id: i + 1, sub: [TYPES[r.type] ?? r.type, fmt.date(r.sub) || r.sub].filter(Boolean).join(' · ') })) : [],
     onpick: r => { if (r) go(r.link); },
   });
   const badgeEl = h('span', { class: 'bell-count', hidden: true }), bell = button('', { icon: 'bell', ghost: true, title: 'اعلان‌ها', class: 'bell', 'aria-haspopup': 'dialog', onclick: openBell });

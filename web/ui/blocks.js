@@ -1,7 +1,7 @@
 // Attachments, history and payment rows.
 import { fmt, moneyUnit } from './format.js';
 import { h, icon, button, modal, confirmBox, toast, busy, badge, emptyState, errorPanel, uid } from './dom.js';
-import { api, lookup, saveBlob } from './api.js';
+import { api, lookup } from './api.js';
 import { field, textInput, moneyInput, dateInput, select } from './fields.js';
 
 const size = b => b >= 1048576 ? `${fmt.num(Math.round(b / 104857.6) / 10)} مگابایت` : `${fmt.num(Math.max(1, Math.round(b / 1024)))} کیلوبایت`;
@@ -9,7 +9,7 @@ const size = b => b >= 1048576 ? `${fmt.num(Math.round(b / 104857.6) / 10)} مگ
 /** Files of one record. Without an ownerId (record not saved yet) it only says so. */
 export function attachmentsBox(ownerType, ownerId, { readonly = false } = {}) {
   if (!ownerId) return h('p', { class: 'hint' }, 'بعد از ذخیره می‌توانید فایل پیوست کنید.');
-  const list = h('ul', { class: 'files' }), input = h('input', { type: 'file', multiple: true, hidden: true, onchange: () => send([...input.files]) });
+  const list = h('ul', { class: 'files' }), input = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, hidden: true, onchange: () => send([...input.files]) });
   const add = button('افزودن فایل', { icon: 'paperclip', onclick: () => input.click() });
   const el = h('div', { class: 'attachments' }, list, !readonly && h('div', { class: 'file-drop' }, add, input, h('span', { class: 'hint' }, 'یا فایل را اینجا رها کنید')));
   const send = files => busy(add, async () => {
@@ -17,11 +17,13 @@ export function attachmentsBox(ownerType, ownerId, { readonly = false } = {}) {
     if (files.length) toast('پیوست ذخیره شد.');
   });
   async function open(f) {
-    const src = await api.blobUrl(`/api/attachments/${f.id}`);
+    const path = `/api/attachments/${f.id}`, src = await api.blobUrl(path);
     const image = /^image\//.test(f.mime), pdf = f.mime === 'application/pdf';
-    const save = () => fetch(src).then(r => r.blob()).then(b => saveBlob(b, f.name));
+    const save = () => api.download(path, null, f.name);
     if (!image && !pdf) return save(); // other types are never opened inside the program
-    modal({ title: f.name, width: 900, body: image ? h('img', { class: 'preview', src, alt: f.name }) : h('iframe', { class: 'preview', src, title: f.name }), actions: [{ label: 'ذخیره در رایانه', icon: 'download', run: save }] });
+    const blocked = () => { box.close(); save(); }; // a PDF needs frame-src blob: in the server's policy; without it the file is saved instead
+    const box = modal({ title: f.name, width: 900, onclose: () => document.removeEventListener('securitypolicyviolation', blocked), body: image ? h('img', { class: 'preview', src, alt: f.name }) : h('iframe', { class: 'preview', src, title: f.name }), actions: [{ label: 'ذخیره در رایانه', icon: 'download', run: save }] });
+    if (pdf) document.addEventListener('securitypolicyviolation', blocked);
   }
   async function load() {
     try {

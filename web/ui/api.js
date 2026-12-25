@@ -43,7 +43,7 @@ export function saveBlob(blob, filename) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-const blobs = new Map(); // stored files never change under the same id, so one object URL each is enough
+const blobs = new Map();
 
 export const api = {
   get: (path, params) => request('GET', path, { params }).then(json),
@@ -54,6 +54,7 @@ export const api = {
   download: async (path, params, filename, o) => saveBlob(await (await request(o?.body ? 'POST' : 'GET', path, { params, ...o })).blob(), filename),
   /** Sends a File as the raw body; name goes in the query. */
   upload: (path, file, params) => request('POST', path, { raw: file, params: { name: file.name, ...params } }).then(json),
+  /** Object URL of an image or file that needs the login header. Kept until logout: stored files never change under the same id. */
   blobUrl(path) {
     if (!blobs.has(path)) blobs.set(path, request('GET', path).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { blobs.delete(path); throw e; }));
     return blobs.get(path);

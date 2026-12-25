@@ -1,11 +1,13 @@
 // Elements, icons, overlays and layout blocks.
 import { norm } from './format.js';
 
+// '1405-1001' after a Persian word would be drawn as '1001-1405'; a left-to-right mark in front keeps the parts in order.
+const keepOrder = text => text.replace(/(?<![\w۰-۹\u200e-])[\d۰-۹]+(?:-[\d۰-۹]+)+/g, '\u200e$&');
 const add = (el, kids) => {
   for (const k of kids) {
     if (Array.isArray(k)) add(el, k);
     else if (k instanceof Node) el.append(k);
-    else if (k !== null && k !== undefined && k !== false && k !== true) el.append(String(k));
+    else if (k !== null && k !== undefined && k !== false && k !== true) el.append(/^(style|script|textarea|pre)$/i.test(el.tagName) ? String(k) : keepOrder(String(k)));
   }
   return el;
 };
@@ -47,18 +49,18 @@ const ICONS = {
   settings: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6L6 18', check: 'M4.5 12.5l5 5 10-11', edit: 'M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16zM13.5 6.5l4 4',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6', print: 'M7 9V3h10v6M7 18H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3M7 14h10v7H7z',
-  search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14M15.5 15.5L21 21', bell: 'M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', menu: 'M4 6h16M4 12h16M4 18h16', more: 'M5 12h.01M12 12h.01M19 12h.01',
+  search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14M15.5 15.5L21 21', bell: 'M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', menu: 'M4 6h16M4 12h16M4 18h16', more: 'M5 11.3a.7.7 0 1 0 .01 0M12 11.3a.7.7 0 1 0 .01 0M19 11.3a.7.7 0 1 0 .01 0',
   'chevron-down': 'M6 9l6 6 6-6', 'chevron-up': 'M6 15l6-6 6 6', 'chevron-left': 'M15 5l-7 7 7 7', 'chevron-right': 'M9 5l7 7-7 7', 'arrow-left': 'M20 12H4M10 6l-6 6 6 6', 'arrow-right': 'M4 12h16M14 6l6 6-6 6',
   calendar: 'M4 6h16v15H4zM4 10.5h16M8 3v4M16 3v4', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5.5l3.5 2', history: 'M4 5v5h5M4.5 10a8.5 8.5 0 1 1-1 4.5M12 8v4.5l3 2',
   download: 'M12 4v11M7 11l5 5 5-5M4 20h16', upload: 'M12 16V5M7 9l5-5 5 5M4 20h16', file: 'M6 3h8l5 5v13H6zM14 3v5h5', excel: 'M6 3h8l5 5v13H6zM14 3v5h5M9.5 12l5 6M14.5 12l-5 6', image: 'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M15.5 9h.01', paperclip: 'M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.8 17a1.6 1.6 0 0 1-2.3-2.3L15 7.3',
   eye: 'M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6', ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M5.7 5.7l12.6 12.6', undo: 'M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3', refresh: 'M20 5v5h-5M19.5 10a8 8 0 1 0 .5 4',
-  filter: 'M3 5h18l-7 8.5V20l-4-2v-4.5z', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', copy: 'M9 9h11v12H9zM5 15H4V3h11v2', tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01', barcode: 'M4 5v14M7 5v14M10.5 5v14M13 5v14M17 5v14M20 5v14',
+  sort: 'M8 9l4-4 4 4M8 15l4 4 4-4', filter: 'M3 5h18l-7 8.5V20l-4-2v-4.5z', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', copy: 'M9 9h11v12H9zM5 15H4V3h11v2', tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01', barcode: 'M4 5v14M7 5v14M10.5 5v14M13 5v14M17 5v14M20 5v14',
   receipt: 'M5 3v18l2.5-2 2.3 2 2.2-2 2.2 2 2.3-2 2.5 2V3zM9 8h6M9 12h6', money: 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M5.5 12h.01M18.5 12h.01', percent: 'M19 5L5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
   lock: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11', logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', alert: 'M12 3.5l9.5 17h-19zM12 10v4.5M12 17.5h.01', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5.5M12 7.5h.01',
   phone: 'M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2', star: 'M12 3l2.8 5.8 6.2.900-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.7l6.2-.9z', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', dot: 'M12 12h.01',
 };
 /** Stroke icon. Names: home cart truck box users user wallet bank book chart settings plus minus close check edit trash print search bell menu more
- *  chevron-down/up/left/right arrow-left/right calendar clock history download upload file excel image paperclip eye ban undo refresh filter swap
+ *  chevron-down/up/left/right arrow-left/right calendar clock history download upload file excel image paperclip eye ban undo refresh sort filter swap
  *  copy tag barcode receipt money percent lock logout alert info phone star pause play */
 export function icon(name, size = 18) {
   if (!ICONS[name]) console.warn('icon not found:', name);
@@ -147,11 +149,15 @@ export function toast(text, tone = 'ok') {
   toasts ??= h('div', { class: 'toasts', popover: 'manual' });
   const box = h('div', { class: `toast ${tone}`, role: tone === 'error' ? 'alert' : 'status' }, icon({ ok: 'check', error: 'alert' }[tone] ?? 'info'), h('span', text),
     h('button', { type: 'button', 'aria-label': 'بستن پیام', onclick: () => box.remove() }, icon('close', 14)));
+  for (const old of [...toasts.children]) if (old.textContent === box.textContent) old.remove();
   toasts.append(box);
   dockToasts();
   setTimeout(() => box.remove(), tone === 'error' ? 9000 : 4000);
 }
-const fail = e => { if (!e.message || e.name !== 'ApiError') console.error(e); toast(e.name === 'ApiError' || e.user ? e.message : 'خطای غیرمنتظره: ' + (e.message ?? e), 'error'); };
+const fail = e => {
+  if (e.status === 401 && document.querySelector('dialog[open]')) return; // the login dialog already says it
+  if (!e.message || e.name !== 'ApiError') console.error(e); toast(e.name === 'ApiError' || e.user ? e.message : 'خطای غیرمنتظره: ' + (e.message ?? e), 'error');
+};
 
 /** Runs fn with the button disabled; shows any error as a toast and returns undefined then. */
 export async function busy(btn, fn) {
