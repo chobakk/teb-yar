@@ -43,7 +43,11 @@ func (c *Ctx) OpeningStock(product, warehouse, qty, value int64, date string) er
 	if _, err := c.StockIn(StockMove{Date: date, Kind: "opening", ProductID: product, WarehouseID: warehouse, Qty: qty, Value: value, SourceType: "stock_document", SourceID: id, LineID: line}); err != nil {
 		return err
 	}
-	_, err = c.Post(Entry{Date: date, Desc: "موجودی اولیهٔ کالا", SourceType: "stock_document", SourceID: id, Lines: []Line{Dr("inventory", value), Cr("opening", value)}})
+	branch, err := c.Tx.Int("SELECT branch_id FROM warehouses WHERE id=?", warehouse)
+	if err != nil {
+		return err
+	}
+	_, err = c.Post(Entry{Date: date, Desc: "موجودی اولیهٔ کالا", SourceType: "stock_document", SourceID: id, BranchID: branch, Lines: []Line{Dr("inventory", value), Cr("opening", value)}})
 	return err
 }
 
@@ -61,6 +65,9 @@ func (c *Ctx) CheckBooks() error {
 		{"سند نامتوازن", "SELECT COUNT(*) FROM (SELECT entry_id FROM journal_lines GROUP BY entry_id HAVING SUM(debit)<>SUM(credit))"},
 		{"سند پیش‌نویس مانده", "SELECT COUNT(*) FROM journal_entries WHERE status<>'posted'"},
 		{"ارزش موجودی با حساب موجودی کالا برابر نیست", "SELECT (SELECT COALESCE(SUM(value),0) FROM stock_balances)-(SELECT COALESCE(SUM(debit-credit),0) FROM journal_lines l JOIN accounts a ON a.id=l.account_id WHERE a.sys_key='inventory')"},
+		{"حساب بین شعبه‌ها صفر نیست", "SELECT COALESCE(SUM(debit-credit),0) FROM journal_lines l JOIN accounts a ON a.id=l.account_id WHERE a.sys_key='inter_branch'"},
+		{"موجودی یک شعبه با دفتر آن برابر نیست", `SELECT COUNT(*) FROM branches b WHERE (SELECT COALESCE(SUM(s.value),0) FROM stock_balances s JOIN warehouses w ON w.id=s.warehouse_id WHERE w.branch_id=b.id)
+			<>(SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.entry_id JOIN accounts a ON a.id=l.account_id WHERE a.sys_key='inventory' AND e.branch_id=b.id)`},
 		{"موجودی با گردش کالا برابر نیست", `SELECT COUNT(*) FROM (SELECT product_id,warehouse_id,SUM(qty) q,SUM(value) v FROM stock_movements GROUP BY 1,2) m
 			LEFT JOIN stock_balances b USING(product_id,warehouse_id) WHERE COALESCE(b.qty,0)<>m.q OR COALESCE(b.value,0)<>m.v`},
 		{"موجودی با لایه‌های خرید برابر نیست", `SELECT COUNT(*) FROM stock_balances b WHERE qty<>(SELECT COALESCE(SUM(qty_left),0) FROM stock_layers l WHERE l.product_id=b.product_id AND l.warehouse_id=b.warehouse_id)`},

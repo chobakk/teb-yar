@@ -64,7 +64,7 @@ func in(c *core.Ctx, p, qty, value, src int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	_, err = c.Post(core.Entry{Date: today, Desc: "خرید", SourceType: "purchase", SourceID: src, Lines: []core.Line{core.Dr("inventory", value), core.Cr("capital", value)}})
+	_, err = c.Post(core.Entry{Date: today, Desc: "خرید", SourceType: "purchase", SourceID: src, BranchID: 1, Lines: []core.Line{core.Dr("inventory", value), core.Cr("capital", value)}})
 	return id, err
 }
 
@@ -73,7 +73,7 @@ func out(c *core.Ctx, p, qty, src int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	_, err = c.Post(core.Entry{Date: today, Desc: "فروش", SourceType: "sale", SourceID: src, Lines: []core.Line{core.Dr("cogs", cost), core.Cr("inventory", cost)}})
+	_, err = c.Post(core.Entry{Date: today, Desc: "فروش", SourceType: "sale", SourceID: src, BranchID: 1, Lines: []core.Line{core.Dr("cogs", cost), core.Cr("inventory", cost)}})
 	return cost, err
 }
 
@@ -126,7 +126,7 @@ func TestReverseAndReplace(t *testing.T) {
 			if _, err := c.StockReplaceIn(1, core.StockMove{Date: today, Kind: "purchase", ProductID: 1, WarehouseID: 1, Qty: 12_000, Value: 2400, SourceType: "purchase", SourceID: 1}); err != nil {
 				return err
 			}
-			_, err := c.Post(core.Entry{Date: today, Desc: "خرید", SourceType: "purchase", SourceID: 1, Lines: []core.Line{core.Dr("inventory", 2400), core.Cr("capital", 2400)}})
+			_, err := c.Post(core.Entry{Date: today, Desc: "خرید", SourceType: "purchase", SourceID: 1, BranchID: 1, Lines: []core.Line{core.Dr("inventory", 2400), core.Cr("capital", 2400)}})
 			return err
 		})
 		check(t, a)

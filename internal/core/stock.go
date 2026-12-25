@@ -282,7 +282,23 @@ func (c *Ctx) stockOut(m StockMove) (id, cost int64, parts []taken, err error) {
 	return
 }
 
-// StockTransfer moves goods to another warehouse at cost, keeping batch and expiry. No ledger entry is needed.
+// PostTransfer brings the ledger of each branch in line with the goods that a transfer moved in or out of it, after the
+// transfer is saved, edited or voided. Nothing is posted between two warehouses of one branch.
+func (c *Ctx) PostTransfer(id int64, desc string) error {
+	rows, err := c.Tx.Rows(`SELECT day,branch,SUM(v) AS value FROM (
+		SELECT m.doc_date AS day,w.branch_id AS branch,m.value AS v FROM stock_movements m JOIN warehouses w ON w.id=m.warehouse_id WHERE m.source_type='transfer' AND m.source_id=?1 AND m.kind<>'revalue'
+		UNION ALL SELECT e.entry_date,e.branch_id,l.credit-l.debit FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.id JOIN accounts a ON a.id=l.account_id WHERE e.source_type='transfer' AND e.source_id=?1 AND a.sys_key='inventory'
+		) GROUP BY day,branch HAVING value<>0 ORDER BY day,value`, id)
+	for _, r := range rows {
+		v := I(r, "value")
+		if _, err := c.Post(Entry{Date: S(r, "day"), Desc: desc, SourceType: "transfer", SourceID: id, BranchID: I(r, "branch"), Lines: []Line{Dr("inventory", v), Cr("inter_branch", v)}}); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
+// StockTransfer moves goods to another warehouse at cost, keeping batch and expiry. The caller ends with PostTransfer.
 func (c *Ctx) StockTransfer(m StockMove, toWarehouse int64) (value int64, err error) {
 	m.Kind = "transfer_out"
 	_, value, parts, err := c.stockOut(m)

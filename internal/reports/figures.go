@@ -281,7 +281,7 @@ func (s scope) cashDocs() (string, []any) {
 
 var flowTitles = map[string]string{
 	"from_customer": "دریافت از مشتریان", "from_supplier": "دریافت از تأمین‌کنندگان", "check_in": "وصول چک‌های دریافتی", "income": "درآمدهای دیگر", "other_in": "سایر دریافت‌ها",
-	"to_supplier": "پرداخت به تأمین‌کنندگان", "to_customer": "پرداخت به مشتریان", "check_out": "پاس شدن چک‌های پرداختی", "expense": "هزینه‌ها", "fee": "کارمزد انتقال وجه", "other_out": "سایر پرداخت‌ها",
+	"to_supplier": "پرداخت به تأمین‌کنندگان", "to_customer": "پرداخت به مشتریان", "check_out": "پاس شدن چک‌های پرداختی", "expense": "هزینه‌ها", "fee": "انتقال وجه و کارمزد آن", "other_out": "سایر پرداخت‌ها",
 }
 
 // flows sums cash in and out per kind, largest first.

@@ -89,7 +89,8 @@ func (s shop) sell(product, warehouse, qty int64, date string) (id int64) {
 		if err != nil {
 			return err
 		}
-		_, err = c.Post(core.Entry{Date: date, Desc: "فروش", SourceType: "sale", SourceID: id, Lines: []core.Line{core.Dr("cogs", cost), core.Cr("inventory", cost)}})
+		branch, _ := c.Tx.Int("SELECT branch_id FROM warehouses WHERE id=?", warehouse)
+		_, err = c.Post(core.Entry{Date: date, Desc: "فروش", SourceType: "sale", SourceID: id, BranchID: branch, Lines: []core.Line{core.Dr("cogs", cost), core.Cr("inventory", cost)}})
 		return err
 	})
 	return id

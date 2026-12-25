@@ -97,10 +97,16 @@ func (f *fixture) year(date string, branch int64) {
 		if err != nil {
 			return err
 		}
-		if err := c.OpeningStock(p, 1, 1000, 400, date); err != nil {
+		wh, _ := c.Tx.Int("SELECT id FROM warehouses WHERE branch_id=?", branch)
+		if wh == 0 {
+			if wh, err = c.Tx.Insert("warehouses", core.M{"name": fmt.Sprint("انبار شعبهٔ ", branch), "branch_id": branch}); err != nil {
+				return err
+			}
+		}
+		if err := c.OpeningStock(p, wh, 1000, 400, date); err != nil {
 			return err
 		}
-		_, cost, err := c.StockOut(core.StockMove{Date: date, Kind: "sale", ProductID: p, WarehouseID: 1, Qty: 1000, SourceType: "sale", SourceID: 1})
+		_, cost, err := c.StockOut(core.StockMove{Date: date, Kind: "sale", ProductID: p, WarehouseID: wh, Qty: 1000, SourceType: "sale", SourceID: 1})
 		if err != nil {
 			return err
 		}
@@ -416,7 +422,7 @@ func TestPeriods(t *testing.T) {
 			t.Errorf("%s after closing: %d, want %d", k.key, num(b, "closing"), k.want)
 		}
 	}
-	if b := f.get(fmt.Sprintf("/api/statements/balance?date=%s&branch_id=%d", lastEnd, f.branch2)); b["balanced"] != true || num(b, "total_equity") != 270 {
+	if b := f.get(fmt.Sprintf("/api/statements/balance?date=%s&branch_id=%d", lastEnd, f.branch2)); b["balanced"] != true || num(b, "total_equity") != 670 {
 		t.Errorf("branch after closing %v", b)
 	}
 	entry := f.get("/api/journal?kind=closing")["rows"].([]any)[0].(map[string]any)

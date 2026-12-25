@@ -50,7 +50,7 @@ func newShop(t *testing.T, settings ...string) *shop {
 			if _, err := c.StockIn(m); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := c.Post(core.Entry{Date: m.Date, Desc: "x", SourceType: "stock_document", SourceID: 99, Lines: []core.Line{core.Dr("inventory", m.Value), core.Cr("opening", m.Value)}}); err != nil {
+			if _, err := c.Post(core.Entry{Date: m.Date, Desc: "x", SourceType: "stock_document", SourceID: 99, BranchID: 1, Lines: []core.Line{core.Dr("inventory", m.Value), core.Cr("opening", m.Value)}}); err != nil {
 				t.Fatal(err)
 			}
 		}

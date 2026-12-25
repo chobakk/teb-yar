@@ -75,6 +75,10 @@ func (in *transferInput) store(c *core.Ctx, id int64) error {
 	return nil
 }
 
+func transferDesc(number int64) string {
+	return fmt.Sprintf("انتقال کالا بین شعبه‌ها، حوالهٔ %d", number)
+}
+
 func createTransfer(c *core.Ctx) (any, error) {
 	var in transferInput
 	if err := c.Bind(&in); err != nil {
@@ -93,7 +97,10 @@ func createTransfer(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	c.Audit("create", "transfer", id, fmt.Sprintf("ثبت حوالهٔ انتقال شمارهٔ %d", number), nil, in)
-	return core.M{"id": id, "number": number}, in.store(c, id)
+	if err := in.store(c, id); err != nil {
+		return nil, err
+	}
+	return core.M{"id": id, "number": number}, c.PostTransfer(id, transferDesc(number))
 }
 
 const transferFrom = ` FROM transfers d JOIN warehouses f ON f.id=d.from_warehouse_id JOIN warehouses t ON t.id=d.to_warehouse_id JOIN branches fb ON fb.id=f.branch_id JOIN branches tb ON tb.id=t.branch_id
@@ -184,6 +191,9 @@ func updateTransfer(c *core.Ctx) (any, error) {
 	if err := in.store(c, id); err != nil {
 		return nil, err
 	}
+	if err := c.PostTransfer(id, transferDesc(number)); err != nil {
+		return nil, err
+	}
 	c.Audit("edit", "transfer", id, fmt.Sprintf("ویرایش حوالهٔ انتقال شمارهٔ %d", number), before, in)
 	return core.M{"id": id, "number": number}, c.Tx.Update("transfers", id, core.M{"doc_date": in.Date, "from_warehouse_id": in.From, "to_warehouse_id": in.To, "note": in.Note})
 }
@@ -205,6 +215,9 @@ func voidTransfer(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	if err := c.ReverseDoc("transfer", id, reason, core.ReverseOpts{}); err != nil {
+		return nil, err
+	}
+	if err := c.PostTransfer(id, transferDesc(core.I(d, "number"))); err != nil {
 		return nil, err
 	}
 	c.Audit("void", "transfer", id, fmt.Sprintf("ابطال حوالهٔ انتقال شمارهٔ %d: %s", core.I(d, "number"), reason), d, nil)

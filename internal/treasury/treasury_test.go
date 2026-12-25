@@ -610,5 +610,22 @@ func TestBranchAndPermissions(t *testing.T) {
 		ali.Do("GET", "/api/"+p, nil, 403, nil)
 	}
 	ali.Do("POST", "/api/receipts", M{}, 403, nil)
+
+	// money between the cashboxes of two branches: each branch's own ledger stays right
+	branch := func(key string, id int64) int64 {
+		return e.num("SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_lines l JOIN journal_entries x ON x.id=l.entry_id JOIN accounts a ON a.id=l.account_id WHERE a.sys_key=? AND x.branch_id=?", key, id)
+	}
+	e.receive(nil, cash(1000))
+	cash1, cash2 := branch("cash", 1), branch("cash", b2)
+	tr := M{"doc_date": today, "from_type": "cashbox", "from_id": 1, "to_type": "cashbox", "to_id": box2, "amount": 100, "fee": 10}
+	id := e.post("/api/fund-transfers", tr, 200)["id"]
+	e.want("branch 1 cash", branch("cash", 1), cash1-110)
+	e.want("branch 2 cash", branch("cash", b2), cash2+100)
+	e.want("branch 1 is owed", branch("inter_branch", 1), 100)
+	e.want("branch 2 owes", branch("inter_branch", b2), -100)
+	e.post(fmt.Sprintf("/api/fund-transfers/%v/void", id), M{"reason": "x"}, 200)
+	e.want("branch 1 voided", branch("cash", 1)+branch("inter_branch", 1), cash1)
+	e.want("branch 2 voided", branch("cash", b2)+branch("inter_branch", b2), cash2)
+	e.api.Do("PUT", fmt.Sprintf("/api/funds/cashbox/%d", box2), M{"fund_type": "cashbox", "name": "صندوق ۲", "branch_id": 1}, 400, nil)
 	e.books()
 }

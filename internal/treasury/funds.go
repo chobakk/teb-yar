@@ -97,7 +97,10 @@ func saveFund(c *core.Ctx, id int64) (any, error) {
 	if in.FundType == "cashbox" {
 		if in.BranchID == 0 {
 			var err error
-			if in.BranchID, err = c.DefaultBranch(); err != nil {
+			if in.BranchID, err = c.Tx.Int("SELECT branch_id FROM cashboxes WHERE id=?", id); err == nil && in.BranchID == 0 {
+				in.BranchID, err = c.DefaultBranch()
+			}
+			if err != nil {
 				return nil, err
 			}
 		}
@@ -132,6 +135,13 @@ func saveFund(c *core.Ctx, id int64) (any, error) {
 		if core.I(old, "active") == 1 && in.Active != nil && !*in.Active {
 			if err := canClose(c, in.FundType, id); err != nil {
 				return nil, err
+			}
+		}
+		if in.FundType == "cashbox" && core.I(old, "branch_id") != in.BranchID {
+			if n, err := c.Tx.Int("SELECT COUNT(*) FROM cashbox_transactions WHERE fund_type='cashbox' AND fund_id=?", id); err != nil {
+				return nil, err
+			} else if n > 0 {
+				return nil, core.Errf("این صندوق گردش دارد و شعبهٔ آن عوض نمی‌شود. برای شعبهٔ دیگر صندوق تازه بسازید.")
 			}
 		}
 		err = c.Tx.Update(table, id, m)
@@ -183,7 +193,13 @@ func saveOpening(c *core.Ctx, in fundIn, id int64) error {
 		if in.OpeningAccount == "capital" {
 			against = "capital"
 		}
-		if _, err := c.Post(core.Entry{Date: in.OpeningDate, Desc: desc, Kind: "opening", SourceType: "fund_opening", SourceID: src, Lines: []core.Line{l, core.Cr(against, *in.OpeningAmount)}}); err != nil {
+		var branch int64
+		if in.FundType == "cashbox" {
+			if branch, err = c.Tx.Int("SELECT branch_id FROM cashboxes WHERE id=?", id); err != nil {
+				return err
+			}
+		}
+		if _, err := c.Post(core.Entry{Date: in.OpeningDate, Desc: desc, Kind: "opening", SourceType: "fund_opening", SourceID: src, BranchID: branch, Lines: []core.Line{l, core.Cr(against, *in.OpeningAmount)}}); err != nil {
 			return err
 		}
 	}
@@ -349,6 +365,23 @@ func createTransfer(c *core.Ctx) (any, error) {
 
 func postTransfer(c *core.Ctx, id, number int64, in transferIn) error {
 	desc := joinNonEmpty(": ", fmt.Sprintf("انتقال وجه شمارهٔ %d", number), strings.TrimSpace(in.Note))
+	branch := func(typ string, id int64) (int64, error) { // a bank account belongs to the whole shop
+		if typ != "cashbox" {
+			return 0, nil
+		}
+		return c.Tx.Int("SELECT branch_id FROM cashboxes WHERE id=?", id)
+	}
+	from, err := branch(in.FromType, in.FromID)
+	if err != nil {
+		return err
+	}
+	to, err := branch(in.ToType, in.ToID)
+	if err != nil {
+		return err
+	}
+	if from == 0 {
+		from = to
+	}
 	var lines []core.Line
 	for _, m := range []struct {
 		typ    string
@@ -365,7 +398,17 @@ func postTransfer(c *core.Ctx, id, number int64, in transferIn) error {
 		}
 		lines = append(lines, l)
 	}
-	_, err := c.Post(core.Entry{Date: in.DocDate, Desc: desc, SourceType: "fund_transfer", SourceID: id, Lines: append(lines, core.Dr("exp_bank_fee", in.Fee))})
+	e := core.Entry{Date: in.DocDate, Desc: desc, SourceType: "fund_transfer", SourceID: id, BranchID: from, Lines: append(lines, core.Dr("exp_bank_fee", in.Fee))}
+	if to != 0 && to != from { // two cashboxes of two branches: each branch gets its own balanced entry
+		got := lines[len(lines)-1]
+		e.Lines = append(lines[:len(lines)-1:len(lines)-1], core.Dr("exp_bank_fee", in.Fee), core.Dr("inter_branch", in.Amount))
+		other := e
+		other.BranchID, other.Lines = to, []core.Line{got, core.Cr("inter_branch", in.Amount)}
+		if _, err := c.Post(other); err != nil {
+			return err
+		}
+	}
+	_, err = c.Post(e)
 	return err
 }
 

@@ -73,7 +73,7 @@ func Basic(a *core.App) error {
 			}
 			lines, total = append(lines, l), total+f.amt
 		}
-		if _, err := c.Post(core.Entry{Date: start, Desc: "موجودی اول صندوق و بانک", SourceType: "opening", SourceID: 1, Lines: append(lines, core.Cr("capital", total))}); err != nil {
+		if _, err := c.Post(core.Entry{Date: start, Desc: "موجودی اول صندوق و بانک", SourceType: "opening", SourceID: 1, BranchID: 1, Lines: append(lines, core.Cr("capital", total))}); err != nil {
 			return err
 		}
 		return c.CheckBooks()

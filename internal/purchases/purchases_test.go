@@ -91,7 +91,7 @@ func (s *shop) sell(product, wh, qty int64, serials ...string) int64 {
 		if err != nil {
 			return err
 		}
-		_, err = c.Post(core.Entry{Date: today, Desc: "فروش", SourceType: "sale", SourceID: s.sales, Lines: []core.Line{core.Dr("cogs", cost), core.Cr("inventory", cost)}})
+		_, err = c.Post(core.Entry{Date: today, Desc: "فروش", SourceType: "sale", SourceID: s.sales, BranchID: 1, Lines: []core.Line{core.Dr("cogs", cost), core.Cr("inventory", cost)}})
 		return err
 	})
 	return s.sales

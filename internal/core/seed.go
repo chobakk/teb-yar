@@ -20,6 +20,8 @@ var chart = []acc{
 	{"1205", "مالیات ارزش افزودهٔ خرید", "asset", "debit", "vat_in"},
 	{"13", "موجودی کالا", "asset", "debit", ""},
 	{"1301", "موجودی کالا", "asset", "debit", "inventory"},
+	{"14", "حساب بین شعبه‌ها", "asset", "debit", ""},
+	{"1401", "حساب بین شعبه‌ها", "asset", "debit", "inter_branch"}, // zero for the whole shop
 	{"2", "دارایی‌های ثابت", "asset", "debit", ""},
 	{"21", "اموال و تجهیزات", "asset", "debit", ""},
 	{"2101", "اثاثه و تجهیزات", "asset", "debit", "fixed_assets"},
