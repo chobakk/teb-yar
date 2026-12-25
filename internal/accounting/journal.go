@@ -128,8 +128,6 @@ var ownPages = map[string]string{
 
 var partyOf = map[string]string{"ar": "customer", "customer_deposit": "customer", "ap": "supplier", "supplier_deposit": "supplier"}
 
-const maxAmount = 1_000_000_000_000_000 // rial
-
 func (in *entryInput) entry(c *core.Ctx) (core.Entry, error) {
 	e := core.Entry{Date: in.Date, Desc: strings.TrimSpace(in.Desc), Kind: in.Kind, SourceType: srcManual, BranchID: in.BranchID}
 	if e.Kind == "" {
@@ -171,7 +169,7 @@ func (in *entryInput) entry(c *core.Ctx) (core.Entry, error) {
 }
 
 func (l *lineInput) check(c *core.Ctx) error {
-	if l.Debit < 0 || l.Credit < 0 || l.Debit > maxAmount || l.Credit > maxAmount || (l.Debit == 0) == (l.Credit == 0) {
+	if l.Debit < 0 || l.Credit < 0 || l.Debit > core.MaxNumber || l.Credit > core.MaxNumber || (l.Debit == 0) == (l.Credit == 0) {
 		return core.Errf("یک مبلغ درست در ستون بدهکار یا بستانکار بنویسید، نه در هر دو.")
 	}
 	a, err := c.Tx.Row("SELECT * FROM accounts WHERE id=?", l.AccountID)

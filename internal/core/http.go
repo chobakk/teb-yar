@@ -1,10 +1,12 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"runtime/debug"
@@ -31,12 +33,13 @@ type Ctx struct {
 type Handler func(c *Ctx) (any, error)
 
 type router struct {
-	app *App
-	mux *http.ServeMux
+	app      *App
+	mux      *http.ServeMux
+	patterns []string
 }
 
 func newRouter(a *App) *router {
-	r := &router{a, http.NewServeMux()}
+	r := &router{app: a, mux: http.NewServeMux()}
 	r.mux.HandleFunc("/api/", func(w http.ResponseWriter, req *http.Request) {
 		a.respond(&Ctx{App: a, W: w, R: req}, nil, errStatus(404, "این بخش پیدا نشد."))
 	})
@@ -47,16 +50,22 @@ func newRouter(a *App) *router {
 // "" for any signed-in user, "-" for public. The handler runs in one transaction: GET is rolled back,
 // other methods commit when the error is nil.
 func (a *App) Handle(pattern, perm string, fn Handler) {
-	a.routes.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) { a.serve(w, r, perm, fn) })
+	a.routes.add(pattern, func(w http.ResponseWriter, r *http.Request) { a.serve(w, r, perm, fn) })
 }
 
 // HandleRaw is for long work (backup, download) that must not hold the transaction.
 // The permission is checked first, then fn runs without c.Tx; use c.App.Do for database work.
 func (a *App) HandleRaw(pattern, perm string, fn Handler) {
-	a.routes.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		a.serveRaw(w, r, perm, fn)
-	})
+	a.routes.add(pattern, func(w http.ResponseWriter, r *http.Request) { a.serveRaw(w, r, perm, fn) })
 }
+
+func (r *router) add(pattern string, h http.HandlerFunc) {
+	r.mux.HandleFunc(pattern, h)
+	r.patterns = append(r.patterns, pattern)
+}
+
+// Routes lists every registered "METHOD /api/path", so that a test can check that none is left unprotected.
+func (a *App) Routes() []string { return a.routes.patterns }
 
 func (c *Ctx) allowed(perm string) error {
 	if perm == "-" {
@@ -113,7 +122,8 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, perm string, fn Hand
 		if err := c.allowed(perm); err != nil {
 			return err
 		}
-		touch := c.sessionHash != "" && c.lastSeen < c.Now.Add(-time.Minute).Format(stampFmt)
+		// A last use in the future means that the clock was set back; the session would otherwise not end until then.
+		touch := c.sessionHash != "" && (c.lastSeen < c.Now.Add(-time.Minute).Format(stampFmt) || c.lastSeen > c.Stamp())
 		if touch {
 			if _, err := c.Tx.Exec("UPDATE sessions SET last_seen=? WHERE token_hash=?", c.Stamp(), c.sessionHash); err != nil {
 				return err
@@ -256,8 +266,11 @@ func (c *Ctx) Today() string { return c.Now.Format("2006-01-02") }
 
 // Bind decodes the JSON body into v.
 func (c *Ctx) Bind(v any) error {
-	d := json.NewDecoder(c.R.Body)
-	if err := d.Decode(v); err != nil && !errors.Is(err, io.EOF) {
+	var body bytes.Buffer
+	if err := checkNumbers(io.TeeReader(c.R.Body, &body)); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(body.Bytes(), v); err != nil && body.Len() > 0 {
 		var te *json.UnmarshalTypeError
 		if errors.As(err, &te) {
 			return Errf("مقدار «%s» درست نیست.", te.Field)
@@ -265,6 +278,29 @@ func (c *Ctx) Bind(v any) error {
 		return Errf("اطلاعات فرستاده‌شده درست نیست.")
 	}
 	return nil
+}
+
+// MaxNumber is the largest amount (rial) or quantity (thousandths) the program works with. Thousands of such numbers can be added up without overflow.
+const MaxNumber = 1_000_000_000_000_000
+
+var errTooBig = Errf("یکی از عددها بیش از اندازه بزرگ است. شاید بارکد در خانهٔ مبلغ یا تعداد خوانده شده باشد.")
+
+// checkNumbers refuses a request with an absurd number: once such a number is in the books, their sums overflow and no report opens any more.
+func checkNumbers(body io.Reader) error {
+	d := json.NewDecoder(body)
+	d.UseNumber()
+	for {
+		t, err := d.Token()
+		if err != nil { // the end, or a mistake that decoding reports
+			io.Copy(io.Discard, body)
+			return nil
+		}
+		if n, ok := t.(json.Number); ok {
+			if f, err := n.Float64(); err != nil || math.Abs(f) > MaxNumber {
+				return errTooBig
+			}
+		}
+	}
 }
 
 func (c *Ctx) Q(name string) string { return strings.TrimSpace(c.R.URL.Query().Get(name)) }

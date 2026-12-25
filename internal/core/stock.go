@@ -44,6 +44,9 @@ func (c *Ctx) checkMove(m StockMove) (M, error) {
 	if m.Qty <= 0 {
 		return nil, Errf("تعداد «%s» باید بیشتر از صفر باشد.", S(p, "name"))
 	}
+	if m.Qty > MaxNumber || m.Value > MaxNumber {
+		return nil, errTooBig
+	}
 	if m.SourceType == "" || m.SourceID == 0 || m.Kind == "" {
 		return nil, Errf("منبع حرکت انبار مشخص نیست.")
 	}
