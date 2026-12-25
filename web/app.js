@@ -175,7 +175,8 @@ function startShell() {
   // A form page (…/new, …/edit) that was typed in is not left by a click on a link without a question.
   let typed = false;
   const main = h('main', { id: 'main', tabindex: -1, oninput: e => { if (e.isTrusted && /\/(new|edit)(\?|$)/.test(location.hash)) typed = true; } });
-  const leave = async hash => { if (!typed || await confirmBox('این فرم ذخیره نشده است. بدون ذخیره از آن خارج می‌شوید؟', { okLabel: 'خروج بدون ذخیره', danger: true })) go(hash); };
+  const mayLeave = async () => !typed || confirmBox('این فرم ذخیره نشده است. بدون ذخیره از آن خارج می‌شوید؟', { okLabel: 'خروج بدون ذخیره', danger: true });
+  const leave = async hash => { if (await mayLeave()) go(hash); };
   const links = e => {
     const a = typed && !e.ctrlKey && !e.shiftKey && e.target.closest?.('a[href^="#/"]:not([target])');
     if (a) { e.preventDefault(); e.stopPropagation(); leave(a.hash); }
@@ -247,6 +248,11 @@ function startShell() {
   }
 
   const keys = e => {
+    if (e.key === 'F5' || e.ctrlKey && e.code === 'KeyR') { // reads the page again; a real reload would drop an open form
+      e.preventDefault();
+      if (!e.repeat && !document.querySelector('dialog[open]')) mayLeave().then(ok => ok && route());
+      return;
+    }
     if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
     if (e.key === 'F2' && can('sales.create')) { e.preventDefault(); leave('#/pos'); }
     if (e.key === 'F3') { e.preventDefault(); search.focus(); search.control.select(); }
