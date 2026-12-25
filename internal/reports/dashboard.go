@@ -19,10 +19,19 @@ type dashTile struct {
 }
 
 func dashboard(c *core.Ctx) (any, error) {
-	month := spanOf(c.Today(), "month")
-	s, err := newScope(c, month.from, c.Today())
+	var err error
+	from := spanOf(c.Today(), "month").from
+	if c.Q("all") != "" {
+		if from, err = firstDate(c); err != nil {
+			return nil, err
+		}
+	}
+	s, err := newScope(c, from, c.Today())
 	if err != nil {
 		return nil, err
+	}
+	if s.from <= c.Today() {
+		s.to = min(s.to, c.Today())
 	}
 	out := core.M{"from": s.from, "to": s.to}
 	tiles := []dashTile{}
@@ -128,7 +137,7 @@ func moneyTiles(s scope) ([]dashTile, error) {
 func attention(s scope) (any, error) {
 	out := []core.M{}
 	for _, k := range alertKinds {
-		if k.kind == "month" || k.kind == "backup" || !s.Can(k.perm) {
+		if k.kind == "month" || k.kind == "backup" || k.kind == "update" || !s.Can(k.perm) {
 			continue
 		}
 		list, err := k.find(s)

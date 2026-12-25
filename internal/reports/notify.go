@@ -45,6 +45,7 @@ func init() {
 		{"expired", "stock.view", "کالای منقضی‌شده", "bad", "#/reports/expiring", "#/stock", expiryAlerts(true)},
 		{"expiring", "stock.view", "کالای نزدیک به انقضا", "warn", "#/reports/expiring", "#/stock", expiryAlerts(false)},
 		{"backup", "backup.manage", "پشتیبان‌گیری", "bad", "#/backup", "#/backup", backupAlerts},
+		{"update", "backup.manage", "نسخهٔ جدید", "info", "#/backup?tab=update", "#/backup?tab=update", updateAlerts},
 	}
 }
 
@@ -198,6 +199,14 @@ func backupAlerts(s scope) ([]alert, error) {
 	}
 	// one reminder a week: dismissing it is not a reason to stay silent for ever
 	return []alert{{ref: "backup:" + spanOf(s.Today(), "week").from, title: "از پشتیبان‌گیری بیش از یک هفته گذشته است", body: body, link: "#/backup"}}, nil
+}
+
+func updateAlerts(s scope) ([]alert, error) {
+	v := s.Setting("update_available")
+	if v == "" || v == s.App.Version { // the program file may have been replaced by hand
+		return nil, nil
+	}
+	return []alert{{ref: "update:" + v, title: "نسخهٔ جدید برنامه آماده است", body: "نسخهٔ " + v + " را از بخش به‌روزرسانی نصب کنید.", link: "#/backup?tab=update"}}, nil
 }
 
 // refresh brings the notifications table in line with the present state. A matter that is settled disappears,

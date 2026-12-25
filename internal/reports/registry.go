@@ -184,18 +184,20 @@ func (r *result) finish(c *core.Ctx) {
 		}
 		r.Chart.Labels = append(r.Chart.Labels, label)
 	}
+	flat := true // nothing but zeros is not worth a chart
 	for _, key := range r.Chart.keys {
 		for _, col := range keep {
 			if col.Key == key {
 				values := make([]any, len(rows))
 				for i, row := range rows {
 					values[i] = row[key]
+					flat = flat && core.I(row, key) == 0
 				}
 				r.Chart.Series, r.Chart.Format = append(r.Chart.Series, core.M{"name": col.Label, "values": values}), col.Type
 			}
 		}
 	}
-	if len(r.Chart.Series) == 0 {
+	if flat {
 		r.Chart = nil
 	}
 }

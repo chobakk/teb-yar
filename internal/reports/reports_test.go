@@ -776,6 +776,23 @@ func TestNotifications(t *testing.T) {
 		t.Errorf("settled matters stay %v", got)
 	}
 
+	// a new version is told to those who may install it
+	version := func(v string) {
+		coretest.Must(t, f.app, func(c *core.Ctx) error { return c.SetSetting("update_available", v) })
+		later()
+	}
+	version("9.8.7")
+	if n := notes(f.web)["update"]; !strings.Contains(n.Body, "9.8.7") || n.Link != "#/backup?tab=update" {
+		t.Errorf("update %+v", n)
+	}
+	if n := notes(coretest.Login(t, f.app, "seller", "secret1"))["update"]; n.ID != 0 {
+		t.Errorf("seller sees the update %+v", n)
+	}
+	version("")
+	if n := notes(f.web)["update"]; n.ID != 0 {
+		t.Errorf("no update left, still %+v", n)
+	}
+
 	// many of a kind become one line
 	coretest.Must(t, f.app, func(c *core.Ctx) error {
 		for i := range 20 {
