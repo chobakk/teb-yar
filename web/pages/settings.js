@@ -1,4 +1,5 @@
 import { can, h, api, icon, button, busy, card, checkbox, clearLookups, applySettings, dataTable, form, go, logoUrl, lookup, modal, newRequestId, pageHead, tabs, toast } from '../ui.js';
+import { PRINT_DEFAULTS } from '../print/sales.js';
 
 // How a stored text becomes the value of an input and back.
 const READ = { checkbox: v => v === '1', money: v => v === '' ? null : Number(v), percent: v => v === '' ? null : Number(v), number: v => v === '' ? null : Number(v) };
@@ -100,6 +101,15 @@ export default {
       Object.defineProperty(box, 'value', { get: () => input.value, set: v => { input.value = v; show(); } });
       return box;
     }
+    const PRINT_PARTS = { logo: 'لوگو', address: 'نشانی خریدار', codes: 'کد کالا', seller: 'نام فروشنده', payments: 'پرداخت‌ها', balance: 'مانده حساب مشتری', words: 'مبلغ به حروف', signature: 'جای امضا', note: 'توضیحات' };
+    function printParts() {
+      let on = { ...PRINT_DEFAULTS };
+      const boxes = Object.entries(PRINT_PARTS).map(([key, label]) => { const b = checkbox(label, { onchange: () => { on[key] = b.checked; } }); b.key = key; return b; });
+      const el = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px 18px' } }, boxes);
+      Object.defineProperty(el, 'value', { get: () => JSON.stringify(on), set: v => { try { on = { ...PRINT_DEFAULTS, ...JSON.parse(v || '{}') }; } catch { /* keep the defaults */ } for (const b of boxes) b.checked = on[b.key]; } });
+      el.value = '';
+      return el;
+    }
     const printTab = () => h('div', { class: 'stack' }, section('شماره فاکتور', [
       { name: 'sale_number_format', label: 'الگوی شماره فروش', type: 'custom', required: true, input: numberField('sale', 'sale_number_format') },
       { name: 'purchase_number_format', label: 'الگوی شماره خرید', type: 'custom', required: true, input: numberField('purchase', 'purchase_number_format') },
@@ -107,6 +117,8 @@ export default {
       [['{seq}', 'شماره پشت سر هم'], ['{seq:5}', 'همان شماره با 5 رقم'], ['{yyyy}', 'سال'], ['{yy}', 'دو رقم سال'], ['{mm}', 'ماه']].map(([code, text], i) => [i ? '، ' : '', h('code', { class: 'ltr' }, code), ` ${text}`]),
       '. اگر سال یا ماه در الگو باشد، شماره‌ها در هر سال یا ماه از 1 شروع می‌شوند.') }), section('چاپ فاکتور', [
       { name: 'print_paper', label: 'اندازه کاغذ', type: 'select', required: true, options: [{ value: 'a4', label: 'A4' }, { value: 'a5', label: 'A5' }, { value: 'thermal80', label: 'فیش‌پرینتر 80 میلی‌متر' }, { value: 'thermal58', label: 'فیش‌پرینتر 58 میلی‌متر' }] },
+      { name: 'print_template', label: 'قالب فاکتور', type: 'select', required: true, options: [{ value: 'classic', label: 'کلاسیک' }, { value: 'modern', label: 'رنگی' }, { value: 'simple', label: 'ساده' }] },
+      { name: 'print_options', label: 'چه چیزهایی چاپ شود؟', type: 'custom', span: 'full', input: printParts() },
       { name: 'print_footer', label: 'متن پایین فاکتور', type: 'textarea', span: 'full' },
     ]));
 

@@ -76,7 +76,7 @@ var DefaultSettings = map[string]string{
 	"sale_number_format": "{seq}", "purchase_number_format": "{seq}",
 	"price_edit_below_cost": "warn",  // allow | warn | block
 	"cash_negative":         "block", // block | allow (cash boxes only)
-	"session_minutes":       "720", "print_paper": "a4", "print_footer": "از خرید شما سپاسگزاریم.", "print_template": "classic", "logo_attachment_id": "",
+	"session_minutes":       "720", "print_paper": "a4", "print_footer": "از خرید شما سپاسگزاریم.", "print_template": "classic", "print_options": "", "logo_attachment_id": "",
 	"late_fee_rate": "0", "loyalty_enabled": "0", "loyalty_rial_per_point": "1000000", "loyalty_point_value": "10000",
 	"alert_check_days": "7", "alert_installment_days": "3", "alert_expiry_days": "90", "stagnant_days": "90", "require_shift": "0",
 	"backup_auto": "1", "backup_dir": "", "backup_dir2": "", "backup_keep": "30", "backup_last": "",

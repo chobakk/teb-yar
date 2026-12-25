@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"encoding/json"
 	"regexp"
 	"slices"
 	"strconv"
@@ -51,6 +52,15 @@ func oneOf(values ...string) func(*core.Ctx, string) (string, error) {
 
 var onOff = oneOf("0", "1")
 
+// printOptions is a JSON object of switches read by web/print/sales.js.
+func printOptions(_ *core.Ctx, v string) (string, error) {
+	var on map[string]bool
+	if len(v) > 1000 || v != "" && json.Unmarshal([]byte(v), &on) != nil {
+		return "", core.Errf("درست انتخاب نشده است")
+	}
+	return v, nil
+}
+
 func between(lo, hi int64) func(*core.Ctx, string) (string, error) {
 	return func(_ *core.Ctx, v string) (string, error) {
 		n, err := strconv.ParseInt(core.Norm(v), 10, 64)
@@ -72,7 +82,8 @@ var rules = map[string]rule{
 	"sale_number_format": {"شمارهٔ فاکتور فروش", numberFormat("sale", "sales")}, "purchase_number_format": {"شمارهٔ فاکتور خرید", numberFormat("purchase", "purchases")},
 	"price_edit_below_cost": {"فروش زیر قیمت خرید", oneOf("allow", "warn", "block")}, "cash_negative": {"منفی شدن صندوق", oneOf("allow", "block")},
 	"require_shift": {"شیفت صندوق", onOff}, "session_minutes": {"مدت ورود", between(5, 10080)},
-	"print_paper":   {"کاغذ چاپ", oneOf("a4", "a5", "thermal80", "thermal58")},
+	"print_paper":    {"کاغذ چاپ", oneOf("a4", "a5", "thermal80", "thermal58")},
+	"print_template": {"قالب فاکتور", oneOf("classic", "modern", "simple")}, "print_options": {"بخش‌های فاکتور", printOptions},
 	"print_footer":  {"متن پایین فاکتور", text(500, false)},
 	"late_fee_rate": {"نرخ جریمهٔ دیرکرد", rate(10000)}, "loyalty_enabled": {"باشگاه مشتریان", onOff},
 	"loyalty_rial_per_point": {"خرید لازم برای هر امتیاز", between(1, 1e12)}, "loyalty_point_value": {"ارزش هر امتیاز", between(0, 1e12)},

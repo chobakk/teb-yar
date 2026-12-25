@@ -3,9 +3,9 @@
 // switches parts on or off: logo, address, codes, seller, payments, balance, words, signature, note.
 import { h, fmt, api, state, amountInWords, moneyUnit, printHTML, printHeader } from '../ui.js';
 
-const DEFAULTS = { logo: true, address: true, codes: false, seller: true, payments: true, balance: false, words: true, signature: true, note: true };
+export const PRINT_DEFAULTS = { logo: true, address: true, codes: false, seller: true, payments: true, balance: false, words: true, signature: true, note: true };
 function options() {
-  try { return { ...DEFAULTS, ...JSON.parse(state.settings.print_options || '{}') }; } catch { return DEFAULTS; }
+  try { return { ...PRINT_DEFAULTS, ...JSON.parse(state.settings.print_options || '{}') }; } catch { return PRINT_DEFAULTS; }
 }
 
 const CSS = `
