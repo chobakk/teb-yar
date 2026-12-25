@@ -18,6 +18,12 @@ func Run(url, title, dataDir string) error {
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(c)
+	setQuit(func() {
+		select {
+		case c <- os.Interrupt:
+		default: // already ending
+		}
+	})
 	<-c
 	return nil
 }
