@@ -28,7 +28,7 @@ export const plainTable = (columns, rows, foot) => h('table', { class: 'print-ta
 
 const PAPER = {
   a4: { page: 'A4', margin: '12mm' }, a5: { page: 'A5', margin: '8mm' },
-  thermal80: { roll: 80, margin: '0 4mm' }, thermal58: { roll: 58, margin: '0 3mm' }, label: { page: '50mm 30mm', margin: '0' },
+  thermal80: { roll: 80, margin: '2mm 4mm 0' }, thermal58: { roll: 58, margin: '2mm 3mm 0' }, label: { page: '50mm 30mm', margin: '0' },
 };
 /** Prints a node. paper: a4 a5 thermal80 thermal58 label. Extra: landscape (a4/a5), size (label size, e.g. '40mm 25mm'). In a label sheet give each label class "label".
  *  Resolves when the print window has closed. The page has style.css loaded, so the same classes work. */
@@ -76,5 +76,5 @@ export function barcodeSVG(value, { height = 48, module = 1.5, text = true } = {
   [...bars].forEach((c, i) => { if (i % 2 === 0) d += `M${x} 0h${c}v${height}h-${c}z`; x += +c; });
   return svg('svg', { class: 'barcode', width: total * module, height: height + label, viewBox: `0 0 ${total * module} ${height + label}`, role: 'img', 'aria-label': `بارکد ${latin(value)}`, 'shape-rendering': 'crispEdges' },
     svg('path', { d, transform: `scale(${module} 1)` }),
-    text && svg('text', { x: total * module / 2, y: height + 12, 'text-anchor': 'middle', 'font-size': 12, direction: 'ltr' }, latin(value)));
+    text && svg('text', { x: total * module / 2, y: height + 12, 'text-anchor': 'middle', 'font-size': 12, 'font-family': 'Arial, sans-serif', direction: 'ltr' }, latin(value)));
 }

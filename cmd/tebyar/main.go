@@ -54,7 +54,6 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		}
 		defer release()
 	}
-	update.CleanupOld()
 	if dbPath == "" {
 		exe, err := os.Executable()
 		if err != nil {
@@ -73,6 +72,7 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		return fmt.Errorf("برنامه اجرا نشد.\n%w", err)
 	}
 	defer a.Close()
+	update.CleanupOld() // only now: until the database opens, the old program may still be needed
 	a.Version = version
 	admin.Hooks.PickFolder = desktop.PickFolder
 	admin.Hooks.OpenPath = desktop.OpenPath
