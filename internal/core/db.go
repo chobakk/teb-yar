@@ -76,6 +76,9 @@ func openFile(path string) (*sql.DB, error) {
 func (a *App) connect() error {
 	db, err := openFile(a.Path)
 	if err != nil {
+		if m := fileTrouble(err); m != "" {
+			err = Errf("%s", m)
+		}
 		return fmt.Errorf("باز کردن فایل اطلاعات ممکن نشد: %w", err)
 	}
 	var v, id, tables int
@@ -103,6 +106,9 @@ func (a *App) connect() error {
 	}
 	if err != nil {
 		db.Close()
+		if m := fileTrouble(err); m != "" {
+			return Errf("%s", m)
+		}
 		return err
 	}
 	a.db = db

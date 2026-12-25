@@ -126,3 +126,22 @@ func TestClockSetBack(t *testing.T) {
 	at(8 * 24 * time.Hour)
 	admin.Do("GET", "/api/me", nil, 401, nil)
 }
+
+func TestFullDiskIsExplained(t *testing.T) {
+	a := coretest.New(t)
+	c := coretest.Login(t, a, "admin", "secret1")
+	coretest.Must(t, a, func(c *core.Ctx) error {
+		_, err := c.Tx.Exec("CREATE TABLE filler(x)")
+		return err
+	})
+	a.Handle("POST /api/test/fill", "", func(c *core.Ctx) (any, error) {
+		if _, err := c.Tx.Exec("PRAGMA max_page_count=1"); err != nil { // SQLite then behaves as on a full disk
+			return nil, err
+		}
+		_, err := c.Tx.Exec("INSERT INTO filler VALUES(zeroblob(5000000))")
+		return nil, err
+	})
+	if s := c.Do("POST", "/api/test/fill", nil, 500, nil); !strings.Contains(s, "دیسک پر است") {
+		t.Error(s)
+	}
+}

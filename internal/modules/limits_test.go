@@ -39,7 +39,7 @@ func TestAbsurdNumbersAreRefused(t *testing.T) {
 		{"/api/payments", `{` + date + `,"party_type":"supplier","party_id":1,"parts":[{"method":"transfer","amount":%d,"fund_id":1}]}`},
 		{"/api/receipts", `{` + date + `,"party_type":"customer","party_id":1,"parts":[{"method":"check","amount":%d,"check":{"number":"1","due_date":"2027-01-01"}}]}`},
 		{"/api/expenses", `{` + date + `,"category_id":1,"amount":%d,"fund_type":"bank","fund_id":1}`},
-		{"/api/incomes", `{` + date + `,"category_id":9,"amount":%d,"fund_type":"bank","fund_id":1}`},
+		{"/api/incomes", `{` + date + `,"category_id":8,"amount":%d,"fund_type":"bank","fund_id":1}`},
 		{"/api/fund-transfers", `{` + date + `,"from_type":"bank","from_id":1,"to_type":"cashbox","to_id":1,"amount":%d}`},
 		{"/api/funds", `{"fund_type":"bank","name":"ب%[1]d","opening_amount":%[1]d}`},
 		{"/api/shifts", `{"cashbox_id":1,"opening_amount":%d}`},

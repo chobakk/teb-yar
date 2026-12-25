@@ -198,6 +198,8 @@ func (a *App) respond(c *Ctx, v any, err error) {
 			status, msg = ue.Status, ue.Msg
 		} else if m := constraintMessage(err); m != "" {
 			status, msg = 409, m
+		} else if m := fileTrouble(err); m != "" {
+			msg = m
 		}
 		if status >= 500 || status == 409 {
 			a.Log("error", c.R.Method+" "+c.R.URL.Path, err.Error())
@@ -210,6 +212,22 @@ func (a *App) respond(c *Ctx, v any, err error) {
 		v = M{"ok": true}
 	}
 	json.NewEncoder(c.W).Encode(v)
+}
+
+// fileTrouble says what keeps the database file from being used, when the user can do something about it; "" for other errors.
+func fileTrouble(err error) string {
+	s := err.Error()
+	switch {
+	case strings.Contains(s, "database is locked"):
+		return "برنامهٔ دیگری فایل اطلاعات را باز نگه داشته است. آن برنامه را ببندید و دوباره امتحان کنید."
+	case strings.Contains(s, "disk is full"):
+		return "دیسک پر است و چیزی ثبت نشد. کمی جا باز کنید و دوباره امتحان کنید."
+	case strings.Contains(s, "readonly database"), strings.Contains(s, "unable to open database file"):
+		return "در پوشهٔ برنامه نمی‌توان نوشت. پوشهٔ برنامه را به جایی مثل Documents ببرید و دوباره امتحان کنید."
+	case strings.Contains(s, "disk image is malformed"), strings.Contains(s, "file is not a database"):
+		return "فایل اطلاعات خراب شده است. آخرین فایل پشتیبان را بازیابی کنید. اگر برنامه باز نمی‌شود، فایل خراب را از پوشهٔ برنامه بردارید و فایل پشتیبان را با همان نام جای آن بگذارید."
+	}
+	return ""
 }
 
 func constraintMessage(err error) string {

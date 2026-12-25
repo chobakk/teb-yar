@@ -181,6 +181,7 @@ func saveCount(c *core.Ctx) (any, error) {
 		}
 	}
 	var products []int64
+	before, after := core.M{}, core.M{}
 	for _, it := range in.Items {
 		p, err := c.Tx.Row("SELECT name,is_service FROM products WHERE id=?", it.ProductID)
 		if err != nil {
@@ -196,11 +197,17 @@ func saveCount(c *core.Ctx) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		old, err := c.Tx.Row("SELECT counted_qty FROM stock_count_items WHERE count_id=? AND product_id=?", id, it.ProductID)
+		if err != nil && err != core.ErrNotFound {
+			return nil, err
+		}
+		before[core.S(p, "name")], after[core.S(p, "name")] = old["counted_qty"], it.Counted
 		if _, err := c.Tx.Exec("INSERT INTO stock_count_items(count_id,product_id,system_qty,counted_qty) VALUES(?,?,?,?) ON CONFLICT(count_id,product_id) DO UPDATE SET system_qty=excluded.system_qty,counted_qty=excluded.counted_qty", id, it.ProductID, live, it.Counted); err != nil {
 			return nil, err
 		}
 		products = append(products, it.ProductID)
 	}
+	c.Audit("edit", countSource, id, fmt.Sprintf("نوشتن شمارش %d کالا در انبارگردانی %d", len(products), core.I(d, "number")), before, after)
 	if len(products) == 0 {
 		return core.M{"items": []core.M{}}, nil
 	}
