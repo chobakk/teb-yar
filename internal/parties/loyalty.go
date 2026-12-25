@@ -148,7 +148,7 @@ func ranking(c *Ctx) (any, error) {
 	rows, err := c.Tx.Rows(`SELECT t.id,t.code,t.name,t.phone,t.is_vip,t.points,
 		(SELECT COALESCE(SUM(p.points),0) FROM loyalty_points p WHERE p.customer_id=t.id AND p.points>0) AS earned,
 		(SELECT COALESCE(SUM(s.total),0) FROM sales s WHERE s.customer_id=t.id AND s.status='posted'`+bs+`) AS total,
-		(SELECT MAX(at) FROM loyalty_points p WHERE p.customer_id=t.id) AS last_at`+members+w+" ORDER BY t.points DESC,total DESC,t.name LIMIT ? OFFSET ?",
+		(SELECT MAX(at) FROM loyalty_points p WHERE p.customer_id=t.id) AS last_at`+members+w+" ORDER BY t.points DESC,total DESC,t.name COLLATE FA LIMIT ? OFFSET ?",
 		append(append(ba, args...), limit, offset)...)
 	if err != nil {
 		return nil, err

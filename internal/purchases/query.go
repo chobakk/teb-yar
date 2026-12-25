@@ -115,7 +115,7 @@ func list(c *core.Ctx) (any, error) {
 		(SELECT COUNT(*) FROM purchase_items i WHERE i.purchase_id=d.id) AS item_count,EXISTS(SELECT 1 FROM purchase_returns x WHERE x.purchase_id=d.id AND x.status='posted') AS has_return`,
 		"purchases d JOIN suppliers s ON s.id=d.supplier_id JOIN v_purchase_balance b ON b.purchase_id=d.id JOIN branches r ON r.id=d.branch_id JOIN warehouses w ON w.id=d.warehouse_id", f,
 		"COALESCE(SUM(CASE WHEN d.status='posted' THEN d.total END),0) AS total,COALESCE(SUM(CASE WHEN d.status='posted' THEN b.paid END),0) AS paid,COALESCE(SUM(b.remaining),0) AS remaining",
-		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.id", "supplier_name": "s.name", "total": "d.total", "remaining": "b.remaining", "due_date": "d.due_date"}, "d.doc_date DESC,d.id DESC"))
+		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.id", "supplier_name": "s.name COLLATE FA", "total": "d.total", "remaining": "b.remaining", "due_date": "d.due_date"}, "d.doc_date DESC,d.id DESC"))
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +291,7 @@ func listReturns(c *core.Ctx) (any, error) {
 	p, err := page(c, `d.id,d.number,d.doc_date,d.purchase_id,p.number AS purchase_number,d.supplier_id,s.name AS supplier_name,w.name AS warehouse_name,d.net,d.tax,d.total,d.refund,d.reason,d.status`,
 		"purchase_returns d JOIN purchases p ON p.id=d.purchase_id JOIN suppliers s ON s.id=d.supplier_id JOIN warehouses w ON w.id=d.warehouse_id", f,
 		"COALESCE(SUM(CASE WHEN d.status='posted' THEN d.net END),0) AS net,COALESCE(SUM(CASE WHEN d.status='posted' THEN d.tax END),0) AS tax,COALESCE(SUM(CASE WHEN d.status='posted' THEN d.total END),0) AS total",
-		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.number", "supplier_name": "s.name", "total": "d.total"}, "d.doc_date DESC,d.id DESC"))
+		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.number", "supplier_name": "s.name COLLATE FA", "total": "d.total"}, "d.doc_date DESC,d.id DESC"))
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +349,7 @@ func listOrders(c *core.Ctx) (any, error) {
 		(SELECT COUNT(*) FROM purchase_order_items i WHERE i.order_id=d.id) AS item_count,
 		(SELECT CASE WHEN SUM(qty)=0 THEN 0 ELSE SUM(MIN(received_qty,qty))*10000/SUM(qty) END FROM purchase_order_items i WHERE i.order_id=d.id) AS progress`,
 		"purchase_orders d JOIN suppliers s ON s.id=d.supplier_id", f, "COALESCE(SUM(CASE WHEN d.status<>'cancelled' THEN d.total END),0) AS total",
-		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.number", "supplier_name": "s.name", "total": "d.total", "expected_date": "d.expected_date"}, "d.doc_date DESC,d.id DESC"))
+		orderBy(c, map[string]string{"doc_date": "d.doc_date", "number": "d.number", "supplier_name": "s.name COLLATE FA", "total": "d.total", "expected_date": "d.expected_date"}, "d.doc_date DESC,d.id DESC"))
 	if err != nil {
 		return nil, err
 	}

@@ -101,7 +101,7 @@ func getSale(c *core.Ctx) (any, error) {
 	return s, nil
 }
 
-var sortCols = map[string]string{"number": "s.id", "doc_date": "s.doc_date", "customer_name": "t.name", "total": "s.total", "paid": "v.paid", "remaining": "v.remaining", "seller_name": "u.full_name", "profit": "profit"}
+var sortCols = map[string]string{"number": "s.id", "doc_date": "s.doc_date", "customer_name": "t.name COLLATE FA", "total": "s.total", "paid": "v.paid", "remaining": "v.remaining", "seller_name": "u.full_name COLLATE FA", "profit": "profit"}
 
 // orderBy reads ?sort=col&dir=asc|desc (or sort=-col) and allows only known columns.
 func orderBy(c *core.Ctx, cols map[string]string, def string) string {

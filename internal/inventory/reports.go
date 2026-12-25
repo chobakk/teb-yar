@@ -27,7 +27,7 @@ func stagnant(c *core.Ctx) (any, error) {
 		COALESCE((SELECT MAX(s.doc_date) FROM sale_items si JOIN sales s ON s.id=si.sale_id AND s.status='posted' WHERE si.product_id=p.id`+sf+`),'') AS last_sale,
 		COALESCE((SELECT MIN(l.doc_date) FROM stock_layers l JOIN warehouses w ON w.id=l.warehouse_id WHERE l.product_id=p.id AND l.qty_left>0`+wf+`),'') AS in_since
 		FROM products p JOIN units u ON u.id=p.unit_id LEFT JOIN product_categories g ON g.id=p.category_id JOIN stock_balances b ON b.product_id=p.id AND b.qty>0 JOIN warehouses w ON w.id=b.warehouse_id
-		WHERE 1`+wf+pf+` GROUP BY p.id) SELECT * FROM x WHERE last_sale<=? AND in_since<=? ORDER BY value DESC,name`, joinArgs(sArgs, wArgs, wArgs, pArgs, []any{cutoff, cutoff})...)
+		WHERE 1`+wf+pf+` GROUP BY p.id) SELECT * FROM x WHERE last_sale<=? AND in_since<=? ORDER BY value DESC,name COLLATE FA`, joinArgs(sArgs, wArgs, wArgs, pArgs, []any{cutoff, cutoff})...)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +59,7 @@ func expiry(c *core.Ctx) (any, error) {
 	rows, err := c.Tx.Rows(`SELECT p.id AS product_id,p.code,p.name,u.name AS unit_name,w.id AS warehouse_id,w.name AS warehouse_name,l.lot_no,MIN(l.mfg_date) AS mfg_date,l.expiry_date,SUM(l.qty_left) AS qty,
 		b.qty AS stock_qty,b.value AS stock_value FROM stock_layers l JOIN products p ON p.id=l.product_id JOIN units u ON u.id=p.unit_id JOIN warehouses w ON w.id=l.warehouse_id
 		JOIN stock_balances b ON b.product_id=l.product_id AND b.warehouse_id=l.warehouse_id
-		WHERE l.qty_left>0 AND l.expiry_date<>'' AND l.expiry_date<=?`+wf+pf+" GROUP BY p.id,w.id,l.lot_no,l.expiry_date ORDER BY l.expiry_date,p.name", joinArgs([]any{until}, wArgs, pArgs)...)
+		WHERE l.qty_left>0 AND l.expiry_date<>'' AND l.expiry_date<=?`+wf+pf+" GROUP BY p.id,w.id,l.lot_no,l.expiry_date ORDER BY l.expiry_date,p.name COLLATE FA", joinArgs([]any{until}, wArgs, pArgs)...)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func reorder(c *core.Ctx) (any, error) {
 		FROM products p JOIN units u ON u.id=p.unit_id
 		LEFT JOIN purchase_items pi ON pi.id=(SELECT x.id FROM purchase_items x JOIN purchases y ON y.id=x.purchase_id AND y.status='posted' WHERE x.product_id=p.id ORDER BY y.doc_date DESC,x.id DESC LIMIT 1)
 		LEFT JOIN purchases pu ON pu.id=pi.purchase_id LEFT JOIN suppliers su ON su.id=pu.supplier_id
-		WHERE p.active=1 AND p.is_service=0`+pf+" ORDER BY p.name", joinArgs(wArgs, []any{since}, wArgs, []any{since}, wArgs, pArgs)...)
+		WHERE p.active=1 AND p.is_service=0`+pf+" ORDER BY p.name COLLATE FA", joinArgs(wArgs, []any{since}, wArgs, []any{since}, wArgs, pArgs)...)
 	if err != nil {
 		return nil, err
 	}

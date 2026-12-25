@@ -185,15 +185,15 @@ var lookups = map[string]string{
 	"cashboxes":          "SELECT id,name,branch_id FROM cashboxes WHERE active=1 {branch_id} ORDER BY id",
 	"banks":              "SELECT id,name,bank_name,account_no,has_pos FROM bank_accounts WHERE active=1 ORDER BY id",
 	"units":              "SELECT id,name FROM units ORDER BY id",
-	"categories":         "SELECT id,name,parent_id FROM product_categories ORDER BY name",
-	"brands":             "SELECT id,name FROM brands ORDER BY name",
+	"categories":         "SELECT id,name,parent_id FROM product_categories ORDER BY name COLLATE FA",
+	"brands":             "SELECT id,name FROM brands ORDER BY name COLLATE FA",
 	"price_levels":       "SELECT id,name FROM price_levels ORDER BY sort,id",
 	"customer_groups":    "SELECT id,name,discount_rate,price_level_id FROM customer_groups ORDER BY id",
-	"users":              "SELECT id,full_name AS name,username,branch_id FROM users WHERE active=1 ORDER BY full_name",
+	"users":              "SELECT id,full_name AS name,username,branch_id FROM users WHERE active=1 ORDER BY full_name COLLATE FA",
 	"branches":           "SELECT id,name FROM branches WHERE active=1 {id} ORDER BY id",
 	"expense_categories": "SELECT id,name,kind,account_id FROM expense_categories WHERE active=1 ORDER BY id",
 	"payment_methods":    "SELECT key AS id,key,name,fund_type FROM payment_methods WHERE active=1 ORDER BY sort",
-	"suppliers":          "SELECT id,name,code FROM suppliers WHERE active=1 ORDER BY name",
+	"suppliers":          "SELECT id,name,code FROM suppliers WHERE active=1 ORDER BY name COLLATE FA",
 	"accounts":           "SELECT id,code,name,level,type,nature,sys_key FROM accounts WHERE active=1 ORDER BY code",
 }
 
@@ -236,7 +236,7 @@ func (c *Ctx) ProductsForPick(q string, warehouseID, limit int64) ([]M, error) {
 	}
 	if err == nil && len(rows) == 0 {
 		w, args := SearchLike("p.search", q)
-		rows, err = c.Tx.Rows(cols+w+" ORDER BY p.name LIMIT ?", append(append([]any{warehouseID, warehouseID}, args...), limit)...)
+		rows, err = c.Tx.Rows(cols+w+" ORDER BY p.name COLLATE FA LIMIT ?", append(append([]any{warehouseID, warehouseID}, args...), limit)...)
 	}
 	if err != nil {
 		return nil, err
@@ -279,7 +279,7 @@ func pickParty(c *Ctx, kind string) (any, error) {
 	if kind == "supplier" {
 		extra, join = ",t.payment_days", ""
 	}
-	rows, err := c.Tx.Rows("SELECT t.id,t.code,t.name,t.phone"+extra+" FROM "+kind+"s t"+join+" WHERE t.active=1"+w+" ORDER BY t.name LIMIT 20", args...)
+	rows, err := c.Tx.Rows("SELECT t.id,t.code,t.name,t.phone"+extra+" FROM "+kind+"s t"+join+" WHERE t.active=1"+w+" ORDER BY t.name COLLATE FA LIMIT 20", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -311,9 +311,9 @@ func globalSearch(c *Ctx) (any, error) {
 	n := "%" + Norm(q) + "%"
 	bs, ba := c.BranchSQL("branch_id")
 	for _, err := range []error{
-		add("products.view", "کالا", "#/products/", "SELECT id,name AS label,code AS sub FROM products WHERE 1"+w+" ORDER BY name", args...),
-		add("customers.view", "مشتری", "#/customers/", "SELECT id,name AS label,phone AS sub FROM customers WHERE 1"+w+" ORDER BY name", args...),
-		add("suppliers.view", "تأمین‌کننده", "#/suppliers/", "SELECT id,name AS label,phone AS sub FROM suppliers WHERE 1"+w+" ORDER BY name", args...),
+		add("products.view", "کالا", "#/products/", "SELECT id,name AS label,code AS sub FROM products WHERE 1"+w+" ORDER BY name COLLATE FA", args...),
+		add("customers.view", "مشتری", "#/customers/", "SELECT id,name AS label,phone AS sub FROM customers WHERE 1"+w+" ORDER BY name COLLATE FA", args...),
+		add("suppliers.view", "تأمین‌کننده", "#/suppliers/", "SELECT id,name AS label,phone AS sub FROM suppliers WHERE 1"+w+" ORDER BY name COLLATE FA", args...),
 		add("sales.view", "فاکتور فروش", "#/sales/", "SELECT id,'فاکتور '||number AS label,doc_date AS sub FROM sales WHERE number LIKE ?"+bs+" ORDER BY id DESC", append([]any{n}, ba...)...),
 		add("purchases.view", "فاکتور خرید", "#/purchases/", "SELECT id,'خرید '||number AS label,doc_date AS sub FROM purchases WHERE (number LIKE ? OR supplier_invoice_no LIKE ?)"+bs+" ORDER BY id DESC", append([]any{n, n}, ba...)...),
 		add("checks.view", "چک", "#/checks/", "SELECT id,'چک '||number AS label,due_date AS sub FROM checks WHERE number LIKE ? OR sayad_id LIKE ? ORDER BY id DESC", n, n),

@@ -375,6 +375,9 @@ func (k kind) list(c *Ctx) (any, error) {
 	} else if !slices.Contains([]string{"balance", "debtor", "creditor", "last_date"}, order) { // these are not columns of the table
 		order = "t." + order
 	}
+	if order == "t.name" {
+		order += " COLLATE FA"
+	}
 	limit, offset := c.Page()
 	cols := k.pick("t.group_id,g.name AS group_name,t.credit_limit,t.discount_rate,t.price_level_id,t.is_vip,t.points,t.birth_date", "t.contact_name,t.payment_days")
 	rows, err := c.Tx.Rows("SELECT t.id,t.code,t.name,t.phone,t.phone2,t.address,t.national_id,t.active,t.created_at,"+cols+",COALESCE(b.balance,0) AS balance,MAX(COALESCE(b.balance,0),0) AS debtor,MAX(-COALESCE(b.balance,0),0) AS creditor,"+k.lastDate()+" AS last_date"+from+

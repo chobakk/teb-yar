@@ -24,7 +24,7 @@ func (s scope) slow() ([]core.M, error) {
 	b, ba := s.branchSQL("x.branch_id")
 	cat, ca := categorySQL(s.Ctx)
 	args := append(append(append(append(qa, va...), ba...), ca...), core.AddDays(s.Today(), -int(s.SettingInt("stagnant_days"))))
-	rows, err := s.Tx.Rows("SELECT * FROM (SELECT p.id,p.code,p.name,"+q+" AS stock,"+v+" AS value,"+last+b+") AS last_sale,'#/products/'||p.id AS link FROM products p WHERE p.active=1 AND p.is_service=0"+cat+") WHERE stock>0 AND last_sale<=? ORDER BY last_sale,name", args...)
+	rows, err := s.Tx.Rows("SELECT * FROM (SELECT p.id,p.code,p.name,"+q+" AS stock,"+v+" AS value,"+last+b+") AS last_sale,'#/products/'||p.id AS link FROM products p WHERE p.active=1 AND p.is_service=0"+cat+") WHERE stock>0 AND last_sale<=? ORDER BY last_sale,name COLLATE FA", args...)
 	for _, r := range rows {
 		r["days"] = daysBetween(core.S(r, "last_sale"), s.Today())
 	}
@@ -42,7 +42,7 @@ func unsoldProducts(s scope) (*result, error) {
 	v, va := s.stockSQL("value")
 	b, ba := s.branchSQL("x.branch_id")
 	cat, ca := categorySQL(s.Ctx)
-	rows, err := s.Tx.Rows("SELECT p.id,p.code,p.name,"+q+" AS stock,"+v+" AS value,substr(p.created_at,1,10) AS created,'#/products/'||p.id AS link FROM products p WHERE p.active=1 AND p.is_service=0 AND NOT EXISTS(SELECT 1 FROM sale_items i JOIN sales x ON x.id=i.sale_id WHERE i.product_id=p.id AND x.status='posted'"+b+")"+cat+" ORDER BY value DESC,p.name",
+	rows, err := s.Tx.Rows("SELECT p.id,p.code,p.name,"+q+" AS stock,"+v+" AS value,substr(p.created_at,1,10) AS created,'#/products/'||p.id AS link FROM products p WHERE p.active=1 AND p.is_service=0 AND NOT EXISTS(SELECT 1 FROM sale_items i JOIN sales x ON x.id=i.sale_id WHERE i.product_id=p.id AND x.status='posted'"+b+")"+cat+" ORDER BY value DESC,p.name COLLATE FA",
 		append(append(append(qa, va...), ba...), ca...)...)
 	return &result{Rows: rows, Columns: []column{text("name", "کالا"), text("code", "کد"), qty("stock", "موجودی"), date("created", "تاریخ ثبت کالا"), money("value", "ارزش موجودی").only(costPerm)}}, err
 }
@@ -55,7 +55,7 @@ func stockValue(s scope) (*result, error) {
 	}
 	cat, ca := categorySQL(s.Ctx)
 	rows, err := s.Tx.Rows(`SELECT p.id,p.code,p.name,COALESCE(g.name,'بدون دسته') AS category,SUM(m.qty) AS stock,SUM(m.value) AS value,p.sale_price,'#/products/'||p.id AS link FROM stock_movements m JOIN warehouses w ON w.id=m.warehouse_id
-		JOIN products p ON p.id=m.product_id LEFT JOIN product_categories g ON g.id=p.category_id WHERE m.doc_date<=?`+b+cat+" GROUP BY p.id HAVING SUM(m.qty)<>0 OR SUM(m.value)<>0 ORDER BY value DESC,p.name", append(args, ca...)...)
+		JOIN products p ON p.id=m.product_id LEFT JOIN product_categories g ON g.id=p.category_id WHERE m.doc_date<=?`+b+cat+" GROUP BY p.id HAVING SUM(m.qty)<>0 OR SUM(m.value)<>0 ORDER BY value DESC,p.name COLLATE FA", append(args, ca...)...)
 	for _, r := range rows {
 		if n := core.I(r, "stock"); n != 0 {
 			r["unit_cost"] = core.MulDiv(core.I(r, "value"), 1000, n)
@@ -69,7 +69,7 @@ func stockValue(s scope) (*result, error) {
 func (s scope) lowStock() ([]core.M, error) {
 	q, qa := s.stockSQL("qty")
 	cat, ca := categorySQL(s.Ctx)
-	return s.Tx.Rows("SELECT * FROM (SELECT p.id,p.code,p.name,p.min_stock,"+q+" AS stock,'#/products/'||p.id AS link FROM products p WHERE p.active=1 AND p.is_service=0 AND (p.min_stock>0 OR EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id))"+cat+") WHERE stock<=0 OR stock<=min_stock ORDER BY stock>0,name", append(qa, ca...)...)
+	return s.Tx.Rows("SELECT * FROM (SELECT p.id,p.code,p.name,p.min_stock,"+q+" AS stock,'#/products/'||p.id AS link FROM products p WHERE p.active=1 AND p.is_service=0 AND (p.min_stock>0 OR EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id))"+cat+") WHERE stock<=0 OR stock<=min_stock ORDER BY stock>0,name COLLATE FA", append(qa, ca...)...)
 }
 
 func lowStockReport(s scope) (*result, error) {
@@ -91,7 +91,7 @@ func (s scope) expiring() ([]core.M, error) {
 	cat, ca := categorySQL(s.Ctx)
 	args := append(append([]any{core.AddDays(s.Today(), int(s.SettingInt("alert_expiry_days")))}, ba...), ca...)
 	rows, err := s.Tx.Rows(`SELECT p.id,p.code,p.name,l.lot_no,l.expiry_date,w.name AS warehouse,w.branch_id,w.id AS warehouse_id,SUM(l.qty_left) AS stock,SUM(l.value_left) AS value,'#/products/'||p.id AS link FROM stock_layers l JOIN products p ON p.id=l.product_id JOIN warehouses w ON w.id=l.warehouse_id
-		WHERE l.qty_left>0 AND l.expiry_date<>'' AND l.expiry_date<=?`+b+cat+" GROUP BY p.id,l.lot_no,l.expiry_date,w.id ORDER BY l.expiry_date,p.name", args...)
+		WHERE l.qty_left>0 AND l.expiry_date<>'' AND l.expiry_date<=?`+b+cat+" GROUP BY p.id,l.lot_no,l.expiry_date,w.id ORDER BY l.expiry_date,p.name COLLATE FA", args...)
 	for _, r := range rows {
 		r["days"] = daysBetween(s.Today(), core.S(r, "expiry_date"))
 	}
@@ -153,7 +153,7 @@ func purchasesBySupplier(s scope) (*result, error) {
 	rows, err := s.Tx.Rows(`SELECT k.id,k.name,k.phone,SUM(x.n) AS count,SUM(x.total) AS total,SUM(x.returned) AS returned,SUM(x.total-x.returned) AS net,'#/suppliers/'||k.id AS link FROM (
 			SELECT d.supplier_id,1 AS n,d.total,0 AS returned FROM purchases d WHERE d.status='posted' AND d.doc_date BETWEEN ? AND ?`+w+`
 			UNION ALL SELECT d.supplier_id,0,0,d.total FROM purchase_returns d WHERE d.status='posted' AND d.doc_date BETWEEN ? AND ?`+w+`) x
-		JOIN suppliers k ON k.id=x.supplier_id GROUP BY k.id ORDER BY net DESC,k.name`, append(args, args...)...)
+		JOIN suppliers k ON k.id=x.supplier_id GROUP BY k.id ORDER BY net DESC,k.name COLLATE FA`, append(args, args...)...)
 	return &result{Rows: rows, Chart: bars(10, "net"), Columns: []column{text("name", "تأمین‌کننده"), text("phone", "تلفن"), count("count", "تعداد فاکتور"), money("total", "خرید"), money("returned", "برگشت"), money("net", "خرید خالص")}}, err
 }
 
@@ -244,7 +244,7 @@ func fundTurnover(s scope) (*result, error) {
 		d AS (SELECT fund_type,fund_id,MIN(doc_date) AS doc_date,SUM(amount) AS amount FROM cashbox_transactions GROUP BY fund_type,fund_id,source_type,source_id,doc_date)
 		SELECT f.id,f.name,CASE f.t WHEN 'cashbox' THEN 'صندوق' ELSE 'بانک' END AS kind,COALESCE(SUM(CASE WHEN d.doc_date<? THEN d.amount END),0) AS opening,
 			COALESCE(SUM(CASE WHEN d.doc_date>=? THEN MAX(d.amount,0) END),0) AS money_in,COALESCE(SUM(CASE WHEN d.doc_date>=? THEN MAX(-d.amount,0) END),0) AS money_out,COALESCE(SUM(d.amount),0) AS closing,'#/funds/'||f.t||'/'||f.id AS link
-		FROM f LEFT JOIN d ON d.fund_type=f.t AND d.fund_id=f.id AND d.doc_date<=? GROUP BY f.t,f.id ORDER BY f.t DESC,f.name`, append(ba, s.from, s.from, s.from, s.to)...)
+		FROM f LEFT JOIN d ON d.fund_type=f.t AND d.fund_id=f.id AND d.doc_date<=? GROUP BY f.t,f.id ORDER BY f.t DESC,f.name COLLATE FA`, append(ba, s.from, s.from, s.from, s.to)...)
 	return &result{Rows: rows, Note: "انتقال بین دو صندوق یا بانک در ورود یکی و خروج دیگری دیده می‌شود.", Columns: []column{text("name", "نام"), text("kind", "نوع"), money("opening", "ماندهٔ اول"), money("money_in", "ورود"), money("money_out", "خروج"), money("closing", "ماندهٔ آخر")}}, err
 }
 
@@ -379,7 +379,7 @@ func parties(side int) func(scope) (*result, error) {
 			where, args = where+" AND b.party_type=?", append(args, k)
 		}
 		rows, err := s.Tx.Rows("SELECT b.party_type,b.party_id,COALESCE(c.name,v.name) AS name,COALESCE(c.phone,v.phone) AS phone,CASE b.party_type WHEN 'customer' THEN 'مشتری' ELSE 'تأمین‌کننده' END AS kind,MAX(b.balance,0) AS debt,MAX(-b.balance,0) AS credit,'#/'||b.party_type||'s/'||b.party_id AS link FROM "+q+` b
-			LEFT JOIN customers c ON b.party_type='customer' AND c.id=b.party_id LEFT JOIN suppliers v ON b.party_type='supplier' AND v.id=b.party_id WHERE `+where+" ORDER BY ABS(b.balance) DESC,name", args...)
+			LEFT JOIN customers c ON b.party_type='customer' AND c.id=b.party_id LEFT JOIN suppliers v ON b.party_type='supplier' AND v.id=b.party_id WHERE `+where+" ORDER BY ABS(b.balance) DESC,name COLLATE FA", args...)
 		res := &result{Rows: rows, Columns: []column{text("name", "نام"), text("kind", "نوع"), text("phone", "تلفن")}}
 		if side >= 0 {
 			res.Columns, res.Chart = append(res.Columns, money("debt", "بدهکار به شما")), bars(10, "debt")

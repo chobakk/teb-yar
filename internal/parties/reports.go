@@ -63,7 +63,7 @@ func (k kind) balanceReport(c *Ctx, owesUs bool) ([]M, error) {
 		(SELECT MAX(r.doc_date) FROM `+lastMoney+` r WHERE r.party_type='`+string(k)+`' AND r.party_id=t.id AND r.status='posted') AS last_paid
 		FROM `+k.table()+` t JOIN `+k.balances()+` b ON b.party_id=t.id
 		LEFT JOIN (SELECT party_id,SUM(CASE WHEN due<? THEN remaining ELSE 0 END) AS overdue,MIN(due) AS oldest FROM `+k.owed()+` GROUP BY party_id) o ON o.party_id=t.id
-		WHERE b.balance`+sign+`0 ORDER BY amount DESC,t.name`, c.Today())
+		WHERE b.balance`+sign+`0 ORDER BY amount DESC,t.name COLLATE FA`, c.Today())
 }
 
 var agingBuckets = []string{"current", "d30", "d60", "d90", "d90p"}
@@ -78,7 +78,7 @@ func (k kind) aging(c *Ctx) ([]M, error) {
 	rows, err := c.Tx.Rows(`SELECT t.id,t.code,t.name,t.phone,COALESCE(b.balance,0) AS balance,o.* FROM `+k.table()+` t
 		LEFT JOIN `+k.balances()+` b ON b.party_id=t.id
 		LEFT JOIN (SELECT party_id`+sums+` FROM (SELECT party_id,remaining,CAST(julianday(?)-julianday(due) AS INTEGER) AS days FROM `+k.owed()+`) GROUP BY party_id) o ON o.party_id=t.id
-		WHERE COALESCE(b.balance,0)<>0 OR o.party_id IS NOT NULL ORDER BY t.name`, c.Today())
+		WHERE COALESCE(b.balance,0)<>0 OR o.party_id IS NOT NULL ORDER BY t.name COLLATE FA`, c.Today())
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func payers(c *Ctx) ([]M, error) {
 		FROM customers t JOIN (SELECT customer_id,SUM(settled AND COALESCE(paid_on,due)<=due) AS on_time,SUM(CASE WHEN settled THEN COALESCE(paid_on,due)>due ELSE 1 END) AS late
 			FROM debts WHERE settled OR due<? GROUP BY customer_id) x ON x.customer_id=t.id
 		LEFT JOIN (SELECT s.customer_id,SUM(s.total) AS total FROM sales s WHERE s.status='posted'`+bs+` GROUP BY s.customer_id) v ON v.customer_id=t.id
-		WHERE t.active=1 ORDER BY rate DESC,total DESC,t.name`, args...)
+		WHERE t.active=1 ORDER BY rate DESC,total DESC,t.name COLLATE FA`, args...)
 }
 
 // inactive: ?days= (default from settings) without a purchase; people who never bought count from the day they were added.
@@ -126,7 +126,7 @@ func (k kind) inactive(c *Ctx) ([]M, error) {
 	total := "(SELECT COALESCE(SUM(d.total),0) FROM " + k.doc() + "s d WHERE d." + string(k) + "_id=t.id AND d.status='posted')"
 	return c.Tx.Rows(`SELECT x.*,CAST(julianday(?)-julianday(COALESCE(last_date,substr(created_at,1,10))) AS INTEGER) AS days FROM
 		(SELECT t.id,t.code,t.name,t.phone,t.created_at,COALESCE(b.balance,0) AS balance,`+k.lastDate()+` AS last_date,`+total+` AS total FROM `+k.table()+` t LEFT JOIN `+k.balances()+` b ON b.party_id=t.id WHERE t.active=1) x
-		WHERE COALESCE(last_date,substr(created_at,1,10))<=? ORDER BY total DESC,days DESC,name`, c.Today(), core.AddDays(c.Today(), -int(min(days, 36500))))
+		WHERE COALESCE(last_date,substr(created_at,1,10))<=? ORDER BY total DESC,days DESC,name COLLATE FA`, c.Today(), core.AddDays(c.Today(), -int(min(days, 36500))))
 }
 
 // birthdays of a Jalali month: ?month=1..12 (default this month), in day order.

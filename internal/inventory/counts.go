@@ -43,7 +43,7 @@ func countItems(c *core.Ctx, d core.M, products ...int64) ([]core.M, error) {
 	}
 	rows, err := c.Tx.Rows("SELECT "+itemCols+`,COALESCE(g.name,'') AS category_name,COALESCE(b.qty,0) AS live_qty,COALESCE(b.value,0) AS live_value,p.purchase_price FROM stock_count_items i
 		JOIN stock_counts s ON s.id=i.count_id JOIN products p ON p.id=i.product_id JOIN units u ON u.id=p.unit_id LEFT JOIN product_categories g ON g.id=p.category_id
-		LEFT JOIN stock_balances b ON b.product_id=i.product_id AND b.warehouse_id=s.warehouse_id WHERE i.count_id=?`+where+" ORDER BY p.name,i.id", args...)
+		LEFT JOIN stock_balances b ON b.product_id=i.product_id AND b.warehouse_id=s.warehouse_id WHERE i.count_id=?`+where+" ORDER BY p.name COLLATE FA,i.id", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -439,7 +439,7 @@ func countDifferences(c *core.Ctx) (any, error) {
 	}
 	limit, offset := c.Page()
 	rows, err := c.Tx.Rows(`SELECT i.id,d.id AS count_id,d.number,d.doc_date,w.name AS warehouse_name,i.product_id,p.code,p.name,u.name AS unit_name,i.system_qty,i.counted_qty,
-		max(i.system_qty-i.counted_qty,0) AS short_qty,max(i.counted_qty-i.system_qty,0) AS over_qty,max(-i.diff_value,0) AS short_value,max(i.diff_value,0) AS over_value`+from+" ORDER BY d.id DESC,p.name LIMIT ? OFFSET ?", append(args, limit, offset)...)
+		max(i.system_qty-i.counted_qty,0) AS short_qty,max(i.counted_qty-i.system_qty,0) AS over_qty,max(-i.diff_value,0) AS short_value,max(i.diff_value,0) AS over_value`+from+" ORDER BY d.id DESC,p.name COLLATE FA LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	hideCost(c, append(rows, sums), "short_value", "over_value")
 	return core.M{"rows": rows, "total": sums["total"], "sums": sums}, err
 }
