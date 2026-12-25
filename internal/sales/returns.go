@@ -166,6 +166,10 @@ func saveReturn(c *core.Ctx, in returnIn) (M, error) {
 	return M{"id": id, "number": num, "net": net, "tax": tax, "total": total, "settled": settled, "refundable": total - settled, "refund": refund}, nil
 }
 
+func givenSQL(col string) string {
+	return "(SELECT COALESCE(SUM(ri." + col + "),0) FROM sales_return_items ri JOIN sales_returns r ON r.id=ri.return_id AND r.status='posted' WHERE ri.sale_item_id=i.id) AS given_" + col
+}
+
 // returnLines checks the wanted quantities and works out the share of money and cost of each row.
 // The last return of a row gets exactly what is left of it.
 func returnLines(c *core.Ctx, in returnIn) ([]*returnLine, error) {
@@ -176,7 +180,7 @@ func returnLines(c *core.Ctx, in returnIn) ([]*returnLine, error) {
 		if r.Qty == 0 {
 			continue
 		}
-		it, err := c.Tx.Row("SELECT i.*,p.name,p.is_service,p.track_serial,"+returnedSQL+" AS returned FROM sale_items i JOIN products p ON p.id=i.product_id WHERE i.id=? AND i.sale_id=?", r.SaleItemID, in.SaleID)
+		it, err := c.Tx.Row("SELECT i.*,p.name,p.is_service,p.track_serial,"+returnedSQL+" AS returned,"+givenSQL("net")+","+givenSQL("tax")+","+givenSQL("cost")+" FROM sale_items i JOIN products p ON p.id=i.product_id WHERE i.id=? AND i.sale_id=?", r.SaleItemID, in.SaleID)
 		if err != nil {
 			return nil, core.Errf("این کالا در فاکتور نیست. صفحه را دوباره باز کنید.")
 		}
@@ -193,7 +197,10 @@ func returnLines(c *core.Ctx, in returnIn) ([]*returnLine, error) {
 				return nil, err
 			}
 		}
-		lines = append(lines, &returnLine{in: r, item: it, net: proportion(core.I(it, "net"), done, r.Qty, all, unit), tax: proportion(core.I(it, "tax"), done, r.Qty, all, unit), cost: proportion(core.I(it, "cost"), done, r.Qty, all, 1)})
+		part := func(col string, unit int64) int64 { // what is due up to here minus what earlier returns gave
+			return max(0, proportion(core.I(it, col), 0, done+r.Qty, all, unit)-core.I(it, "given_"+col))
+		}
+		lines = append(lines, &returnLine{in: r, item: it, net: part("net", unit), tax: part("tax", unit), cost: part("cost", 1)})
 	}
 	if len(lines) == 0 {
 		return nil, core.Errf("تعداد مرجوعی حداقل یک کالا را وارد کنید.")
@@ -316,7 +323,7 @@ func cutInstallments(c *core.Ctx, saleID, amount int64) error {
 
 // restoreInstallments is the way back: cancelled rows open again and what is left goes on the row before them.
 func restoreInstallments(c *core.Ctx, saleID, amount int64) error {
-	rows, err := c.Tx.Rows("SELECT id,amount,status FROM installments WHERE sale_id=? AND status='void' ORDER BY seq", saleID)
+	rows, err := c.Tx.Rows("SELECT id,seq,amount FROM installments WHERE sale_id=? AND status='void' ORDER BY seq", saleID)
 	if err != nil {
 		return err
 	}
@@ -335,7 +342,11 @@ func restoreInstallments(c *core.Ctx, saleID, amount int64) error {
 	if amount == 0 {
 		return nil
 	}
-	last, err := c.Tx.Row("SELECT id,amount FROM installments WHERE sale_id=? AND status<>'void' ORDER BY status='open' AND amount>paid DESC, seq DESC LIMIT 1", saleID)
+	before := int64(1 << 30)
+	if len(rows) > 0 {
+		before = core.I(rows[0], "seq")
+	}
+	last, err := c.Tx.Row("SELECT id,amount FROM installments WHERE sale_id=? AND seq<? ORDER BY seq DESC LIMIT 1", saleID, before)
 	if err == core.ErrNotFound {
 		if len(rows) == 0 {
 			return nil // not an installment sale

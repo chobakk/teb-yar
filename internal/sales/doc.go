@@ -3,7 +3,6 @@ package sales
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"tebyar/internal/core"
 )
