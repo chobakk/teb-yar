@@ -1,5 +1,6 @@
 // Fast sale screen: #/pos, #/pos/{id} edits, ?copy=id copies, ?draft=1 makes a pre-invoice, ?customer=id starts with a customer.
 import { h, fmt, state, can, api, button, icon, field, select, picker, qtyInput, moneyInput, textInput, dateInput, numberInput, lookup, modal, confirmBox, form, toast, go, searchProducts, searchCustomers, onScan, norm, jalali, emptyState, badge, newRequestId } from '../ui.js';
+import { rawValue } from '../ui/dom.js';
 import { openCarts, keep, newCart, isEmpty, current, show, drop, addProduct, payload, cartFrom } from './sales/cart.js';
 import { discountInput, balanceText, loadSale, shareButton } from './sales/common.js';
 import { openPay } from './sales/pay.js';
@@ -57,13 +58,14 @@ export default {
       show(fresh({ draft: !!query.draft, customer }));
       history.replaceState(null, '', '#/pos');
     } else if (!current() || current().id) show(openCarts().find(c => !c.id) ?? fresh());
-    let cart = current(), q = null, rows = [], turn = 0, timer = 0, gone = false;
+    let cart = current(), q = null, rows = [], added = null, turn = 0, timer = 0, gone = false;
 
     // ---------- the parts of the screen ----------
     const tabs = h('nav', { class: 'pos-tabs', 'aria-label': 'فاکتورهای باز' });
     const find = picker({ search: findProducts, clearOnPick: true, placeholder: 'بارکد، نام یا کد کالا', 'aria-label': 'افزودن کالا', onpick: p => p && add(p, p.count) });
-    const who = picker({ search: searchCustomers, placeholder: 'مشتری متفرقه', onpick: c => { cart.customer = c && { id: c.id, name: c.name, label: c.name, phone: c.phone }; cart.redeem_points = 0; changed(); drawTabs(); } });
-    const addCustomer = can('customers.edit') && button('', { icon: 'plus', title: 'مشتری تازه (F7)', onclick: newCustomer });
+    const findCustomers = async q => { const list = await searchCustomers(q); return can('customers.edit') && q && !list[0]?.exact ? [...list, { id: 'new', label: `ثبت مشتری جدید: ${q}`, q }] : list; };
+    const who = picker({ search: findCustomers, placeholder: 'مشتری متفرقه', onpick: c => { if (c?.id === 'new') { who.value = cart.customer; newCustomer(c.q); return; } cart.customer = c && { id: c.id, name: c.name, label: c.name, phone: c.phone }; cart.redeem_points = 0; changed(); drawTabs(); } });
+    const addCustomer = can('customers.edit') && button('', { icon: 'plus', title: 'مشتری جدید (F7)', onclick: () => newCustomer() });
     const linesBox = h('div', { class: 'pos-lines' });
     const warehouse = select(warehouses, { onchange: e => { cart.warehouse_id = e.target.value; for (const i of cart.items) { i.lot_no = ''; i.serials = []; } draw(); } });
     const seller = select(users.filter(u => u.id), { placeholder: '—', onchange: e => set('seller_id', e.target.value) });
@@ -89,7 +91,7 @@ export default {
       return m ? list.map(p => ({ ...p, count: Math.round(m[1] * 1000), label: `${m[1]} × ${p.label}` })) : list;
     }
     function add(p, count = 1000) {
-      const item = addProduct(cart, p, count), known = rows.find(r => r.item === item);
+      const item = added = addProduct(cart, p, count), known = rows.find(r => r.item === item);
       if (known) { known.refresh(); changed(); } else draw();
       rows.find(r => r.item === item).el.scrollIntoView({ block: 'nearest' });
       if (p.track_serial) chooseSerials(item);
@@ -103,9 +105,9 @@ export default {
         if (list.length === 1 && list[0].exact) add(list[0]); else toast(`کالایی با بارکد ${code} پیدا نشد.`, 'error');
       }).catch(e => toast(e.message, 'error'));
     });
-    find.addEventListener('keydown', e => { // Enter on the empty box: change the quantity of the last row
-      if (e.key !== 'Enter' || find.control.value || find.item) return;
-      const last = rows.at(-1);
+    find.addEventListener('keydown', e => { // Enter on the empty box: change the quantity of the row added last
+      if (e.key !== 'Enter') return; // with something typed, the picker takes the key
+      const last = rows.find(r => r.item === added) ?? rows.at(-1);
       if (last) { e.preventDefault(); last.qty.focus(); last.qty.select(); }
     });
 
@@ -175,10 +177,10 @@ export default {
     }
 
     // ---------- customer ----------
-    function newCustomer() {
-      const typed = who.item ? '' : who.control.value.trim(), isPhone = /^[\d۰-۹+ -]+$/.test(typed), requestId = newRequestId();
+    function newCustomer(typed = who.item ? '' : rawValue(who.control).trim()) {
+      const isPhone = /^[\d۰-۹+ -]+$/.test(typed), requestId = newRequestId();
       const f = form([{ name: 'name', label: 'نام', required: true, value: isPhone ? '' : typed }, { name: 'phone', label: 'موبایل', dir: 'ltr', inputmode: 'tel', value: isPhone ? typed : '' }], { columns: 1 });
-      modal({ title: 'مشتری تازه', width: 400, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
+      modal({ title: 'مشتری جدید', width: 400, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
         if (!f.validate()) return;
         const v = f.values(), { id: cid } = await api.post('/api/customers', { ...v, active: true }, { requestId });
         cart.customer = { id: cid, name: v.name, label: v.name, phone: v.phone };
