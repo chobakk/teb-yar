@@ -37,7 +37,7 @@ func listMoney(c *core.Ctx, kind string) (any, error) {
 		d, da := like(c.Q("q"), "r.description")
 		w.add("("+p+" OR "+l+" OR "+d+")", append(append(pa, la...), da...)...)
 	}
-	return list(c, "r.*,"+partySQL("r")+" AS party_name,"+fundSQL("r.fund_type", "r.fund_id")+" AS fund_name,ch.number AS check_number,ch.due_date AS check_due,ch.status AS check_status,a.name AS account_name,(SELECT COALESCE(SUM(amount),0) FROM allocations x WHERE x.by_type='"+kind+"' AND x.by_id=r.id) AS allocated",
+	return list(c, "r.*,"+partySQL("r")+" AS party_name,"+fundSQL("r.fund_type", "r.fund_id")+" AS fund_name,ch.number AS check_number,ch.due_date AS check_due,ch.status AS check_status,ch.direction AS check_direction,a.name AS account_name,(SELECT COALESCE(SUM(amount),0) FROM allocations x WHERE x.by_type='"+kind+"' AND x.by_id=r.id) AS allocated",
 		kind+"s r LEFT JOIN checks ch ON ch.id=r.check_id LEFT JOIN accounts a ON a.id=r.account_id", w,
 		"COALESCE(SUM(CASE WHEN r.status='posted' THEN r.amount END),0) AS amount", "r.doc_date DESC,r.id DESC",
 		map[string]string{"doc_date": "r.doc_date", "amount": "r.amount", "number": "r.number"})
@@ -424,8 +424,12 @@ func openInvoices(c *core.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	name, err := c.Tx.Str("SELECT name FROM "+strings.TrimSuffix(col, "_id")+"s WHERE id=?", p.ID)
+	if err != nil {
+		return nil, err
+	}
 	bal, err := c.PartyBalance(p)
-	return core.M{"doc_type": doc, "rows": rows, "balance": bal}, err
+	return core.M{"doc_type": doc, "party_name": name, "rows": rows, "balance": bal}, err
 }
 
 // sameTracking finds documents that already carry a tracking number, so that the form can warn.
