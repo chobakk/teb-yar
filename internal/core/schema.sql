@@ -127,10 +127,12 @@ CREATE TABLE warehouses (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, bran
 CREATE TABLE stock_movements (   -- append-only; the only source of stock truth
   id INTEGER PRIMARY KEY, doc_date TEXT NOT NULL, created_at TEXT NOT NULL, product_id INTEGER NOT NULL REFERENCES products(id),
   warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
-  kind TEXT NOT NULL,            -- opening,purchase,purchase_return,sale,sale_return,transfer_in,transfer_out,receipt,issue,waste,count,adjust,reversal,revalue
+  kind TEXT NOT NULL,            -- opening,purchase,purchase_return,sale,sale_return,transfer_in,transfer_out,receipt,issue,waste,count,adjust,reversal,revise,revalue
   qty INTEGER NOT NULL, value INTEGER NOT NULL,   -- signed
   source_type TEXT NOT NULL, source_id INTEGER NOT NULL, line_id INTEGER, lot_no TEXT NOT NULL DEFAULT '', mfg_date TEXT NOT NULL DEFAULT '', expiry_date TEXT NOT NULL DEFAULT '',
-  reason TEXT NOT NULL DEFAULT '', reversal_of INTEGER REFERENCES stock_movements(id), user_id INTEGER);
+  reason TEXT NOT NULL DEFAULT '', reversal_of INTEGER REFERENCES stock_movements(id),
+  base_id INTEGER REFERENCES stock_movements(id),   -- kind revise: the inbound movement whose quantity/cost was corrected
+  user_id INTEGER);
 CREATE INDEX stock_movements_product ON stock_movements(product_id, warehouse_id);
 CREATE INDEX stock_movements_source ON stock_movements(source_type, source_id);
 CREATE INDEX stock_movements_date ON stock_movements(doc_date);
@@ -237,8 +239,8 @@ CREATE TABLE sales (
   branch_id INTEGER NOT NULL REFERENCES branches(id), warehouse_id INTEGER NOT NULL REFERENCES warehouses(id), shift_id INTEGER REFERENCES cash_shifts(id), seller_id INTEGER REFERENCES users(id),
   price_level_id INTEGER REFERENCES price_levels(id),
   gross INTEGER NOT NULL, item_discount INTEGER NOT NULL DEFAULT 0, invoice_discount INTEGER NOT NULL DEFAULT 0, tax INTEGER NOT NULL DEFAULT 0, extra INTEGER NOT NULL DEFAULT 0, -- extra: carriage etc. charged to customer
-  total INTEGER NOT NULL, cost INTEGER NOT NULL DEFAULT 0,     -- total = gross - item_discount - invoice_discount + tax + extra
-  is_installment INTEGER NOT NULL DEFAULT 0, installment_fee INTEGER NOT NULL DEFAULT 0, due_date TEXT NOT NULL DEFAULT '',   -- fee is included in extra-like total (see sales module)
+  total INTEGER NOT NULL, cost INTEGER NOT NULL DEFAULT 0,     -- total = gross - item_discount - invoice_discount + tax + extra + installment_fee
+  is_installment INTEGER NOT NULL DEFAULT 0, installment_fee INTEGER NOT NULL DEFAULT 0, due_date TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'posted' CHECK(status IN('draft','posted','void')), void_reason TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
   version INTEGER NOT NULL DEFAULT 1, user_id INTEGER, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE INDEX sales_date ON sales(doc_date);
@@ -280,7 +282,8 @@ CREATE INDEX purchase_items_product ON purchase_items(product_id);
 CREATE TABLE purchase_returns (id INTEGER PRIMARY KEY, number INTEGER NOT NULL UNIQUE, purchase_id INTEGER NOT NULL REFERENCES purchases(id), doc_date TEXT NOT NULL, supplier_id INTEGER NOT NULL, branch_id INTEGER, warehouse_id INTEGER NOT NULL, net INTEGER NOT NULL, tax INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, cost INTEGER NOT NULL DEFAULT 0, refund INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'posted', user_id INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE purchase_return_items (id INTEGER PRIMARY KEY, return_id INTEGER NOT NULL REFERENCES purchase_returns(id), purchase_item_id INTEGER NOT NULL REFERENCES purchase_items(id), product_id INTEGER NOT NULL, qty INTEGER NOT NULL CHECK(qty > 0), net INTEGER NOT NULL, tax INTEGER NOT NULL DEFAULT 0, cost INTEGER NOT NULL DEFAULT 0, serials TEXT NOT NULL DEFAULT '[]');
 
--- ---------- backups ----------
+-- ---------- system ----------
+CREATE TABLE system_logs (id INTEGER PRIMARY KEY, at TEXT NOT NULL, level TEXT NOT NULL, source TEXT NOT NULL, message TEXT NOT NULL);
 CREATE TABLE backup_log (id INTEGER PRIMARY KEY, at TEXT NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, size INTEGER NOT NULL DEFAULT 0, sha256 TEXT NOT NULL DEFAULT '', ok INTEGER NOT NULL, message TEXT NOT NULL DEFAULT '');
 
 -- Remaining balance per invoice (void documents count as zero).

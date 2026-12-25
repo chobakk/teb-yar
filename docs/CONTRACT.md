@@ -44,3 +44,18 @@ export default { title: 'فاکتور فروش', async render(el, params) { … 
 - Nothing financial is ever deleted. Void and edit go through `core.ReverseDoc` (stock, cash and ledger reversed together), then an edit posts again under the same document id with `version+1`; the previous state is saved in `document_versions`.
 - Every write handler runs in one database transaction. Any error rolls all of it back.
 - `go vet` clean, table tests for money and stock logic, comments only for the non-obvious.
+
+## Backend module cookbook (`internal/core`)
+Read `core/http.go`, `ledger.go`, `stock.go`, `money.go`, `books.go` before writing a module; use them, do not write to their tables directly.
+- Routes: `a.Handle("POST /api/sales", "sales.create", func(c *core.Ctx) (any, error) {…})`. GET is rolled back at the end; other methods commit when err is nil. **One connection only: never call `App.Do` or use another DB handle inside a handler.** `HandleRaw` = no transaction, for slow work.
+- `c.Bind(&in)`, `c.Q`, `c.QInt`, `c.ID()`, `c.Page()`, `c.Today()`, `c.Stamp()`, `c.Can`, `c.Need`, `c.BranchSQL(col)` + `c.CheckBranch(id)` on every query/document that has a branch, `c.Audit(action, entity, id, summary, before, after)`, `c.SaveVersion`, `c.Setting`, `c.Next(seq)`, `c.DocNumber(seq, pattern, date)`, `c.Try` (savepoint).
+- `c.Tx.Rows/Row/Int/Str/Insert/Update`. Rows come back as `map[string]any` (int64/string/float64), ready for JSON. SQL values always go through `?`; column names for sorting only from an allow-list.
+- Errors for the user: `core.Errf("…")` in simple Persian; anything else becomes a logged 500.
+- Ledger: `c.Post(core.Entry{Date, Desc, SourceType, SourceID, BranchID, Lines: []core.Line{core.Dr("ar", x, party), core.Cr("sales", y)}})`. Account keys are in `core/seed.go`.
+- Stock: `StockIn` (caller debits `inventory` by the same value), `StockOut` (returns cost; caller credits `inventory` by it), `StockTransfer`, `StockReplaceIn` (edit of an inbound line), all with `SourceType`/`SourceID`. Variance entries are posted by the engine.
+- Money: `CreateReceipt`, `CreatePayment`, `UpdateMoney`, `VoidMoney`, `Allocate`, `Remaining`, `MoveCash`, `PartyBalance`, `FundBalance`.
+- Source types used as `SourceType` and history/attachment keys: sale, sale_return, purchase, purchase_return, receipt, payment, stock_document, stock_count, transfer, expense, income, fund_transfer, check_event, party_adjustment, journal, shift.
+- Lists: `GET /api/x?limit=&offset=&q=&from=&to=…` → `{rows, total, sums}`. Detail: `GET /api/x/{id}`. Edit: `PUT /api/x/{id}` (body carries `reason`, and `version` for a stale-copy check). Void: `POST /api/x/{id}/void {reason}` (reason required).
+- Hide cost and profit fields from users without `products.cost` / `reports.profit`, in the API and not only in the page.
+- Tests: `coretest.New(t)`, `coretest.Must`, `coretest.Login(t, a, "admin", "secret1")`; every test that changes money or stock ends with `c.CheckBooks()`.
+- Run the real app on Linux: `go run ./cmd/tebyar --db /tmp/x.db --demo --port 47811 --web web` then log in as admin / secret1.

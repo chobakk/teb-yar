@@ -1,0 +1,428 @@
+package core
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+//go:embed schema.sql
+var schemaV1 string
+
+// migrations[i] upgrades user_version i to i+1. Never edit a released entry: append a new one.
+var migrations = []func(*Tx) error{
+	func(tx *Tx) error {
+		if _, err := tx.Exec(schemaV1); err != nil {
+			return err
+		}
+		return seedBase(tx)
+	},
+}
+
+const appID = 0x54594231 // "TYB1", marks the file as a Teb Yar database
+
+type App struct {
+	Path    string
+	Version string
+	Now     func() time.Time
+	// BeforeMigrate is called with the database file still in its old version.
+	BeforeMigrate func(path string) error
+
+	mu     sync.RWMutex // write-locked while the database file is replaced
+	db     *sql.DB
+	routes *router
+}
+
+// Open opens or creates the database file and brings its schema up to date.
+func Open(path string) (*App, error) {
+	return OpenWith(path, nil)
+}
+
+func OpenWith(path string, beforeMigrate func(string) error) (*App, error) {
+	a := &App{Path: path, Now: time.Now, BeforeMigrate: beforeMigrate, Version: "dev"}
+	a.routes = newRouter(a)
+	if err := a.connect(); err != nil {
+		return nil, err
+	}
+	registerBaseRoutes(a)
+	return a, nil
+}
+
+func openFile(path string) (*sql.DB, error) {
+	// Rollback journal, not WAL: no -wal/-shm files stay beside the database.
+	db, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(DELETE)&_pragma=synchronous(FULL)&_txlock=immediate")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	return db, db.Ping()
+}
+
+func (a *App) connect() error {
+	db, err := openFile(a.Path)
+	if err != nil {
+		return fmt.Errorf("باز کردن فایل اطلاعات ممکن نشد: %w", err)
+	}
+	var v, id, tables int
+	err = db.QueryRow("SELECT (SELECT user_version FROM pragma_user_version), (SELECT application_id FROM pragma_application_id), (SELECT COUNT(*) FROM sqlite_master)").Scan(&v, &id, &tables)
+	switch {
+	case err != nil:
+	case tables > 0 && id != appID:
+		err = Errf("این فایل، فایل اطلاعات طب یار نیست.")
+	case v > len(migrations):
+		err = Errf("این فایل اطلاعات با نسخهٔ جدیدتری از برنامه ساخته شده است. اول برنامه را به‌روزرسانی کنید.")
+	case v < len(migrations) && tables > 0 && a.BeforeMigrate != nil:
+		err = a.BeforeMigrate(a.Path)
+	}
+	for ; err == nil && v < len(migrations); v++ {
+		err = withTx(db, func(tx *Tx) error {
+			if err := migrations[v](tx); err != nil {
+				return err
+			}
+			_, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d; PRAGMA application_id = %d", v+1, appID))
+			return err
+		})
+	}
+	if err == nil {
+		err = withTx(db, syncPermissions)
+	}
+	if err != nil {
+		db.Close()
+		return err
+	}
+	a.db = db
+	return nil
+}
+
+func (a *App) Close() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.db == nil {
+		return nil
+	}
+	err := a.db.Close()
+	a.db = nil
+	return err
+}
+
+func withTx(db *sql.DB, fn func(*Tx) error) error {
+	stx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer stx.Rollback()
+	if err := fn(&Tx{stx}); err != nil {
+		return err
+	}
+	return stx.Commit()
+}
+
+// Do runs fn in one write transaction as the given user (0 = the program itself).
+// Never call it from inside a request handler: there is a single connection, so it would wait forever.
+func (a *App) Do(userID int64, fn func(c *Ctx) error) error {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.db == nil {
+		return Errf("فایل اطلاعات باز نیست.")
+	}
+	return withTx(a.db, func(tx *Tx) error {
+		c := &Ctx{App: a, Tx: tx, Now: a.Now()}
+		if userID != 0 {
+			u, err := loadUser(tx, userID)
+			if err != nil {
+				return err
+			}
+			c.User = u
+		}
+		return fn(c)
+	})
+}
+
+// Log stores a technical message (never secrets) for the system log page.
+func (a *App) Log(level, source, msg string) {
+	_ = a.Do(0, func(c *Ctx) error {
+		_, err := c.Tx.Exec("INSERT INTO system_logs(at,level,source,message) VALUES(?,?,?,?)", c.Stamp(), level, source, msg)
+		return err
+	})
+}
+
+type BackupInfo struct {
+	Path   string `json:"path"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+// BackupTo writes a consistent copy of the database to path (which must not exist) and verifies it.
+func (a *App) BackupTo(path string) (BackupInfo, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	info := BackupInfo{Path: path}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return info, Errf("پوشهٔ پشتیبان ساخته نشد: %v", err)
+	}
+	if _, err := os.Stat(path); err == nil {
+		return info, Errf("فایلی با این نام از قبل وجود دارد.")
+	}
+	tmp := path + ".tmp"
+	os.Remove(tmp)
+	defer os.Remove(tmp)
+	if _, err := a.db.Exec("VACUUM INTO ?", tmp); err != nil {
+		return info, fmt.Errorf("backup: %w", err)
+	}
+	if err := VerifyFile(tmp); err != nil {
+		return info, err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return info, err
+	}
+	var err error
+	info.Size, info.SHA256, err = HashFile(path)
+	return info, err
+}
+
+func HashFile(path string) (int64, string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	n, err := io.Copy(h, f)
+	return n, hex.EncodeToString(h.Sum(nil)), err
+}
+
+// VerifyFile checks that path is an intact Teb Yar database of a version this program can open.
+func VerifyFile(path string) error {
+	if _, err := os.Stat(path); err != nil {
+		return Errf("فایل پشتیبان پیدا نشد.")
+	}
+	db, err := sql.Open("sqlite", path+"?_pragma=query_only(1)")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	var id, v int
+	if err := db.QueryRow("SELECT (SELECT application_id FROM pragma_application_id), (SELECT user_version FROM pragma_user_version)").Scan(&id, &v); err != nil || id != appID {
+		return Errf("این فایل، پشتیبان سالم طب یار نیست.")
+	}
+	if v > len(migrations) {
+		return Errf("این پشتیبان با نسخهٔ جدیدتری از برنامه ساخته شده است.")
+	}
+	var res string
+	if err := db.QueryRow("PRAGMA integrity_check(1)").Scan(&res); err != nil || res != "ok" {
+		return Errf("فایل پشتیبان خراب است.")
+	}
+	var fk int
+	if err := db.QueryRow("SELECT COUNT(*) FROM pragma_foreign_key_check").Scan(&fk); err != nil || fk > 0 {
+		return Errf("ارتباط اطلاعات در فایل پشتیبان ناقص است.")
+	}
+	return nil
+}
+
+// RestoreFrom replaces the live database with a verified backup. The current file is first kept at safetyCopy.
+// On any failure the current database stays in use.
+func (a *App) RestoreFrom(src, safetyCopy string) error {
+	if err := VerifyFile(src); err != nil {
+		return err
+	}
+	if _, err := a.BackupTo(safetyCopy); err != nil {
+		return fmt.Errorf("از اطلاعات فعلی پشتیبان گرفته نشد: %w", err)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	incoming := a.Path + ".restore"
+	defer os.Remove(incoming)
+	if err := copyFile(src, incoming); err != nil {
+		return err
+	}
+	if err := a.db.Close(); err != nil {
+		return err
+	}
+	old := a.Path + ".old"
+	if err := os.Rename(a.Path, old); err != nil {
+		return errors2(err, a.connect())
+	}
+	err := os.Rename(incoming, a.Path)
+	if err == nil {
+		err = a.connect()
+	}
+	if err != nil {
+		os.Remove(a.Path)
+		return errors2(err, os.Rename(old, a.Path), a.connect())
+	}
+	os.Remove(old)
+	return nil
+}
+
+func errors2(errs ...error) error {
+	var msgs []string
+	for _, e := range errs {
+		if e != nil {
+			msgs = append(msgs, e.Error())
+		}
+	}
+	return Errf("بازیابی انجام نشد: %s", strings.Join(msgs, " / "))
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	if _, err = io.Copy(out, in); err == nil {
+		err = out.Sync()
+	}
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
+// ---- query helpers ----
+
+// M is one row or JSON object.
+type M = map[string]any
+
+type Tx struct{ *sql.Tx }
+
+// Rows returns every row as a map keyed by column name. Never nil, so it encodes as [].
+func (t *Tx) Rows(q string, args ...any) ([]M, error) {
+	rs, err := t.QueryContext(context.Background(), q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%w in %s", err, q)
+	}
+	defer rs.Close()
+	cols, err := rs.Columns()
+	if err != nil {
+		return nil, err
+	}
+	out := []M{}
+	for rs.Next() {
+		vals := make([]any, len(cols))
+		ptrs := make([]any, len(cols))
+		for i := range vals {
+			ptrs[i] = &vals[i]
+		}
+		if err := rs.Scan(ptrs...); err != nil {
+			return nil, err
+		}
+		m := make(M, len(cols))
+		for i, c := range cols {
+			if b, ok := vals[i].([]byte); ok {
+				m[c] = string(b)
+			} else {
+				m[c] = vals[i]
+			}
+		}
+		out = append(out, m)
+	}
+	return out, rs.Err()
+}
+
+// Row returns the first row, or ErrNotFound.
+func (t *Tx) Row(q string, args ...any) (M, error) {
+	rows, err := t.Rows(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, ErrNotFound
+	}
+	return rows[0], nil
+}
+
+// Int returns a single integer; no row or NULL gives 0.
+func (t *Tx) Int(q string, args ...any) (int64, error) {
+	var n sql.NullInt64
+	err := t.QueryRow(q, args...).Scan(&n)
+	if err == sql.ErrNoRows {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("%w in %s", err, q)
+	}
+	return n.Int64, nil
+}
+
+// Str returns a single text; no row or NULL gives "".
+func (t *Tx) Str(q string, args ...any) (string, error) {
+	var s sql.NullString
+	err := t.QueryRow(q, args...).Scan(&s)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("%w in %s", err, q)
+	}
+	return s.String, nil
+}
+
+func sortedKeys(m M) []string {
+	ks := make([]string, 0, len(m))
+	for k := range m {
+		ks = append(ks, k)
+	}
+	sort.Strings(ks)
+	return ks
+}
+
+// Insert adds a row. Column names come from code, never from user input.
+func (t *Tx) Insert(table string, m M) (int64, error) {
+	ks := sortedKeys(m)
+	args := make([]any, len(ks))
+	for i, k := range ks {
+		args[i] = m[k]
+	}
+	r, err := t.Exec("INSERT INTO "+table+"("+strings.Join(ks, ",")+") VALUES(?"+strings.Repeat(",?", len(ks)-1)+")", args...)
+	if err != nil {
+		return 0, fmt.Errorf("insert %s: %w", table, err)
+	}
+	return r.LastInsertId()
+}
+
+// Update changes the row with this id; ErrNotFound when it does not exist.
+func (t *Tx) Update(table string, id int64, m M) error {
+	ks := sortedKeys(m)
+	args := make([]any, 0, len(ks)+1)
+	for _, k := range ks {
+		args = append(args, m[k])
+	}
+	r, err := t.Exec("UPDATE "+table+" SET "+strings.Join(ks, "=?,")+"=? WHERE id=?", append(args, id)...)
+	if err != nil {
+		return fmt.Errorf("update %s: %w", table, err)
+	}
+	if n, _ := r.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func toJSON(v any) string {
+	if v == nil {
+		return ""
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
