@@ -18,8 +18,8 @@ const CSS = `
 .pos-customer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .pos-customer .btn { height: 44px; }
 .pos-lines { border: 1px solid var(--line); border-radius: 8px; overflow: auto; min-height: 220px; max-height: max(260px, calc(100dvh - 372px)); }
 .pos-lines .lines td { vertical-align: top; } .pos-lines .lines .name { min-width: 150px; padding-block: 9px; line-height: 1.5; } .pos-lines .lines .name small { display: block; color: var(--ink-2); }
-.pos-lines .lines .input { min-width: 0; padding-inline: 8px; } .pos-lines .lines .discount > .input { padding-left: 42px; } .pos-lines .lines td { padding-inline: 4px; } .pos-lines .col-price { min-width: 112px; width: 116px; } .pos-lines .col-unit { min-width: 84px; width: 84px; } .pos-lines .col-disc { min-width: 100px; width: 100px; } .pos-lines .col-sum { width: 104px; padding-block: 11px; font-weight: 700; } .pos-lines .col-qty { min-width: 122px; width: 126px; } .pos-lines .col-del { width: 40px; }
-.pos-lines .extra { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 4px; } .pos-lines .extra .btn { min-height: 30px; padding: 2px 10px; } .pos-lines .extra select { width: auto; max-width: 260px; height: 30px; padding-block: 0; }
+.pos-lines .lines .input { min-width: 0; } .pos-lines .lines input.input { padding-inline: 8px; } .pos-lines .lines .discount > input.input { padding-left: 42px; } .pos-lines .lines td { padding-inline: 4px; } .pos-lines .col-price { min-width: 112px; width: 116px; } .pos-lines .col-unit { min-width: 84px; width: 84px; } .pos-lines .col-disc { min-width: 100px; width: 100px; } .pos-lines .col-sum { width: 104px; padding-block: 11px; font-weight: 700; } .pos-lines .col-qty { min-width: 122px; width: 126px; } .pos-lines .col-del { width: 40px; }
+.pos-lines .extra { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 4px; } .pos-lines .extra .btn { min-height: 30px; padding: 2px 10px; } .pos-lines .extra select { width: auto; max-width: 210px; height: 30px; padding-block: 0; }
 .pos-lines .short { color: var(--bad); font-weight: 500; }
 .stepper { display: grid; grid-template-columns: 32px minmax(48px, 1fr) 32px; } .stepper .btn { min-width: 32px; padding: 0; } .stepper .input { text-align: center; border-radius: 0; border-inline-width: 0; } .stepper > .btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; } .stepper > .btn:last-child { border-start-start-radius: 0; border-end-start-radius: 0; }
 .discount { position: relative; } .discount > .input { padding-left: 54px; } .unit-switch { position: absolute; left: 4px; top: 4px; bottom: 4px; min-width: 32px; padding: 0 6px; border: 0; border-radius: 4px; background: #e6edee; font-size: 12.5px; line-height: 1; } .unit-switch:hover { background: #d9e3e5; } .unit-switch:disabled { background: none; }
@@ -126,7 +126,7 @@ export default {
       if (tracked) extraBox.append(button('', { icon: 'barcode', onclick: () => chooseSerials(item) }));
       if (p.track_expiry) {
         const lot = select(api.get('/api/sales/batches', { product_id: p.id, warehouse_id: cart.warehouse_id, sale_id: cart.id }).then(b => b.lots.filter(l => l.lot_no).map(l => ({ value: l.lot_no, label: `${l.lot_no} · انقضا ${fmt.date(l.expiry_date)}${l.expiry_date < b.today ? ' (گذشته)' : ''} · موجودی ${fmt.qty(l.qty)}` }))),
-          { value: item.lot_no || null, placeholder: 'سری ساخت: خودکار، نزدیک‌ترین انقضا', 'aria-label': `سری ساخت ${p.name}`, onchange: () => { item.lot_no = lot.value ?? ''; changed(); } });
+          { value: item.lot_no || null, placeholder: 'سری ساخت: خودکار', 'aria-label': `سری ساخت ${p.name}`, onchange: () => { item.lot_no = lot.value ?? ''; changed(); } });
         extraBox.append(lot);
       }
       const remove = () => { cart.items = cart.items.filter(i => i !== item); draw(); find.focus(); };

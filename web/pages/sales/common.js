@@ -11,6 +11,7 @@ export const PAPERS = [['a4', 'A4'], ['a5', 'A5'], ['thermal80', 'فیش 80 می
 export function discountInput({ rate = null, amount = 0, disabled, label = 'تخفیف', onchange }) {
   let byRate = rate !== null || !amount;
   const money = moneyInput({ disabled, 'aria-label': `${label} به ${moneyUnit()}` }), percent = percentInput({ disabled, 'aria-label': `${label} به درصد` });
+  delete percent.dataset.unit; // the switch already shows the unit
   const unit = h('button', { type: 'button', class: 'unit-switch', disabled, title: 'تغییر بین درصد و مبلغ', tabindex: -1, onclick: () => { byRate = !byRate; paint(); (byRate ? percent : money).focus(); } });
   const el = h('div', { class: 'discount' }, percent, money, unit);
   const paint = () => { percent.hidden = !byRate; money.hidden = byRate; unit.textContent = byRate ? '٪' : moneyUnit(); };

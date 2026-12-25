@@ -597,4 +597,12 @@ func TestListAndNumbers(t *testing.T) {
 			t.Errorf("%q: %+v, want %v", q, out, want)
 		}
 	}
+	later := inv(0, []M{cash(10_000)}, it(s.p2, 1))
+	later["note"] = "به جای فاکتور F05-001"
+	s.sale(later)
+	var found struct{ Rows []struct{ ID int64 } }
+	s.admin.Do("GET", "/api/sales?q=F05-001", nil, 200, &found)
+	if len(found.Rows) != 2 || found.Rows[0].ID != x.ID {
+		t.Errorf("the typed number is not first: %+v", found)
+	}
 }

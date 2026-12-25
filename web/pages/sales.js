@@ -86,7 +86,7 @@ async function detail(el, id) {
     }),
     s.status === 'void' && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, `این سند باطل شده است. علت: ${s.void_reason}`),
     h('div', { class: 'split' },
-      h('div', { class: 'stack' },
+      h('div', { class: 'stack', style: { gridTemplateColumns: 'minmax(0, 1fr)' } },
         dataTable({ rows: s.items, pageSize: 500, columns: [
           { key: 'product_name', label: 'کالا', render: i => h('div', can('products.view') ? h('a', { href: `#/products/${i.product_id}` }, i.product_name) : i.product_name, [i.lot_no && `سری ${i.lot_no}`, i.serials.length && `سریال ${i.serials.join('، ')}`, i.note].filter(Boolean).map(t => h('div', { class: 'hint' }, t))) },
           { key: 'unit_qty', label: 'تعداد', render: i => `${fmt.qty(i.unit_qty)} ${i.unit_name}` },

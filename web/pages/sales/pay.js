@@ -110,18 +110,21 @@ export async function openPay({ cart, quote, save }) {
       const down = paymentEditor({ total: q.total, allowCredit: true, value: old.length ? old : [{ method: 'cash', amount: null }] });
       const count = numberInput({ value: was?.rows.length ?? 3 }), start = dateInput({ value: was?.rows[0]?.due_date ?? jalali.addMonths(cart.doc_date ?? jalali.today(), 1) }), months = numberInput({ value: 1 });
       const feeBox = discountInput({ ...fee, label: 'کارمزد', onchange: v => { fee = v; refresh(); } });
-      const table = h('div'), again = button('تقسیم دوباره', { icon: 'refresh', ghost: true, onclick: () => { manual = null; refresh(); } });
+      let typing = false; // a new plan must not replace a row under the user's hands
+      const table = h('div', { oninput: () => { typing = true; }, onchange: () => { typing = false; } }), again = button('تقسیم دوباره', { icon: 'refresh', ghost: true, onclick: () => { manual = null; refresh(); } });
       for (const i of [count, start, months]) i.addEventListener('change', () => { manual = null; refresh(); });
       down.addEventListener('change', () => { if (down.contains(document.activeElement)) refresh(); });
       const plan = () => ({ count: count.value ?? 0, first_due: start.value ?? '', interval_months: months.value ?? 0, fee: fee.rate === null ? fee.amount ?? 0 : 0, fee_rate: fee.rate, rows: manual ?? [] });
       const drawPlan = () => {
-        if (table.contains(document.activeElement)) return;
+        if (typing) return;
+        const at = [...table.querySelectorAll('input')].indexOf(document.activeElement);
         const rows = manual ?? q.plan ?? [];
         const edit = (i, k, v) => { manual = rows.map((r, n) => n === i ? { ...r, [k]: v } : r); setTimeout(refresh); };
         table.replaceChildren(rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'lines' }, h('thead', h('tr', h('th', 'قسط'), h('th', 'سررسید'), h('th', `مبلغ (${fmt.money(rows.reduce((s, r) => s + (r.amount ?? 0), 0), { unit: true })})`))),
           h('tbody', rows.map((r, i) => h('tr', h('td', { class: 'n' }, fmt.num(i + 1)), h('td', dateInput({ value: r.due_date, 'aria-label': `سررسید قسط ${i + 1}`, onchange: e => edit(i, 'due_date', e.target.value ?? '') })),
             h('td', moneyInput({ value: r.amount, 'aria-label': `مبلغ قسط ${i + 1}`, onchange: e => edit(i, 'amount', e.target.value ?? 0) }))))))) : '');
         again.hidden = !manual;
+        if (at >= 0) { const i = table.querySelectorAll('input')[at]; i?.focus(); i?.select(); }
       };
       const ask = () => ({ payments: down.value, installment: plan() });
       return {
@@ -152,15 +155,16 @@ export async function openPay({ cart, quote, save }) {
     } catch (e) { if (typeof e === 'string') say(e); else throw e; }
   };
   const saveBtn = button('ثبت (F9)', { primary: true, run: () => finish(false) }), printBtn = button('ثبت و چاپ (F10)', { icon: 'print', run: () => finish(true) });
-  let dialog = null;
-  dialog = modal({ title: cart.id && cart.status === 'posted' ? `پرداخت فاکتور ${cart.number}` : 'پرداخت', width: 720, onclose: () => { closed = true; }, body: h('div', { class: 'pay-dialog' }, h('div', { class: 'pay-due' }, h('span', 'مبلغ قابل پرداخت'), total), covered, useCredit, radios, body, problem, h('div', { class: 'pay-actions' }, saveBtn, printBtn, h('span', { class: 'hint' }, 'با کلیدهای جهت روی روش پرداخت، روش عوض می‌شود.'))) });
-  dialog.el.addEventListener('keydown', e => {
+  const keys = e => { // on the document: focus may be nowhere after a clicked button has gone
     const b = { F9: saveBtn, F10: printBtn }[e.key];
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    document.activeElement.blur?.(); // a field reports its last text on leaving
+    if (!b || [...document.querySelectorAll('dialog[open]')].at(-1) !== dialog.el) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    document.activeElement?.blur(); // a field reports its last text on leaving
     b.click();
-  });
+  };
+  let dialog = null;
+  dialog = modal({ title: cart.id && cart.status === 'posted' ? `پرداخت فاکتور ${cart.number}` : 'پرداخت', width: 720, onclose: () => { closed = true; document.removeEventListener('keydown', keys, true); }, body: h('div', { class: 'pay-dialog' }, h('div', { class: 'pay-due' }, h('span', 'مبلغ قابل پرداخت'), total), covered, useCredit, radios, body, problem, h('div', { class: 'pay-actions' }, saveBtn, printBtn, h('span', { class: 'hint' }, 'با کلیدهای جهت روی روش پرداخت، روش عوض می‌شود.'))) });
+  document.addEventListener('keydown', keys, true);
   enterNext(body, () => busy(saveBtn, () => finish(false)));
   paintTotal(); draw();
   return dialog;

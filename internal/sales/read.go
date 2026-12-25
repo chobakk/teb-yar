@@ -171,8 +171,12 @@ func list(c *core.Ctx) (any, error) {
 		profit = "NULL AS profit"
 	}
 	limit, offset := c.Page()
+	order, page := "s.doc_date DESC,s.id DESC", append([]any{}, args...)
+	if c.Q("q") != "" && c.Q("sort") == "" { // the invoice whose number was typed comes first
+		order, page = "s.number=? COLLATE NOCASE DESC,"+order, append(page, core.Norm(c.Q("q")))
+	}
 	rows, err := c.Tx.Rows(`SELECT s.id,s.number,s.doc_date,s.doc_time,s.customer_id,COALESCE(t.name,'مشتری متفرقه') AS customer_name,s.total,v.paid,v.remaining,s.status,s.is_installment,s.due_date,s.note,u.full_name AS seller_name,b.name AS branch_name,
-		(SELECT COALESCE(SUM(total),0) FROM sales_returns r WHERE r.sale_id=s.id AND r.status='posted') AS returned,`+profit+from+orderBy(c, sortCols, "s.doc_date DESC,s.id DESC")+" LIMIT ? OFFSET ?", append(append([]any{}, args...), limit, offset)...)
+		(SELECT COALESCE(SUM(total),0) FROM sales_returns r WHERE r.sale_id=s.id AND r.status='posted') AS returned,`+profit+from+orderBy(c, sortCols, order)+" LIMIT ? OFFSET ?", append(page, limit, offset)...)
 	if err != nil {
 		return nil, err
 	}

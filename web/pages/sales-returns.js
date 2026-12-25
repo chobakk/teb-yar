@@ -36,6 +36,11 @@ function chooseSale(el) {
   find.focus();
 }
 
+const CSS = `@media (max-width: 700px) {
+  .return-rows, .return-rows tbody { display: block; } .return-rows thead { display: none; }
+  .return-rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 10px; border-block-end: 1px solid var(--line); } .return-rows td { padding: 0; border: 0; } .return-rows td:first-child { grid-column: 1 / -1; } .return-rows td:nth-child(2) { grid-column: 1 / -1; } .return-rows td:nth-child(2)::before { content: 'قابل برگشت: '; }
+}`;
+
 async function entry(el, query) {
   const old = query.replaces ? await api.get(`/api/sales-returns/${query.replaces}`) : null;
   if (!old && !query.sale) return chooseSale(el);
@@ -79,7 +84,7 @@ async function entry(el, query) {
     if (!due) { refund = null; payBox.replaceChildren(); return; }
     if (refund) { refund.total = due; return; }
     refund = paymentEditor({ total: due, direction: 'out', allowCredit: !!s.customer_id, value: old?.payments.length ? old.payments : null });
-    payBox.replaceChildren(h('h2', 'پرداخت به مشتری'), s.customer_id && h('p', { class: 'hint' }, 'هر مبلغی که حالا پس ندهید، بستانکاری مشتری می‌ماند و در خرید بعدی مصرف می‌شود.'), refund);
+    payBox.replaceChildren(...[h('h2', 'پرداخت به مشتری'), s.customer_id && h('p', { class: 'hint' }, 'هر مبلغی که حالا پس ندهید، بستانکاری مشتری می‌ماند و در خرید بعدی مصرف می‌شود.'), refund].filter(Boolean));
   }
   const save = button(old ? 'ثبت مرجوعی اصلاح‌شده' : 'ثبت مرجوعی', { primary: true, run: async () => {
     if (!reason.value.trim()) { reasonField.error('علت مرجوعی را بنویسید.'); reason.focus(); return; }
@@ -88,9 +93,9 @@ async function entry(el, query) {
     toast(`مرجوعی ${done.number} ثبت شد.`);
     go(`#/sales-returns/${done.id}`);
   } });
-  el.append(pageHead(old ? `اصلاح مرجوعی ${old.number}` : `مرجوعی از فاکتور ${s.number}`, { sub: `${s.customer_name ?? 'مشتری متفرقه'}، ${fmt.date(s.doc_date)}`, actions: [button('همه کالاها', { onclick: () => { for (const r of rows) { if (r.input) r.input.value = r.left; else for (const c of r.box.children) { c.checked = true; r.serials.add(c.textContent); } } compute(); } })] }),
+  el.append(h('style', CSS), pageHead(old ? `اصلاح مرجوعی ${old.number}` : `مرجوعی از فاکتور ${s.number}`, { sub: `${s.customer_name ?? 'مشتری متفرقه'}، ${fmt.date(s.doc_date)}`, actions: [button('همه کالاها', { onclick: () => { for (const r of rows) { if (r.input) r.input.value = r.left; else for (const c of r.box.children) { c.checked = true; r.serials.add(c.textContent); } } compute(); } })] }),
     h('div', { class: 'split' }, h('div', { class: 'stack' },
-      h('div', { class: 'table-wrap' }, h('table', { class: 'lines' }, h('thead', h('tr', ['کالا', 'قابل برگشت', 'تعداد برگشتی', 'وضعیت کالا'].map(t => h('th', { scope: 'col' }, t)))),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'lines return-rows' }, h('thead', h('tr', ['کالا', 'قابل برگشت', 'تعداد برگشتی', 'وضعیت کالا'].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', rows.map(r => h('tr', h('td', r.i.product_name, h('div', { class: 'hint' }, `${fmt.money(r.i.net + r.i.tax, { unit: true })} برای ${fmt.qty(r.i.unit_qty)} ${r.i.unit_name}`)), h('td', { class: 'nowrap' }, `${fmt.qty(r.left)} ${r.i.base_unit_name}`), h('td', r.box), h('td', r.i.is_service ? '' : r.damaged)))))),
       h('p', { class: 'hint' }, 'کالای سالم به انبار برمی‌گردد. کالای معیوب به ضایعات می‌رود و دوباره فروخته نمی‌شود.'),
       h('div', { class: 'form' }, reasonField, field('تاریخ', date))),
