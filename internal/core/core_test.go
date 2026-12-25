@@ -340,3 +340,32 @@ func TestBackupRestore(t *testing.T) {
 		t.Errorf("extra files beside the database: %v", files)
 	}
 }
+
+func TestPeriodFillsFreeDaysOnly(t *testing.T) {
+	a := coretest.New(t)
+	coretest.Must(t, a, func(c *core.Ctx) error {
+		for _, r := range [][2]string{{core.JalaliToISO(1405, 3, 1), core.JalaliToISO(1405, 4, 31)}, {core.JalaliToISO(1405, 9, 1), core.JalaliToISO(1405, 9, 30)}} {
+			if _, err := c.Tx.Insert("fiscal_periods", core.M{"name": "سفارشی", "start_date": r[0], "end_date": r[1]}); err != nil {
+				return err
+			}
+		}
+		for _, k := range []struct{ date, from, to string }{
+			{core.JalaliToISO(1405, 1, 20), core.JalaliToISO(1405, 1, 1), core.JalaliToISO(1405, 2, 31)},
+			{core.JalaliToISO(1405, 6, 1), core.JalaliToISO(1405, 5, 1), core.JalaliToISO(1405, 8, 30)},
+			{core.JalaliToISO(1405, 10, 2), core.JalaliToISO(1405, 10, 1), core.JalaliToISO(1405, 12, 29)},
+		} {
+			id, err := c.CheckDate(k.date)
+			if err != nil {
+				return err
+			}
+			r, err := c.Tx.Row("SELECT start_date,end_date FROM fiscal_periods WHERE id=?", id)
+			if err != nil {
+				return err
+			}
+			if r["start_date"] != k.from || r["end_date"] != k.to {
+				t.Errorf("%s: period %v, want %s to %s", k.date, r, k.from, k.to)
+			}
+		}
+		return nil
+	})
+}
