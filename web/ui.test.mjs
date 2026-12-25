@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { state, jalali, fmt, amountInWords, norm, parseScaled, scaledText, csvText, code128 } from './ui/format.js';
 
 const plain = s => s.replace('\u200e', '');
@@ -110,4 +111,16 @@ test('code128: every symbol is 11 modules, checksum of a known code', () => {
   assert.equal(sum(code128('6260123456789')), 11 * (1 + 6 + 2 + 1) + 13);
   assert.equal(code128('۱۲۳۴'), code128('1234'));
   assert.equal(code128('سلام'), '');
+});
+
+test('user guides: links open a page, labels in « » are in the program', () => {
+  const web = new URL('./', import.meta.url), read = f => readFileSync(new URL(f, web), 'utf8');
+  const files = readdirSync(web, { recursive: true }).filter(f => /\.js$/.test(f) && !/help\.js$/.test(f));
+  const program = files.map(read).join('\n');
+  for (const file of ['pages/help.js', '../docs/راهنمای-نصب.md']) {
+    const text = read(file);
+    for (const [, page] of text.matchAll(/\(#\/([a-z-]+)/g)) assert.ok(existsSync(new URL(`pages/${page}.js`, web)), `${file}: صفحه ${page}`);
+    for (const [, label] of text.matchAll(/«([^»]*[آ-ی][^»]*)»/g)) assert.ok(program.includes(label), `${file}: «${label}» در برنامه نیست`);
+    assert.doesNotMatch(text, /—/, file);
+  }
 });

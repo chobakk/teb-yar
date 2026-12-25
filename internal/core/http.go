@@ -31,12 +31,18 @@ type Ctx struct {
 type Handler func(c *Ctx) (any, error)
 
 type router struct {
-	app *App
-	mux *http.ServeMux
+	app  *App
+	mux  *http.ServeMux
+	list []Route
 }
 
+// Route is one registered address; docs/API.md is checked against the full list.
+type Route struct{ Pattern, Perm string }
+
+func (a *App) Routes() []Route { return a.routes.list }
+
 func newRouter(a *App) *router {
-	r := &router{a, http.NewServeMux()}
+	r := &router{app: a, mux: http.NewServeMux()}
 	r.mux.HandleFunc("/api/", func(w http.ResponseWriter, req *http.Request) {
 		a.respond(&Ctx{App: a, W: w, R: req}, nil, errStatus(404, "این بخش پیدا نشد."))
 	})
@@ -47,12 +53,14 @@ func newRouter(a *App) *router {
 // "" for any signed-in user, "-" for public. The handler runs in one transaction: GET is rolled back,
 // other methods commit when the error is nil.
 func (a *App) Handle(pattern, perm string, fn Handler) {
+	a.routes.list = append(a.routes.list, Route{pattern, perm})
 	a.routes.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) { a.serve(w, r, perm, fn) })
 }
 
 // HandleRaw is for long work (backup, download) that must not hold the transaction.
 // The permission is checked first, then fn runs without c.Tx; use c.App.Do for database work.
 func (a *App) HandleRaw(pattern, perm string, fn Handler) {
+	a.routes.list = append(a.routes.list, Route{pattern, perm})
 	a.routes.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		a.serveRaw(w, r, perm, fn)
 	})
