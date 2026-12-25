@@ -1,5 +1,5 @@
 // Goods sent back to a supplier.
-import { h, api, can, fmt, go, button, badge, card, checkbox, confirmBox, toast, busy, statTile, tabs, pageHead, emptyState, filterBar, dataTable, field, form, picker, qtyInput, moneyInput, jalali, newRequestId, lookup, searchSuppliers, paymentEditor, historyBox, enterNext } from '../ui.js';
+import { h, api, can, fmt, go, button, badge, card, checkbox, confirmBox, toast, busy, statTile, tabs, pageHead, emptyState, errorPanel, filterBar, dataTable, field, form, picker, qtyInput, moneyInput, jalali, newRequestId, lookup, searchSuppliers, paymentEditor, historyBox, enterNext } from '../ui.js';
 import { cost, kv, table, num, nameCell, goodsNotes, DOC_STATES, journalTable, saveBar, saveKey, supplierOf } from './purchases/common.js';
 import { printReturn } from '../print/purchases.js';
 
@@ -16,7 +16,7 @@ function listPage(el, query) {
       cost() && { key: 'total', label: 'مبلغ', type: 'money', sum: true, sortable: true }, { key: 'status', label: 'وضعیت', type: 'badge', tones: DOC_STATES }],
     actions: [{ label: 'ویرایش', icon: 'edit', show: r => r.status === 'posted' && cost(), run: r => go(`#/purchase-returns/${r.id}/edit`) }, { label: 'چاپ', icon: 'print', run: async r => printReturn(await api.get(`/api/purchase-returns/${r.id}`)) }],
   });
-  el.append(pageHead('برگشت از خرید', { actions: [button('برگشت تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchase-returns/new') })] }), bar, list);
+  el.append(pageHead('برگشت از خرید', { actions: [can('purchases.return') && button('برگشت تازه', { primary: true, icon: 'plus', onclick: () => go('#/purchase-returns/new') })] }), bar, list);
 }
 
 async function choosePurchase(el, query) {
@@ -132,6 +132,7 @@ export default {
   title: 'برگشت از خرید',
   async render(el, { id, path, query }) {
     if (!id) return listPage(el, query);
+    if (id === 'new' && !can('purchases.return')) return void el.append(errorPanel('شما به این بخش دسترسی ندارید.'));
     if (id === 'new') return query.purchase ? returnForm(el, query.purchase) : choosePurchase(el, query);
     if (path[1] === 'edit') {
       const old = await api.get(`/api/purchase-returns/${id}`);

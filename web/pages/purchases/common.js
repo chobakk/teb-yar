@@ -126,7 +126,7 @@ export function payBlock({ optional = false } = {}) {
     onpick: x => { if (x) { endorsed.push(x.check); paint(); } },
   });
   const rows = mayPay && h('div', { class: 'stack' }, editor, checkPicker && field('خرج کردن چک مشتری', checkPicker, { hint: 'چکی که نزد صندوق است و به تأمین‌کننده داده می‌شود.' }), chips);
-  const el = h('div', { class: 'stack' }, creditRow, optional && mayPay && now, rows);
+  const el = h('div', { class: 'stack' }, creditRow, optional && mayPay && now, rows, !mayPay && h('p', { class: 'hint' }, 'این خرید نسیه ثبت می‌شود. برای ثبت پرداخت، دسترسی «ثبت دریافت و پرداخت» لازم است.'));
 
   function paint() {
     creditRow.hidden = !credit || !due;

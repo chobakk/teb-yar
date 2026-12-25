@@ -1,5 +1,5 @@
 // Orders to suppliers: list, form, detail, turning an order into a purchase.
-import { h, api, can, fmt, go, button, badge, card, confirmBox, toast, busy, statTile, tabs, pageHead, emptyState, filterBar, dataTable, form, qtyInput, moneyInput, jalali, newRequestId, searchSuppliers, searchProducts, onScan, enterNext, historyBox } from '../ui.js';
+import { h, api, can, fmt, go, button, badge, card, confirmBox, toast, busy, statTile, tabs, pageHead, emptyState, errorPanel, filterBar, dataTable, form, qtyInput, moneyInput, jalali, newRequestId, searchSuppliers, searchProducts, onScan, enterNext, historyBox } from '../ui.js';
 import { cost, kv, table, num, nameCell, supplierPicker, supplierOf, productPicker, lineAmount, orderBadges, saveBar, saveKey, enter, rowIcon, payState } from './purchases/common.js';
 import { printOrder } from '../print/purchases.js';
 
@@ -117,6 +117,7 @@ export default {
   title: 'سفارش خرید',
   async render(el, { id, path, query }) {
     if (!id) return listPage(el, query);
+    if (id === 'new' && !can('purchases.create')) return void el.append(errorPanel('شما به این بخش دسترسی ندارید.'));
     if (id === 'new') return orderForm(el, query);
     if (path[1] === 'edit') {
       const o = await api.get(`/api/purchase-orders/${id}`);

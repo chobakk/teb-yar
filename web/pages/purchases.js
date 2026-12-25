@@ -1,5 +1,5 @@
 // Purchase invoices: list, supplier debts, price comparison, detail and entry form.
-import { h, api, can, fmt, go, button, badge, card, checkbox, modal, toast, statTile, tabs, pageHead, emptyState, filterBar, dataTable, dateInput, field, jalali, newRequestId, lookup, searchSuppliers, searchProducts, picker, attachmentsBox, historyBox } from '../ui.js';
+import { h, api, can, fmt, go, button, badge, card, checkbox, modal, toast, statTile, tabs, pageHead, emptyState, errorPanel, filterBar, dataTable, dateInput, field, jalali, newRequestId, lookup, searchSuppliers, searchProducts, picker, attachmentsBox, historyBox } from '../ui.js';
 import { cost, kv, table, num, nameCell, goodsNotes, payState, DOC_STATES, journalTable, payBlock } from './purchases/common.js';
 import { purchaseForm } from './purchases/form.js';
 import { printPurchase } from '../print/purchases.js';
@@ -150,6 +150,7 @@ export default {
   title: 'فاکتورهای خرید',
   async render(el, { id, path, query }) {
     if (!id) return listPage(el, query);
+    if (id === 'new' && !can('purchases.create')) return void el.append(errorPanel('شما به این بخش دسترسی ندارید.'));
     if (id === 'new') return purchaseForm(el, { query });
     if (path[1] === 'edit') {
       const purchase = await api.get(`/api/purchases/${id}`);
