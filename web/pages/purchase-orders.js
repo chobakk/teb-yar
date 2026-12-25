@@ -82,7 +82,7 @@ async function orderForm(el, query, old) {
   });
   el.append(pageHead(old ? `ویرایش سفارش ${old.number}` : 'سفارش خرید تازه', { actions: [button('انصراف', { onclick: () => history.back() })] }),
     h('div', { class: 'stack' }, card(null, head), card('کالاها', h('div', { class: 'stack' }, h('div', { style: { maxWidth: '480px' } }, add), nothing, wrap))),
-    saveBar(h('div', { class: 'toolbar' }, 'جمع سفارش:', grand), saveBtn));
+    saveBar(saveBtn, h('div', { class: 'toolbar' }, 'جمع سفارش:', grand)));
   start.forEach(addRow); show();
   head.input('supplier_id').focus();
   return () => { stopKey(); stopScan(); };

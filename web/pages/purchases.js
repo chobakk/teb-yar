@@ -130,9 +130,9 @@ async function detail(el, id) {
       button('چاپ', { icon: 'print', run: () => printPurchase(p) }),
       can('purchases.create') && seen && button('ثبت مشابه', { icon: 'copy', onclick: () => go(`#/purchases/new?copy=${id}`) }),
       live && can('purchases.void') && button('ابطال', { icon: 'ban', danger: true, onclick: () => voidDialog(p, again) })] }),
-    !live && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, `این خرید باطل شده است. دلیل: ${p.void_reason}`),
+    ...[!live && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, `این خرید باطل شده است. دلیل: ${p.void_reason}`),
     seen && live && h('div', { class: 'stats' }, statTile({ label: 'مبلغ کل', value: fmt.money(p.total, { unit: true }) }), statTile({ label: 'پرداخت‌شده', value: fmt.money(p.paid, { unit: true }) }), returned > 0 && statTile({ label: 'برگشت کالا', value: fmt.money(returned, { unit: true }) }),
-      statTile({ label: 'مانده بدهی', value: fmt.money(p.remaining, { unit: true }), sub: p.remaining ? `سررسید ${fmt.date(p.due_date)}` : 'تسویه شده', tone: p.remaining ? payState(p)[1] : 'ok' })),
+      statTile({ label: 'مانده بدهی', value: fmt.money(p.remaining, { unit: true }), sub: p.remaining ? `سررسید ${fmt.date(p.due_date)}` : 'تسویه شده', tone: p.remaining ? payState(p)[1] : 'ok' }))].filter(Boolean),
     h('div', { class: 'split' }, tabs([
       { key: 'items', label: 'کالاها', render: () => items },
       seen && { key: 'payments', label: `پرداخت‌ها (${fmt.num(p.payments.length)})`, render: payments },

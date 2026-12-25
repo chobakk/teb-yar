@@ -67,7 +67,7 @@ export const lineAmount = (price, qty) => Math.round((price ?? 0) * (qty ?? 0) /
 export const kv = pairs => h('dl', { class: 'kv' }, pairs.filter(p => p && p[1] !== null && p[1] !== undefined && p[1] !== '').map(([k, v]) => [h('dt', k), h('dd', v)]));
 export const table = (heads, rows) => h('div', { class: 'table-wrap' }, h('table', { class: 'data' }, h('thead', h('tr', heads.map(t => h('th', { scope: 'col' }, t)))), h('tbody', rows.map(r => h('tr', r.map(c => c instanceof HTMLTableCellElement ? c : h('td', c)))))));
 export const num = text => h('td', { class: 'n' }, text);
-export const nameCell = (name, ...notes) => h('div', h('div', name), notes.filter(Boolean).map(n => h('div', { class: 'hint' }, n)));
+export const nameCell = (name, ...notes) => h('div', { style: { minWidth: '170px' } }, h('div', name), notes.filter(Boolean).map(n => h('div', { class: 'hint' }, n)));
 
 /** Batch, dates and serials of a line, as short notes. */
 export const goodsNotes = i => [
@@ -149,6 +149,7 @@ export function payBlock({ optional = false } = {}) {
 }
 
 /** Bar that stays at the bottom of a long form: totals on one side, buttons on the other. */
+/** The button comes first: messages open at the other end and would cover it. */
 export const saveBar = (...children) => h('div', { style: { position: 'sticky', bottom: '-28px', zIndex: 5, display: 'flex', flexWrap: 'wrap', gap: '8px 20px', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', marginBlockStart: '16px', background: 'var(--paper)', borderBlockStart: '1px solid var(--line)' } }, children);
 
 /** F9 saves. Returns the function that removes the shortcut. */

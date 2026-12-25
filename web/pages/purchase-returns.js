@@ -36,6 +36,7 @@ async function returnForm(el, purchaseId, old) {
   const rows = p.items.map(i => {
     const was = mine.get(i.id), left = i.qty - i.returned_qty + (was?.qty ?? 0);
     const r = { i, left, qty: qtyInput({ value: was?.qty, 'aria-label': `تعداد برگشتی ${i.product_name}`, disabled: !left || !!i.track_serial }), amount: h('td', { class: 'n' }) };
+    r.qty.style.maxWidth = '120px';
     if (i.track_serial) {
       const chosen = new Set(was?.serials), offered = i.serials.filter(s => i.serials_in_stock.includes(s) || chosen.has(s));
       r.serials = offered.map(s => { const c = checkbox(s, { value: chosen.has(s), onchange: () => { r.qty.value = r.serials.filter(x => x.checked).length * 1000 || null; } }); c.serial = s; return c; });
@@ -43,7 +44,7 @@ async function returnForm(el, purchaseId, old) {
     return r;
   });
   const body = h('tbody', rows.map(r => h('tr',
-    h('td', { style: { minWidth: '200px' } }, nameCell(r.i.product_name, goodsNotes({ ...r.i, serials: null })[0]), r.serials && (r.serials.length ? h('div', { class: 'toolbar ltr' }, r.serials) : h('div', { class: 'hint' }, 'هیچ سریالی از این ردیف در انبار نیست.'))),
+    h('td', { style: { minWidth: '200px' } }, nameCell(r.i.product_name, goodsNotes({ ...r.i, serials: null })[0]), r.serials && (r.serials.length ? h('div', { class: 'toolbar' }, r.serials) : h('div', { class: 'hint' }, 'هیچ سریالی از این ردیف در انبار نیست.'))),
     num(fmt.qty(r.i.qty)), num(fmt.qty(r.left)), h('td', r.qty), h('td', r.i.base_unit_name), seen && r.amount)));
   const all = button('همه را برگردان', { onclick: () => {
     for (const r of rows) { if (r.serials) { for (const c of r.serials) c.checked = true; r.qty.value = r.serials.length * 1000 || null; } else r.qty.value = r.left || null; }
@@ -97,7 +98,7 @@ async function returnForm(el, purchaseId, old) {
     h('div', { class: 'stack' }, card(null, head),
       card('کالاهای برگشتی', h('div', { class: 'stack' }, h('div', { class: 'table-wrap' }, h('table', { class: 'lines' }, h('thead', h('tr', ['کالا', 'خریده‌شده', 'قابل برگشت', 'تعداد برگشتی', 'واحد', seen && 'مبلغ با مالیات'].filter(Boolean).map(t => h('th', { scope: 'col' }, t)))), body)), h('div', all), problem)),
       seen && card('حساب تأمین‌کننده', h('div', { class: 'stack', style: { maxWidth: '760px' } }, story, refundBox, h('p', { class: 'hint' }, 'اگر پولی پس گرفته نشود، مبلغ اضافه طلب شما می‌ماند و در خرید بعدی قابل استفاده است.')))),
-    saveBar(h('span'), saveBtn));
+    saveBar(saveBtn));
   if (seen) recount().catch(() => {});
   rows.find(r => !r.qty.disabled)?.qty.focus();
   const stopKey = saveKey(save);
@@ -115,8 +116,8 @@ async function detail(el, id) {
   const free = live && seen ? r.total - r.settled - r.receipts.filter(x => x.status === 'posted').reduce((s, x) => s + x.amount, 0) : 0;
   el.append(
     pageHead(`برگشت از خرید ${r.number}`, { sub: [r.supplier_name, fmt.dateLong(r.doc_date)].join('، '), actions: [live && seen && can('purchases.return') && button('ویرایش', { icon: 'edit', onclick: () => go(`#/purchase-returns/${id}/edit`) }), button('چاپ', { icon: 'print', run: () => printReturn(r) }), live && can('purchases.return') && button('ابطال', { icon: 'ban', danger: true, run: undo })] }),
-    !live && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, 'این برگشت باطل شده است.'),
-    seen && live && h('div', { class: 'stats' }, statTile({ label: 'جمع برگشت', value: fmt.money(r.total, { unit: true }) }), statTile({ label: 'کم‌شده از بدهی فاکتورها', value: fmt.money(r.settled, { unit: true }) }), statTile({ label: 'پس‌گرفته', value: fmt.money(r.total - r.settled - free, { unit: true }) }), statTile({ label: 'طلب باقی‌مانده', value: fmt.money(free, { unit: true }), tone: free ? 'warn' : 'ok' })),
+    ...[!live && h('p', { class: 'form-error', style: { marginBlockEnd: '16px' } }, 'این برگشت باطل شده است.'),
+    seen && live && h('div', { class: 'stats' }, statTile({ label: 'جمع برگشت', value: fmt.money(r.total, { unit: true }) }), statTile({ label: 'کم‌شده از بدهی فاکتورها', value: fmt.money(r.settled, { unit: true }) }), statTile({ label: 'پس‌گرفته', value: fmt.money(r.total - r.settled - free, { unit: true }) }), statTile({ label: 'طلب باقی‌مانده', value: fmt.money(free, { unit: true }), tone: free ? 'warn' : 'ok' }))].filter(Boolean),
     h('div', { class: 'split' }, tabs([
       { key: 'items', label: 'کالاها', render: () => table(['کالا', 'تعداد', 'واحد', ...(seen ? ['بهای کالا', 'مالیات'] : [])], r.items.map(i => [nameCell(i.product_name, ...goodsNotes(i)), num(fmt.qty(i.qty)), i.unit_name, ...(seen ? [num(fmt.money(i.net)), num(fmt.money(i.tax))] : [])])) },
       seen && { key: 'money', label: 'پول پس‌گرفته', render: () => r.receipts.length ? table(['دریافت', 'تاریخ', 'روش', 'به', 'مبلغ', ''], r.receipts.map(m => [can('treasury.view') ? h('a', { href: `#/receipts/${m.id}` }, m.number) : m.number, num(fmt.date(m.doc_date)), m.method_name, m.check_number ? `چک ${m.check_number}` : m.fund_name, num(fmt.money(m.amount)), badge(...DOC_STATES[m.status])])) : h('p', { class: 'hint' }, 'بابت این برگشت پولی گرفته نشده است.') },

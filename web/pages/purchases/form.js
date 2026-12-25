@@ -202,7 +202,7 @@ export async function purchaseForm(el, { query = {}, purchase }) {
       card(null, h('div', { class: 'stack' }, head, duplicate)),
       card('کالاها', h('div', { class: 'stack' }, h('div', { style: { maxWidth: '480px' } }, add), nothing, lines)),
       h('div', { class: 'split' }, card('پرداخت', h('div', { class: 'stack' }, settled > 0 && h('p', `تا حالا ${fmt.money(settled, { unit: true })} از این فاکتور تسویه شده است.`), pay, reason && field('دلیل ویرایش', reason, { hint: 'در تاریخچهٔ سند می‌ماند.' }))), totals)),
-    saveBar(h('div', { class: 'toolbar' }, 'مبلغ کل:', grand, rest), saveBtn));
+    saveBar(saveBtn, h('div', { class: 'toolbar' }, 'مبلغ کل:', grand, rest)));
   for (const x of [body, totals]) { x.addEventListener('input', changed); x.addEventListener('change', changed); }
   const stopKey = saveKey(save);
   pay.supplier = supplier.value;

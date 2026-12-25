@@ -150,7 +150,7 @@ func detail(c *core.Ctx) (any, error) {
 	if err := c.CheckBranch(core.I(p, "branch_id")); err != nil {
 		return nil, err
 	}
-	items, err := c.Tx.Rows(`SELECT i.*,x.name AS product_name,x.code AS product_code,x.unit_id AS base_unit_id,x.track_serial,x.track_expiry,x.is_service,u.name AS unit_name,bu.name AS base_unit_name,`+returnedSQL+` AS returned_qty,
+	items, err := c.Tx.Rows(`SELECT i.*,x.name AS product_name,x.code AS product_code,x.unit_id AS base_unit_id,x.track_serial,x.track_expiry,x.is_service,x.sale_price,u.name AS unit_name,bu.name AS base_unit_name,`+returnedSQL+` AS returned_qty,
 		(SELECT COALESCE(SUM(l.qty_left),0) FROM stock_movements m JOIN stock_layers l ON l.movement_id=m.id WHERE m.source_type='purchase' AND m.source_id=i.purchase_id AND m.line_id=i.id) AS left_qty
 		FROM purchase_items i JOIN products x ON x.id=i.product_id JOIN units u ON u.id=i.unit_id JOIN units bu ON bu.id=x.unit_id WHERE i.purchase_id=? ORDER BY i.line_no`, id)
 	if err != nil {
