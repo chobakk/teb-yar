@@ -197,7 +197,7 @@ func saveReturn(c *core.Ctx, id int64) (any, error) {
 		m["number"] = old["number"]
 		err = c.Tx.Update("purchase_returns", id, m)
 	} else {
-		if m["number"], err = c.Next("purchase_return"); err != nil {
+		if m["number"], err = freeNumber(c, "purchase_returns", func() (any, error) { return c.Next("purchase_return") }); err != nil {
 			return nil, err
 		}
 		m["user_id"], m["created_at"] = c.UserID(), c.Stamp()

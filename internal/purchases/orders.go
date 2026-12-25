@@ -90,7 +90,7 @@ func saveOrder(c *core.Ctx, id int64) (any, error) {
 	}
 	m := M{"supplier_id": in.SupplierID, "doc_date": in.DocDate, "expected_date": in.ExpectedDate, "note": strings.TrimSpace(in.Note), "total": total}
 	if old == nil {
-		if m["number"], err = c.Next("purchase_order"); err != nil {
+		if m["number"], err = freeNumber(c, "purchase_orders", func() (any, error) { return c.Next("purchase_order") }); err != nil {
 			return nil, err
 		}
 		m["user_id"], m["created_at"] = c.UserID(), c.Stamp()

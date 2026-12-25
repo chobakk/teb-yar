@@ -10,7 +10,7 @@ func credits(c *core.Ctx, supplier int64) ([]M, error) {
 	rows, err := c.Tx.Rows(`SELECT * FROM (
 		SELECT 'payment' AS by_type,p.id AS by_id,p.number,p.doc_date,p.purpose,CASE WHEN p.source_type='purchase' THEN p.source_id END AS purchase_id,
 			p.amount-COALESCE((SELECT SUM(amount) FROM allocations a WHERE a.by_type='payment' AND a.by_id=p.id),0) AS free
-			FROM payments p WHERE p.status='posted' AND p.party_type='supplier' AND p.party_id=?1 AND p.purpose IN('party','deposit')
+			FROM payments p LEFT JOIN checks k ON k.id=p.check_id WHERE p.status='posted' AND p.party_type='supplier' AND p.party_id=?1 AND p.purpose IN('party','deposit') AND COALESCE(k.status,'') NOT IN('bounced','void')
 		UNION ALL
 		SELECT 'purchase_return',r.id,r.number,r.doc_date,'party',r.purchase_id,
 			r.total-COALESCE((SELECT SUM(amount) FROM allocations a WHERE a.by_type='purchase_return' AND a.by_id=r.id),0)
@@ -20,17 +20,19 @@ func credits(c *core.Ctx, supplier int64) ([]M, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Money the supplier paid back outside a return has used up part of that credit.
+	// Money the supplier paid back outside a return has used up part of that credit, the newest first.
+	var left int64
 	for _, purpose := range []string{"deposit", "party"} {
-		back, err := c.Tx.Int("SELECT SUM(amount) FROM receipts WHERE status='posted' AND party_type='supplier' AND party_id=? AND purpose=? AND source_type<>'purchase_return'", supplier, purpose)
+		back, err := c.Tx.Int("SELECT SUM(r.amount) FROM receipts r LEFT JOIN checks k ON k.id=r.check_id WHERE r.status='posted' AND r.party_type='supplier' AND r.party_id=? AND r.purpose=? AND r.source_type<>'purchase_return' AND COALESCE(k.status,'') NOT IN('bounced','void')", supplier, purpose)
 		if err != nil {
 			return nil, err
 		}
-		for i := len(rows) - 1; i >= 0 && back > 0; i-- {
+		left += back
+		for i := len(rows) - 1; i >= 0 && left > 0; i-- {
 			if core.S(rows[i], "purpose") == purpose {
-				n := min(back, core.I(rows[i], "free"))
+				n := min(left, core.I(rows[i], "free"))
 				rows[i]["free"] = core.I(rows[i], "free") - n
-				back -= n
+				left -= n
 			}
 		}
 	}
@@ -55,24 +57,19 @@ func creditOf(c *core.Ctx) (any, error) {
 	return M{"rows": rows, "total": sum}, err
 }
 
-// useDeposit moves amount of a prepayment from supplier_deposit to the supplier's debt (negative = back). The entry
-// belongs to the payment, so cancelling the payment undoes it as well.
-func useDeposit(c *core.Ctx, p M, payment, amount int64) error {
-	r, err := c.Tx.Row("SELECT number,doc_date,branch_id FROM payments WHERE id=?", payment)
+// useDeposit turns a prepayment into an ordinary payment, as the treasury does when it settles an invoice with one. The
+// entry belongs to the payment, so cancelling the payment undoes it as well.
+func useDeposit(c *core.Ctx, payment int64) error {
+	r, err := c.Tx.Row("SELECT number,amount,branch_id,party_id FROM payments WHERE id=?", payment)
 	if err != nil {
 		return err
 	}
-	date := max(core.S(p, "doc_date"), core.S(r, "doc_date"))
-	if _, err := c.CheckDate(date); err != nil {
-		date = c.Today()
+	sup, amount := core.Party{Type: "supplier", ID: core.I(r, "party_id")}, core.I(r, "amount")
+	if _, err = c.Post(core.Entry{Date: c.Today(), Desc: "تسویهٔ فاکتور با پیش‌پرداخت، پرداخت " + core.JSONInt(core.I(r, "number")), SourceType: "payment", SourceID: payment, BranchID: core.I(r, "branch_id"),
+		Lines: []core.Line{core.Dr("ap", amount, sup), core.Cr("supplier_deposit", amount, sup)}}); err != nil {
+		return err
 	}
-	desc := "تسویهٔ خرید " + core.S(p, "number") + " از پیش‌پرداخت"
-	if amount < 0 {
-		desc = "برگرداندن پیش‌پرداخت از خرید " + core.S(p, "number")
-	}
-	sup := core.Party{Type: "supplier", ID: core.I(p, "supplier_id")}
-	_, err = c.Post(core.Entry{Date: date, Desc: desc, SourceType: "payment", SourceID: payment, BranchID: core.I(p, "branch_id"), Lines: []core.Line{core.Dr("ap", amount, sup), core.Cr("supplier_deposit", amount, sup)}})
-	return err
+	return c.Tx.Update("payments", payment, M{"purpose": "party"})
 }
 
 // applyCredit settles the purchase with up to limit of the supplier's credit; own = only this purchase's own documents.
@@ -98,7 +95,7 @@ func applyCredit(c *core.Ctx, p M, limit int64, own bool) error {
 			return err
 		}
 		if core.S(r, "purpose") == "deposit" {
-			if err := useDeposit(c, p, core.I(r, "by_id"), n); err != nil {
+			if err := useDeposit(c, core.I(r, "by_id")); err != nil {
 				return err
 			}
 		}
@@ -109,8 +106,7 @@ func applyCredit(c *core.Ctx, p M, limit int64, own bool) error {
 
 // release frees up to amount of what settled the purchase, newest first and returns last.
 func release(c *core.Ctx, p M, amount int64) error {
-	rows, err := c.Tx.Rows(`SELECT a.*,COALESCE(m.purpose,'') AS purpose FROM allocations a LEFT JOIN payments m ON a.by_type='payment' AND m.id=a.by_id
-		WHERE a.doc_type='purchase' AND a.doc_id=? ORDER BY a.by_type='purchase_return',a.id DESC`, p["id"])
+	rows, err := c.Tx.Rows("SELECT * FROM allocations WHERE doc_type='purchase' AND doc_id=? ORDER BY by_type='purchase_return',id DESC", p["id"])
 	if err != nil {
 		return err
 	}
@@ -126,11 +122,6 @@ func release(c *core.Ctx, p M, amount int64) error {
 		}
 		if err != nil {
 			return err
-		}
-		if core.S(r, "purpose") == "deposit" {
-			if err := useDeposit(c, p, core.I(r, "by_id"), -n); err != nil {
-				return err
-			}
 		}
 		amount -= n
 	}

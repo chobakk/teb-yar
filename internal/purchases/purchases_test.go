@@ -251,6 +251,29 @@ func TestCreate(t *testing.T) {
 	s.books()
 }
 
+func TestNumbersInUseAreSkipped(t *testing.T) {
+	s := newShop(t, "average")
+	p := s.buy([]M{item(s.p1, 5, 100)})
+	s.buy([]M{item(s.p1, 5, 100)})
+	ret := M{"purchase_id": p.ID, "doc_date": today, "reason": "x", "items": []M{{"purchase_item_id": p.Items[0].ID, "qty": 1000}}}
+	ord := s.doc([]M{{"product_id": s.p1, "qty": 1000}})
+	s.tc.Do("POST", "/api/purchase-returns", ret, 200, nil)
+	s.tc.Do("POST", "/api/purchase-orders", ord, 200, nil)
+	s.do(func(c *core.Ctx) error { // the admin sets the next number back
+		_, err := c.Tx.Exec("UPDATE sequences SET value=0 WHERE name IN('purchase','purchase_return','purchase_order')")
+		return err
+	})
+	if n := s.buy([]M{item(s.p1, 1, 100)}).Number; n != "3" {
+		t.Error("purchase number", n)
+	}
+	var out struct{ Number int64 }
+	s.tc.Do("POST", "/api/purchase-returns", ret, 200, &out)
+	s.eq("return number", out.Number, 2)
+	s.tc.Do("POST", "/api/purchase-orders", ord, 200, &out)
+	s.eq("order number", out.Number, 2)
+	s.books()
+}
+
 func TestQuote(t *testing.T) {
 	s := newShop(t, "average")
 	s.buy([]M{item(s.p1, 1, 1)}, M{"supplier_invoice_no": "5"})
@@ -403,10 +426,11 @@ func TestCreditAndPayLater(t *testing.T) {
 	})
 	p := s.buy([]M{item(s.p1, 1, 800)}, M{"use_credit": 5000})
 	s.eq("remaining", p.Remaining, 0)
-	s.eq("deposit left", s.bal("supplier_deposit"), 200)
+	s.eq("the rest is ordinary credit", s.bal("ap"), 200)
+	s.eq("deposit", s.bal("supplier_deposit"), 0)
 	s.books()
 	s.edit(p, 200, []M{item(s.p1, 1, 500, kept(p, 0))})
-	s.eq("deposit left", s.bal("supplier_deposit"), 500)
+	s.eq("credit", s.bal("ap"), 500)
 	s.books()
 	q := s.buy([]M{item(s.p1, 1, 900)}, M{"use_credit": 100})
 	path := fmt.Sprintf("/api/purchases/%d/payments", q.ID)
@@ -415,7 +439,7 @@ func TestCreditAndPayLater(t *testing.T) {
 	has(t, s.tc.Do("POST", path, M{"doc_date": today, "payments": []M{cash(101)}}, 400, nil), "بیشتر است")
 	s.books()
 	s.voidDoc("purchases", p.ID, 200)
-	s.eq("deposit free again", s.bal("supplier_deposit"), 500)
+	s.eq("credit against the open 100", s.bal("ap"), 400)
 	s.books()
 	s.do(func(c *core.Ctx) error { return c.VoidMoney("payment", deposit, "اشتباه") })
 	s.eq("the second invoice is open again", s.get(q.ID).Remaining, 600)

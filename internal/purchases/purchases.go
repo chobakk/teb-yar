@@ -246,6 +246,20 @@ func checkHeader(c *core.Ctx, in *input, self int64, oldSupplier int64) (int64, 
 	return c.WarehouseBranch(in.WarehouseID)
 }
 
+// freeNumber takes numbers from next until one is not used in table: the pattern and the next number are settings, so a
+// number may come up again.
+func freeNumber(c *core.Ctx, table string, next func() (any, error)) (any, error) {
+	for {
+		n, err := next()
+		if err != nil {
+			return nil, err
+		}
+		if used, err := c.Tx.Int("SELECT COUNT(*) FROM "+table+" WHERE number=?", n); err != nil || used == 0 {
+			return n, err
+		}
+	}
+}
+
 func header(c *core.Ctx, in *input, t totals, branch int64) M {
 	return M{"supplier_invoice_no": in.SupplierInvoiceNo, "doc_date": in.DocDate, "supplier_id": in.SupplierID, "order_id": nullID(in.OrderID), "branch_id": branch, "warehouse_id": in.WarehouseID,
 		"gross": t.Gross, "item_discount": t.ItemDiscount, "invoice_discount": t.InvoiceDiscount, "tax": t.Tax, "freight": t.Freight, "other_cost": t.OtherCost, "total": t.Total,
@@ -266,13 +280,10 @@ func create(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	m := header(c, &in, t, branch)
-	for taken := int64(1); taken > 0; { // skips numbers used before the pattern was changed
-		if m["number"], err = c.DocNumber("purchase", c.Setting("purchase_number_format"), in.DocDate); err != nil {
-			return nil, err
-		}
-		if taken, err = c.Tx.Int("SELECT COUNT(*) FROM purchases WHERE number=?", m["number"]); err != nil {
-			return nil, err
-		}
+	if m["number"], err = freeNumber(c, "purchases", func() (any, error) {
+		return c.DocNumber("purchase", c.Setting("purchase_number_format"), in.DocDate)
+	}); err != nil {
+		return nil, err
 	}
 	m["user_id"], m["created_at"] = c.UserID(), c.Stamp()
 	id, err := c.Tx.Insert("purchases", m)

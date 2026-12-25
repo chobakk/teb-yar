@@ -312,14 +312,14 @@ func detailReturn(c *core.Ctx) (any, error) {
 	if err := c.CheckBranch(core.I(r, "branch_id")); err != nil {
 		return nil, err
 	}
-	items, err := c.Tx.Rows(`SELECT i.*,x.name AS product_name,x.code AS product_code,u.name AS unit_name FROM purchase_return_items i JOIN products x ON x.id=i.product_id JOIN units u ON u.id=x.unit_id WHERE i.return_id=? ORDER BY i.id`, id)
+	items, err := c.Tx.Rows(`SELECT i.*,x.name AS product_name,x.code AS product_code,x.is_service,x.track_serial,u.name AS unit_name FROM purchase_return_items i JOIN products x ON x.id=i.product_id JOIN units u ON u.id=x.unit_id WHERE i.return_id=? ORDER BY i.id`, id)
 	if err != nil {
 		return nil, err
 	}
 	decodeSerials(items)
 	r["receipts"] = []M{}
 	if c.Can("products.cost") {
-		if r["receipts"], err = c.Tx.Rows(`SELECT m.id,m.number,m.doc_date,m.amount,m.method,k.name AS method_name,m.fund_type,m.fund_id,m.tracking_no,m.status,COALESCE(b.name,a.name,'') AS fund_name FROM receipts m JOIN payment_methods k ON k.key=m.method
+		if r["receipts"], err = c.Tx.Rows(`SELECT m.id,m.number,m.doc_date,m.amount,m.method,k.name AS method_name,m.fund_type,m.fund_id,m.tracking_no,m.status,COALESCE(b.name,a.name,'') AS fund_name,ch.number AS check_number,ch.due_date AS check_due_date,ch.bank_name AS check_bank_name,ch.bank_branch AS check_bank_branch,ch.owner_name AS check_owner_name,ch.sayad_id AS check_sayad_id FROM receipts m JOIN payment_methods k ON k.key=m.method LEFT JOIN checks ch ON ch.id=m.check_id
 			LEFT JOIN cashboxes b ON m.fund_type='cashbox' AND b.id=m.fund_id LEFT JOIN bank_accounts a ON m.fund_type='bank' AND a.id=m.fund_id WHERE m.source_type='purchase_return' AND m.source_id=? ORDER BY m.id`, id); err != nil {
 			return nil, err
 		}
