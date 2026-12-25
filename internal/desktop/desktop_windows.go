@@ -59,7 +59,18 @@ func Run(address, title, dataDir string) error {
 	if err := shellOpen(address); err != nil {
 		return fmt.Errorf("مرورگری برای نمایش برنامه پیدا نشد: %w", err)
 	}
-	MessageBox(title, "برنامه در مرورگر شما باز شد.\n\nتا پایان کار این پنجره را نبندید؛ با بستن آن (دکمه OK) برنامه بسته می‌شود.")
+	done := make(chan struct{}, 2)
+	setQuit(func() {
+		select {
+		case done <- struct{}{}:
+		default: // already ending
+		}
+	})
+	go func() {
+		MessageBox(title, "برنامه در مرورگر شما باز شد.\n\nتا پایان کار این پنجره را نبندید؛ با بستن آن (دکمه OK) برنامه بسته می‌شود.")
+		done <- struct{}{}
+	}()
+	<-done
 	return nil
 }
 
@@ -150,6 +161,7 @@ func runWebView(address, title, dataDir string) bool {
 		hwnd := uintptr(w.Window())
 		setSmallIcon(hwnd)
 		setShow(func() { raise(hwnd) })
+		setQuit(w.Destroy) // posts WM_CLOSE, the same as the user closing the window
 		w.Bind("tebyarOpenExternal", openExternal)
 		w.Init(externalLinks)
 		w.Navigate(address)
@@ -217,6 +229,7 @@ func runBrowser(exe, address, dataDir string) error {
 	}
 	pid := uint32(cmd.Process.Pid)
 	setShow(func() { raise(windowOf(pid)) })
+	setQuit(func() { cmd.Process.Kill() })
 	cmd.Wait() // the browser's exit code says nothing about our window
 	return nil
 }

@@ -9,10 +9,26 @@ var Hooks = struct {
 	OpenPath         func(path string) error
 	DefaultBackupDir func() string
 	Quit             func() // closes the window so that the program ends normally
-	Restart          func() // starts the new version, then quits
+	Restart          func() // closes the window; the new version starts after the data is closed
 }{}
 
-func Register(a *core.App) {}
+func Register(a *core.App) {
+	registerUsers(a)
+	registerRoles(a)
+	registerSettings(a)
+	registerPlaces(a)
+	registerBackup(a)
+	registerUpdate(a)
+	registerActivity(a)
+}
 
-// AutoBackup makes the automatic backup if one is due (kind: start, exit, before-update). Never panics; failures are logged and returned.
-func AutoBackup(a *core.App, kind string) error { return nil }
+// changes keeps only the fields that differ, so that the audit trail shows what was changed.
+func changes(before, after core.M) (core.M, core.M) {
+	b, a := core.M{}, core.M{}
+	for k, v := range after {
+		if before[k] != v {
+			b[k], a[k] = before[k], v
+		}
+	}
+	return b, a
+}
