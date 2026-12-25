@@ -80,6 +80,17 @@ func (c *Ctx) periodOf(date string) (id int64, open bool, err error) {
 	}
 	y, _, _ := Jalali(date)
 	from, to := JalaliYearRange(y)
+	// Fill only the free days around periods the user defined, so that a date never belongs to two periods.
+	near, err := c.Tx.Row(`SELECT (SELECT MAX(end_date) FROM fiscal_periods WHERE end_date<?1) AS prev, (SELECT MIN(start_date) FROM fiscal_periods WHERE start_date>?1) AS next`, date)
+	if err != nil {
+		return 0, false, err
+	}
+	if p := S(near, "prev"); p >= from {
+		from = AddDays(p, 1)
+	}
+	if n := S(near, "next"); n != "" && n <= to {
+		to = AddDays(n, -1)
+	}
 	id, err = c.Tx.Insert("fiscal_periods", M{"name": fmt.Sprintf("سال مالی %d", y), "start_date": from, "end_date": to})
 	return id, true, err
 }
