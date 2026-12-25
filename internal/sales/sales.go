@@ -228,6 +228,9 @@ func voidSale(c *core.Ctx) (any, error) {
 					return nil, err
 				}
 			}
+			if err := cashOK(c, u.receipts); err != nil {
+				return nil, err
+			}
 		}
 		if _, err := c.Tx.Exec("UPDATE installments SET status='void' WHERE sale_id=?", id); err != nil {
 			return nil, err

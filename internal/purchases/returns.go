@@ -150,6 +150,17 @@ func undoReturn(c *core.Ctx, r M, reason string) error {
 	return c.ReverseDoc("purchase_return", id, reason, core.ReverseOpts{})
 }
 
+// refundsOK makes sure that the refunds taken back leave no cash box negative.
+func refundsOK(c *core.Ctx, id int64) error {
+	rows, err := c.Tx.Rows("SELECT id FROM receipts WHERE source_type='purchase_return' AND source_id=?", id)
+	for _, r := range rows {
+		if err := c.CashOK("receipt", core.I(r, "id")); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
 func saveReturn(c *core.Ctx, id int64) (any, error) {
 	var in returnInput
 	if err := c.Bind(&in); err != nil {
@@ -211,6 +222,9 @@ func saveReturn(c *core.Ctx, id int64) (any, error) {
 	}
 	m["id"] = id
 	if err := postReturn(c, p, m, &in, old); err != nil {
+		return nil, err
+	}
+	if err := refundsOK(c, id); err != nil {
 		return nil, err
 	}
 	now, err := loadReturn(c, id)
@@ -315,6 +329,9 @@ func voidReturn(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	if err := undoReturn(c, r, in.Reason); err != nil {
+		return nil, err
+	}
+	if err := refundsOK(c, id); err != nil {
 		return nil, err
 	}
 	summary := "ابطال برگشت شمارهٔ " + core.JSONInt(core.I(r, "number")) + ": " + in.Reason

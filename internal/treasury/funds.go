@@ -187,7 +187,7 @@ func saveOpening(c *core.Ctx, in fundIn, id int64) error {
 			return err
 		}
 	}
-	return cashOK(c, "fund_opening", src)
+	return c.CashOK("fund_opening", src)
 }
 
 func canClose(c *core.Ctx, typ string, id int64) error {
@@ -428,7 +428,7 @@ func editTransfer(c *core.Ctx) (any, error) {
 		return nil, err
 	}
 	c.Audit("edit", "fund_transfer", id, fmt.Sprintf("ویرایش انتقال وجه شمارهٔ %d", core.I(r, "number")), r, m)
-	return core.M{"id": id}, cashOK(c, "fund_transfer", id)
+	return core.M{"id": id}, c.CashOK("fund_transfer", id)
 }
 
 func voidTransfer(c *core.Ctx) (any, error) {
@@ -447,5 +447,5 @@ func voidTransfer(c *core.Ctx) (any, error) {
 	if err := c.Tx.Update("fund_transfers", id, core.M{"status": "void"}); err != nil {
 		return nil, err
 	}
-	return core.M{"id": id}, cashOK(c, "fund_transfer", id)
+	return core.M{"id": id}, c.CashOK("fund_transfer", id)
 }

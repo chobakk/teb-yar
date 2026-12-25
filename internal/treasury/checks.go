@@ -416,7 +416,7 @@ func undoCheck(c *core.Ctx) (any, error) {
 	if err := c.Tx.Update("checks", id, up); err != nil {
 		return nil, err
 	}
-	return core.M{"id": id}, cashOK(c, "check_event", evID)
+	return core.M{"id": id}, c.CashOK("check_event", evID)
 }
 
 func undoUnpay(c *core.Ctx, ch core.M, evID int64, kind string, docID int64, back string) error {
