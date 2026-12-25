@@ -269,6 +269,7 @@ export function tabs(items, { value = items[0]?.key, onchange } = {}) {
   function select(key, silent) {
     value = key;
     items.forEach((t, i) => { heads[i].setAttribute('aria-selected', t.key === key); heads[i].tabIndex = t.key === key ? 0 : -1; });
+    requestAnimationFrame(() => heads.find(b => b.tabIndex === 0)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })); // tabs overflow sideways on phones
     const fresh = !panels.has(key);
     if (fresh) { panels.set(key, h('div', { role: 'tabpanel', 'aria-labelledby': `${base}-${key}` })); box.append(panels.get(key)); }
     for (const [k, p] of panels) p.hidden = k !== key;
