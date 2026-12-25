@@ -62,13 +62,6 @@ export function askSerials({ name, inbound, value = [], available = [], count })
   });
 }
 
-/** onScan of the kit that also keeps a focused picker closed: the scan ran through it and would open its list. */
-export const pageScan = handler => onScan(code => {
-  const a = document.activeElement;
-  if (a?.getAttribute('role') === 'combobox') { a.blur(); a.focus(); }
-  return handler(code);
-});
-
 /**
  * Grid of goods with a product box and barcode scanning. o:
  *  mode      'in' (goods enter: cost, batch, expiry), 'out' (goods leave: choice of batch), 'adjust' (either, per line), 'plain' (quantity only), 'lend' (quantity only, with the stock that is not lent out yet)
@@ -183,7 +176,7 @@ export function goodsGrid({ mode, warehouse, items = [] }) {
     l.box.scrollIntoView({ block: 'nearest' });
   }
   let queue = Promise.resolve();
-  el.stop = pageScan(code => {
+  el.stop = onScan(code => {
     queue = queue.then(() => scan(code)).catch(report);
   });
   el.refresh = async () => { for (const l of lines) { const was = l.info; l.info = await loadInfo(was.product_id); if (inbound(l) === false) l.was = 0; redraw(l); } };

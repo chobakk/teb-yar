@@ -13,6 +13,7 @@ function compact(v, format) {
   return fmt.num(Math.round(n / k * 100) / 100) + name;
 }
 function ticks(min, max) {
+  if (min === max) max = min + 1; // all zero
   const raw = (max - min || 1) / 4, k = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find(m => m * k >= raw) * k;
   const out = [];
   for (let i = Math.floor(min / step); i <= Math.ceil(max / step); i++) out.push(i * step);

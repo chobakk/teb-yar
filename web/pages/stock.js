@@ -1,5 +1,5 @@
-import { h, api, fmt, can, go, button, card, field, form, filterBar, dataTable, pageHead, tabs, statTile, badge, picker, dateRange, qtyInput, toast, lookup, searchProducts, state } from '../ui.js';
-import { KINDS, docLink, productLink, kv, scanProduct, pageScan } from './stock-lines.js';
+import { h, onScan, api, fmt, can, go, button, card, field, form, filterBar, dataTable, pageHead, tabs, statTile, badge, picker, dateRange, qtyInput, toast, lookup, searchProducts, state } from '../ui.js';
+import { KINDS, docLink, productLink, kv, scanProduct } from './stock-lines.js';
 
 const STOCK = { ok: ['موجود', 'ok'], low: ['رو به اتمام', 'warn'], out: ['ناموجود', 'bad'] };
 const money = () => can('products.cost');
@@ -195,7 +195,7 @@ export default { title: 'موجودی انبار', render(el, { query }) {
   const view = tabs(TABS.map(([key, label, run]) => ({ key, label, render: async panel => { scan[key] = await run(panel, key === first ? query : {}); if (view?.value === key || !view) onCode = scan[key]; } })),
     { value: first, onchange: key => { onCode = scan[key]; history.replaceState(null, '', link({ tab: key })); } });
   el.append(pageHead('موجودی انبار', { actions: [can('stock.docs') && { label: 'سند انبار', icon: 'plus', run: () => go('#/stock-docs') }, can('stock.count') && { label: 'انبارگردانی', icon: 'check', run: () => go('#/stock-count') }].filter(Boolean) }), view);
-  return pageScan(async code => { // a scan opens the kardex of that product, or goes to the tab that waits for one
+  return onScan(async code => { // a scan opens the kardex of that product, or goes to the tab that waits for one
     try {
       if (onCode) return await onCode(code);
       const hit = await scanProduct(code);

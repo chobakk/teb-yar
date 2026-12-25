@@ -322,6 +322,7 @@ export function onScan(handler) {
       if (code.length < 4 || gap > 90 || (e.timeStamp - first) / code.length > 45 || topDialog() !== scope || typed?.closest?.('[data-noscan]')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (before !== undefined && typed.isConnected) { rawValue(typed, before); typed.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (typed.getAttribute?.('role') === 'combobox') { typed.blur(); typed.focus(); } // drops the picker search the scan started
       handler(code.trim());
       return;
     }

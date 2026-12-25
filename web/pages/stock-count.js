@@ -1,5 +1,5 @@
-import { h, api, fmt, can, go, button, card, field, form, filterBar, dataTable, pageHead, tabs, statTile, badge, modal, confirmBox, picker, qtyInput, select, textInput, dateInput, toast, lookup, enterNext, newRequestId, searchProducts, jalali, norm, historyBox } from '../ui.js';
-import { askSerials, goodsTable, kv, printDocument, productLink, scanProduct, statusBadge, STATUS, pageScan } from './stock-lines.js';
+import { h, onScan, api, fmt, can, go, button, card, field, form, filterBar, dataTable, pageHead, tabs, statTile, badge, modal, confirmBox, picker, qtyInput, select, textInput, dateInput, toast, lookup, enterNext, newRequestId, searchProducts, jalali, norm, historyBox } from '../ui.js';
+import { askSerials, goodsTable, kv, printDocument, productLink, scanProduct, statusBadge, STATUS } from './stock-lines.js';
 
 const money = () => can('products.cost');
 
@@ -117,7 +117,7 @@ function count(el, d) {
     return r;
   }
   let queue = Promise.resolve();
-  const stopScan = pageScan(code => { queue = queue.then(async () => {
+  const stopScan = onScan(code => { queue = queue.then(async () => {
     const hit = await scanProduct(code);
     if (!hit) return toast(`کالایی با بارکد ${code} پیدا نشد.`, 'error');
     if (hit.product.is_service) return toast(`«${hit.product.name}» خدمات است و شمارش نمی‌شود.`, 'error');

@@ -346,12 +346,13 @@ const presetRange = key => {
   if (key === 'today') return [today, today];
   if (key === 'week') { const from = jalali.addDays(today, -jalali.weekday(today)); return [from, jalali.addDays(from, 6)]; }
   if (key === 'month') return jalali.monthRange(jy, jm);
+  if (key === 'lastmonth') return jm > 1 ? jalali.monthRange(jy, jm - 1) : jalali.monthRange(jy - 1, 12);
   if (key === 'year') return jalali.yearRange(jy);
   return ['', ''];
 };
-/** Period choice. o.value: 'today|week|month|year|custom|all' or {from,to}. .value = {from,to} (ISO, or '' when open); .preset = the chosen key. */
+/** Period choice. o.value: 'today|week|month|lastmonth|year|custom|all' or {from,to}. .value = {from,to} (ISO, or '' when open); .preset = the chosen key. */
 export function dateRange({ value = 'month', onchange } = {}) {
-  const preset = select([['today', 'امروز'], ['week', 'این هفته'], ['month', 'این ماه'], ['year', 'امسال'], ['all', 'همه تاریخ‌ها'], ['custom', 'بازه دلخواه']].map(([v, label]) => ({ value: v, label })), { 'aria-label': 'بازه زمانی' });
+  const preset = select([['today', 'امروز'], ['week', 'این هفته'], ['month', 'این ماه'], ['lastmonth', 'ماه قبل'], ['year', 'امسال'], ['all', 'همه تاریخ‌ها'], ['custom', 'بازه دلخواه']].map(([v, label]) => ({ value: v, label })), { 'aria-label': 'بازه زمانی' });
   const from = dateInput({ 'aria-label': 'از تاریخ' }), to = dateInput({ 'aria-label': 'تا تاریخ' });
   const span = h('span', { class: 'range-custom' }, 'از', from, 'تا', to), el = h('div', { class: 'date-range' }, preset, span);
   const apply = () => { span.hidden = preset.value !== 'custom'; if (span.hidden) [from.value, to.value] = presetRange(preset.value); };
