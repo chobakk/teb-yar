@@ -1,5 +1,5 @@
 // dataTable.
-import { fmt, norm } from './format.js';
+import { fmt, norm, moneyUnit } from './format.js';
 import { h, icon, button, badge, menu, emptyState, errorPanel, busy } from './dom.js';
 import { exportCSV, exportXLSX, printHTML, printHeader, plainTable } from './print.js';
 
@@ -19,6 +19,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
   actions = actions.filter(Boolean);
   let all = rows, total = rows.length, sums = null, page = 0, sort = null, dir = 1, seq = 0;
   const complete = () => !load || total <= all.length;
+  const hasMoney = columns.some(c => c.type === 'money');
   const count = h('span', { class: 'table-count' });
   const name = exportName ?? title;
   const exportBtn = name && button('خروجی', { icon: 'download', ghost: true, 'aria-haspopup': 'menu', onclick: () => menu(exportBtn, [
@@ -85,7 +86,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
     tfoot.replaceChildren(...(summed ? [h('tr', columns.map((c, i) => c.sum ? h('td', { class: `n ${totalOf(c) < 0 ? 'neg' : ''}` }, cellText(totalOf(c), c.type)) : h('td', i === 0 ? 'جمع کل' : '')), actions.length ? h('td') : null)] : []));
     wrap.hidden = !all.length;
     state.replaceChildren(...(all.length ? [] : [empty instanceof Node ? empty : emptyState(empty)]));
-    count.textContent = total ? `${fmt.num(total)} مورد` : '';
+    count.textContent = total ? `${fmt.num(total)} مورد${hasMoney ? ` · مبالغ به ${moneyUnit()}` : ''}` : '';
     const step = (label, name, to) => button('', { icon: name, ghost: true, title: label, disabled: to < 0 || to >= pages || to === page, onclick: () => turn(to) });
     pager.hidden = pages < 2;
     pager.replaceChildren(step('صفحه اول', 'chevron-right', 0), button('قبلی', { ghost: true, disabled: page === 0, onclick: () => turn(page - 1) }), h('span', `صفحه ${fmt.num(page + 1)} از ${fmt.num(pages)}`),
@@ -138,7 +139,7 @@ export function dataTable({ columns, rows = [], load, pageSize = 50, onrow, acti
   async function print() {
     const cols = columns.filter(exportable), data = await dump();
     const foot = cols.some(c => c.sum) ? cols.map((c, i) => c.sum ? totalOf(c) : i ? '' : 'جمع کل') : null;
-    await printHTML({ title: name, landscape: landscape ?? cols.length > 7, body: h('div', printHeader(), h('h1', name), plainTable(cols, data, foot)) });
+    await printHTML({ title: name, landscape: landscape ?? cols.length > 7, body: h('div', printHeader(), h('h1', name), hasMoney && h('p', { class: 'print-note' }, `مبالغ به ${moneyUnit()}`), plainTable(cols, data, foot)) });
   }
 
   el.reload = ({ keepPage = false } = {}) => { if (!keepPage) page = 0; if (load) return fetchRows(); draw(); return Promise.resolve(); };

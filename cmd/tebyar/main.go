@@ -47,11 +47,13 @@ func main() {
 }
 
 func run(dbPath string, port int, webDir string, useDemo bool) error {
-	release, first := desktop.SingleInstance("TebYar")
-	if !first {
-		return nil
+	if dbPath == "" { // a custom database path is for development, where several copies may run
+		release, first := desktop.SingleInstance("TebYar")
+		if !first {
+			return nil
+		}
+		defer release()
 	}
-	defer release()
 	update.CleanupOld()
 	if dbPath == "" {
 		exe, err := os.Executable()

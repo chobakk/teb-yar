@@ -1,10 +1,8 @@
 // Printing, Excel/CSV export and barcodes.
-import { state, fmt, csvText, code128, latin } from './format.js';
+import { state, fmt, jalali, csvText, code128, latin } from './format.js';
 import { h, svg } from './dom.js';
 import { api, saveBlob } from './api.js';
 import { cellText } from './table.js';
-
-const today = () => fmt.dateTime(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().replace('T', ' '));
 
 /** Shop logo as an object URL; the built-in logo when none is set. */
 export const logoUrl = async () => {
@@ -61,7 +59,7 @@ export async function printHTML({ title = '', body, paper = state.settings.print
 }
 
 const asArrays = (columns, rows) => rows.map(r => Array.isArray(r) ? r : columns.map(c => r[c.key]));
-const fileName = name => String(name).replace(/[\\/:*?"<>|]/g, ' ').trim() + ' ' + fmt.date(today() && new Date().toLocaleDateString('en-CA')).replaceAll('/', '-');
+const fileName = name => String(name).replace(/[\\/:*?"<>|]/g, ' ').trim() + ' ' + fmt.date(jalali.today()).replaceAll('/', '-');
 /** columns: [{key,label,type}]; rows: arrays in column order, or objects read by key. Cells are wire values (rial, thousandths, ISO dates); the server formats them by type. */
 export const exportXLSX = (name, columns, rows) => api.download('/api/export/xlsx', null, `${fileName(name)}.xlsx`,
   { body: { name, title: name, columns: columns.map(c => ({ label: c.label, type: ['node', 'badge'].includes(c.type) ? 'text' : c.type ?? 'text' })), rows: asArrays(columns, rows) } });

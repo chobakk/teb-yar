@@ -96,30 +96,43 @@ func (l startLog) Write(p []byte) (int, error) {
 	return l.next.Write(p)
 }
 
-// runWebView reports false when WebView2 could not start and a fallback is needed.
-func runWebView(address, title, dataDir string) bool {
+// guarded calls start and then run on one thread of their own, because a window
+// belongs to the thread that made it. It reports false when start failed, by
+// runtime.Goexit or by log.Fatal: go-webview2 ends the whole process that way when
+// the WebView2 runtime is broken, but its log line comes first and stops it here.
+func guarded(start, run func()) bool {
 	result := make(chan bool, 1)
 	go func() {
-		runtime.LockOSThread() // the window belongs to this thread and dies with it
+		runtime.LockOSThread()
 		ok := false
 		defer func() { result <- ok }()
-
-		// go-webview2 ends the whole process with log.Fatal when the runtime is broken.
-		// Its log line arrives first, on this goroutine: leave here and use the fallback.
-		logTo := log.Writer()
-		defer log.SetOutput(logTo)
-		log.SetOutput(startLog{windows.GetCurrentThreadId(), logTo})
-
-		// Closing the window before WebView2 is ready makes go-webview2 use a nil pointer.
-		started := false
-		defer func() {
-			if !started && recover() != nil {
-				ok = true
-			}
+		func() {
+			logTo := log.Writer()
+			defer log.SetOutput(logTo)
+			log.SetOutput(startLog{windows.GetCurrentThreadId(), logTo})
+			// go-webview2 uses a nil pointer when the user closes the window before
+			// WebView2 is ready. That is a normal end, not a failure.
+			defer func() {
+				if recover() != nil {
+					ok = true
+				}
+			}()
+			start()
 		}()
+		if !ok {
+			run()
+			ok = true
+		}
+	}()
+	return <-result
+}
 
+// runWebView reports false when WebView2 could not start and a fallback is needed.
+func runWebView(address, title, dataDir string) bool {
+	var w webview2.WebView
+	return guarded(func() {
 		dpi, _, _ := procGetDpiForSystem.Call()
-		w := webview2.NewWithOptions(webview2.WebViewOptions{
+		w = webview2.NewWithOptions(webview2.WebViewOptions{
 			DataPath:  filepath.Join(dataDir, "webview"),
 			AutoFocus: true,
 			WindowOptions: webview2.WindowOptions{
@@ -131,11 +144,9 @@ func runWebView(address, title, dataDir string) bool {
 			},
 		})
 		if w == nil {
-			return
+			runtime.Goexit()
 		}
-		started = true
-		log.SetOutput(logTo)
-
+	}, func() {
 		hwnd := uintptr(w.Window())
 		setSmallIcon(hwnd)
 		setShow(func() { raise(hwnd) })
@@ -145,9 +156,7 @@ func runWebView(address, title, dataDir string) bool {
 		procShowWindow.Call(hwnd, windows.SW_SHOWMAXIMIZED)
 		procSetForegroundWindow.Call(hwnd)
 		w.Run()
-		ok = true
-	}()
-	return <-result
+	})
 }
 
 // setSmallIcon loads the hand-made 16 px image; go-webview2 would scale the large one down.
