@@ -22,3 +22,19 @@ func TestExportXLSX(t *testing.T) {
 		t.Fatalf("row = %q", got)
 	}
 }
+
+func TestHistoryHidesCosts(t *testing.T) {
+	a := coretest.New(t)
+	coretest.Must(t, a, func(c *core.Ctx) error {
+		if _, err := c.AddUser("seller", "seller", nil); err != nil {
+			return err
+		}
+		return c.SaveVersion("sale", 1, 1, core.M{"cost": 77}, "")
+	})
+	for user, want := range map[string]bool{"admin": true, "seller": false} {
+		body := coretest.Login(t, a, user, "secret1").Do("GET", "/api/history?doc_type=sale&doc_id=1", nil, 200, nil)
+		if strings.Contains(body, "77") != want {
+			t.Errorf("%s: %s", user, body)
+		}
+	}
+}

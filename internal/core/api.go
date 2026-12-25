@@ -338,6 +338,11 @@ func history(c *Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !c.Can("products.cost") { // earlier versions hold purchase prices
+		for _, v := range vs {
+			v["snapshot"] = nil
+		}
+	}
 	as, err := c.Tx.Rows("SELECT at,username,action,summary FROM audit_logs WHERE entity=? AND entity_id=? ORDER BY id DESC LIMIT 200", t, id)
 	return M{"versions": vs, "audit": as}, err
 }
