@@ -76,5 +76,5 @@ export function barcodeSVG(value, { height = 48, module = 1.5, text = true } = {
   [...bars].forEach((c, i) => { if (i % 2 === 0) d += `M${x} 0h${c}v${height}h-${c}z`; x += +c; });
   return svg('svg', { class: 'barcode', width: total * module, height: height + label, viewBox: `0 0 ${total * module} ${height + label}`, role: 'img', 'aria-label': `بارکد ${latin(value)}`, 'shape-rendering': 'crispEdges' },
     svg('path', { d, transform: `scale(${module} 1)` }),
-    text && svg('text', { x: total * module / 2, y: height + 12, 'text-anchor': 'middle', 'font-size': 12, direction: 'ltr' }, latin(value)));
+    text && svg('text', { x: total * module / 2, y: height + 12, 'text-anchor': 'middle', 'font-size': 12, 'font-family': 'Arial, sans-serif', direction: 'ltr' }, latin(value)));
 }

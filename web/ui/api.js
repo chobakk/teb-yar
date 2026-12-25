@@ -83,3 +83,9 @@ const party = r => [r.code, r.phone, r.balance ? `مانده ${fmt.money(r.balan
 export const searchProducts = (q, o) => pick('products', q, o, r => [r.code, `${fmt.money(r.sale_price, { unit: true })}`, r.is_service ? 'خدمت' : `موجودی ${fmt.qty(r.stock)} ${r.unit_name ?? ''}`].join(' · '));
 export const searchCustomers = (q, o) => pick('customers', q, o, party);
 export const searchSuppliers = (q, o) => pick('suppliers', q, o, party);
+
+/** Merges saved settings into state.settings and refreshes the shop name in the frame; the settings page calls it after saving. */
+export function applySettings(settings) {
+  Object.assign(state.settings, settings);
+  window.dispatchEvent(new Event('settingschange'));
+}
