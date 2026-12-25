@@ -327,16 +327,16 @@ func counter(doc core.M, amount int64) core.Line {
 	p := core.Party{Type: core.S(doc, "party_type"), ID: core.I(doc, "party_id")}
 	deposit := core.S(doc, "purpose") == "deposit"
 	switch {
+	case core.S(doc, "purpose") == "other":
+		l := core.Dr("", amount, p)
+		l.AccountID = core.I(doc, "account_id")
+		return l
 	case p.Type == "supplier" && deposit:
 		return core.Dr("supplier_deposit", amount, p)
 	case p.Type == "supplier":
 		return core.Dr("ap", amount, p)
 	case deposit:
 		return core.Dr("customer_deposit", amount, p)
-	case p.ID == 0 && core.I(doc, "account_id") != 0:
-		l := core.Dr("", amount)
-		l.AccountID = core.I(doc, "account_id")
-		return l
 	}
 	return core.Dr("ar", amount, p)
 }
@@ -351,12 +351,15 @@ func bounced(c *core.Ctx, eventID int64) (u unpaid, err error) {
 }
 
 // lastEvent is the last change still in force. An undo takes back the event before it; "cancel" is written when a
-// payment with a passed-on cheque is voided and takes back the "endorse" before it.
+// payment with a passed-on cheque is voided and takes back the "endorse" before it. When the cheque's own receipt or
+// payment is voided, the cheque is gone and nothing before that is in force.
 func lastEvent(c *core.Ctx, checkID int64) (core.M, error) {
 	rows, err := c.Tx.Rows("SELECT * FROM check_events WHERE check_id=? ORDER BY id", checkID)
 	var stack []core.M
 	for _, r := range rows {
-		if e := core.S(r, "event"); e != "undo" && e != "cancel" {
+		if e := core.S(r, "event"); e == "cancel" && core.S(r, "to_status") == "void" {
+			stack = nil
+		} else if e != "undo" && e != "cancel" {
 			stack = append(stack, r)
 		} else if len(stack) > 0 {
 			stack = stack[:len(stack)-1]

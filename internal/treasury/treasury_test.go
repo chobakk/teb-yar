@@ -367,6 +367,34 @@ func TestEndorsedCheque(t *testing.T) {
 	e.books()
 }
 
+// A cheque whose own receipt was voided is gone: nothing that happened to it before can be taken back any more.
+func TestVoidedChequeStaysVoid(t *testing.T) {
+	e := setup(t)
+	r := e.receive(nil, cheque("12", 900))
+	ch := e.num("SELECT check_id FROM receipts WHERE id=?", r)
+	e.event(ch, M{"action": "bounce"}, 200)
+	e.event(ch, M{"action": "reopen"}, 200)
+	e.post(fmt.Sprintf("/api/receipts/%d/void", r), M{"reason": "x"}, 200)
+	if got := e.get(fmt.Sprintf("/api/checks/%d", ch))["can_undo"]; got != false {
+		t.Errorf("can_undo = %v", got)
+	}
+	e.post(fmt.Sprintf("/api/checks/%d/undo", ch), M{"reason": "x"}, 400)
+	e.want("customer", e.balance("customer", e.cust), 0)
+	e.want("cheques", e.account("notes_rec"), 0)
+}
+
+// Money for another account may name a party; a cheque that bounces goes back to that account, not to the party's balance.
+func TestBouncedChequeForOtherAccount(t *testing.T) {
+	e := setup(t)
+	capital := e.num("SELECT id FROM accounts WHERE sys_key='capital'")
+	r := e.receive(M{"purpose": "other", "account_id": capital}, cheque("13", 900))
+	e.want("capital", e.account("capital"), -900)
+	e.event(e.num("SELECT check_id FROM receipts WHERE id=?", r), M{"action": "bounce"}, 200)
+	e.want("capital after the bounce", e.account("capital"), 0)
+	e.want("customer", e.balance("customer", e.cust), 0)
+	e.books()
+}
+
 func TestIssuedCheque(t *testing.T) {
 	e := setup(t)
 	p := e.purchase(1000)
