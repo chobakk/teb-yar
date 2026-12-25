@@ -163,7 +163,8 @@ func (c *Ctx) login(username, password string) (M, error, error) {
 		return nil, nil, err
 	}
 	id := I(row, "id")
-	if S(row, "locked_until") > c.Stamp() {
+	// A later time than five minutes from now means that the computer's clock was set back.
+	if u := S(row, "locked_until"); u > c.Stamp() && u <= c.Now.Add(5*time.Minute).Format(stampFmt) {
 		return nil, errStatus(400, "به‌خاطر چند بار رمز اشتباه، ورود چند دقیقه بسته است."), nil
 	}
 	if !CheckPassword(S(row, "password_hash"), password) {

@@ -125,7 +125,11 @@ func copyOnce(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(dst, b, 0o600)
+	tmp := dst + ".tmp" // a half-written copy must not pass for a backup
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, dst)
 }
 
 func runSelfTest() error {

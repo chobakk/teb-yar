@@ -236,7 +236,7 @@ func AutoBackup(a *core.App, kind string) (err error) {
 		}
 		changed := c.Setting("backup_mark") != mark
 		if kind == "start" {
-			today, err := c.Tx.Int("SELECT COUNT(*) FROM backup_log WHERE ok=1 AND kind='start' AND at>=?", c.Today())
+			today, err := c.Tx.Int("SELECT COUNT(*) FROM backup_log WHERE ok=1 AND kind='start' AND substr(at,1,10)=?", c.Today())
 			if err != nil {
 				return err
 			}
