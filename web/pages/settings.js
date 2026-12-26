@@ -1,4 +1,4 @@
-import { can, h, api, icon, button, busy, card, checkbox, clearLookups, applySettings, dataTable, form, go, logoUrl, lookup, modal, newRequestId, pageHead, tabs, toast } from '../ui.js';
+import { can, h, api, icon, button, field, busy, card, checkbox, clearLookups, applySettings, dataTable, form, go, logoUrl, lookup, modal, newRequestId, pageHead, plainTable, printHeader, printHTML, scanLimits, tabs, textInput, toast } from '../ui.js';
 import { PRINT_DEFAULTS } from '../print/sales.js';
 
 // How a stored text becomes the value of an input and back.
@@ -123,6 +123,43 @@ export default {
       { name: 'print_footer', label: 'متن پایین فاکتور', type: 'textarea', span: 'full' },
     ]));
 
+    // ---------- printer, cash drawer, scanner ----------
+    const testPage = () => printHTML({ title: 'صفحه آزمایشی', body: h('div', { class: 'stack' }, printHeader(), h('p', 'اگر این نوشته‌ها خوانا و خط زیر کامل است، چاپگر و اندازه کاغذ درست است.'),
+      h('div', { style: { borderBlockStart: '1px solid #000' } }), plainTable([{ label: 'کالا' }, { label: 'تعداد', type: 'num' }, { label: 'قیمت', type: 'money' }], [['دستگاه فشارسنج', 1, 12500000], ['دستکش معاینه', 3, 1800000]])) });
+    /** Shows what the scanner sent and how fast, whatever the speed setting is. */
+    function scanTest() {
+      const out = h('p', { 'aria-live': 'polite' }), input = textInput({ dir: 'ltr', autocomplete: 'off', 'data-noscan': '' });
+      let times = [];
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Shift') return;
+        if (e.key !== 'Enter' && e.key !== 'Tab') { if (!input.value) times = []; times.push(e.timeStamp); return; }
+        if (!input.value) return;
+        e.preventDefault(); e.stopPropagation();
+        times.push(e.timeStamp);
+        const gaps = times.slice(1).map((t, i) => t - times[i]), average = gaps.reduce((a, b) => a + b, 0) / gaps.length, code = input.value, limits = scanLimits();
+        const good = code.length >= 4 && average <= limits.average && Math.max(...gaps) <= limits.pause;
+        out.replaceChildren(h('strong', { class: 'ltr' }, code), ` خوانده شد، هر نویسه ${Math.round(average)} هزارم ثانیه. `, good ? 'بارکدخوان درست کار می‌کند.'
+          : code.length < 4 ? 'بارکد باید دست‌کم 4 نویسه داشته باشد.' : settings.scan_slow === '1' ? 'این سرعت به تایپ دستی می‌ماند. بارکدخوان را نزدیک‌تر بیاورید یا با سیم وصل کنید.' : 'برای این بارکدخوان، گزینه بالا را روشن و ذخیره کنید.');
+        input.value = ''; times = [];
+      });
+      return h('div', field('آزمایش بارکدخوان', input, { hint: 'اینجا کلیک کنید و یک بارکد بخوانید. اگر چیزی پایین این کادر نیامد، در دفترچه بارکدخوان فرستادن Enter بعد از بارکد را روشن کنید.' }), out);
+    }
+    async function devicesTab(panel) {
+      const names = await api.get('/api/settings/printers'), now = settings.drawer_printer;
+      const options = [...new Set([...names, now])].filter(Boolean).map(n => ({ value: n, label: names.includes(n) ? n : `${n} (الان نصب نیست)` }));
+      const drawer = section('کشوی پول', [{ name: 'drawer_printer', label: 'کشو به کدام چاپگر وصل است؟', type: 'select', placeholder: 'کشوی پول ندارم', options }], {
+        intro: 'کشو با کابل به فیش‌پرینتر وصل می‌شود. با هر دریافت یا پرداخت نقدی خودش باز می‌شود.',
+        extra: h('div', button('باز کردن آزمایشی کشو', { run: async () => {
+          const printer = drawer.querySelector('select').value;
+          if (!printer) { toast('اول چاپگر را انتخاب کنید.', 'info'); return; }
+          await api.post('/api/settings/test-drawer', { printer }); toast('فرمان باز شدن فرستاده شد.');
+        } })) });
+      panel.append(h('div', { class: 'stack' },
+        card('چاپگر', h('div', { class: 'stack' }, h('p', { class: 'hint' }, names.length ? ['چاپگرهای این رایانه: ', names.join('، ')] : 'چاپگری در ویندوز پیدا نشد.'),
+          h('p', 'چاپگر را در پنجره چاپ انتخاب می‌کنید و دفعه بعد همان انتخاب می‌ماند. اندازه کاغذ در برگه «شماره و چاپ» است.'), h('div', button('چاپ صفحه آزمایشی', { icon: 'print', run: testPage })))),
+        drawer, section('بارکدخوان', [{ name: 'scan_slow', label: 'بارکدخوان من بی‌سیم یا کند است', type: 'checkbox', span: 'full' }], { extra: scanTest() })));
+    }
+
     // ---------- alerts and security ----------
     const alertsTab = () => h('div', { class: 'stack' }, section('هشدارها', [
       { name: 'alert_check_days', label: 'چند روز مانده به سررسید چک', type: 'number', required: true }, { name: 'alert_installment_days', label: 'چند روز مانده به سررسید قسط', type: 'number', required: true },
@@ -175,7 +212,7 @@ export default {
 
     drawSteps();
     el.append(pageHead('تنظیمات'), steps, tabs([
-      { key: 'shop', label: 'فروشگاه', render: shopTab }, { key: 'sales', label: 'فروش و مالیات', render: salesTab }, { key: 'print', label: 'شماره و چاپ', render: printTab },
+      { key: 'shop', label: 'فروشگاه', render: shopTab }, { key: 'sales', label: 'فروش و مالیات', render: salesTab }, { key: 'print', label: 'شماره و چاپ', render: printTab }, { key: 'devices', label: 'چاپگر و بارکدخوان', render: devicesTab },
       { key: 'methods', label: 'روش‌های پرداخت', render: methodsTab }, can('branches.manage') && { key: 'places', label: 'شعبه و انبار', render: placesTab }, { key: 'alerts', label: 'هشدار و امنیت', render: alertsTab },
     ].filter(Boolean), { value: query.tab ?? 'shop' }));
     return () => timers.forEach(clearTimeout);

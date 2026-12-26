@@ -403,6 +403,17 @@ func (c *Ctx) IP() string {
 		return ""
 	}
 	h, _, _ := net.SplitHostPort(c.R.RemoteAddr)
+	if ip := net.ParseIP(h); ip != nil && !ip.IsLoopback() {
+		return h
+	}
+	// The window runs on this computer, so its address in the shop's network says more than 127.0.0.1.
+	// Dialling UDP only picks the network card, nothing is sent; it fails without a network.
+	conn, err := net.Dial("udp4", "192.0.2.1:9")
+	if err != nil {
+		return h
+	}
+	defer conn.Close()
+	h, _, _ = net.SplitHostPort(conn.LocalAddr().String())
 	return h
 }
 

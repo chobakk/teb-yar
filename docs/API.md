@@ -357,6 +357,8 @@
 | `GET /api/settings/number-preview` | `settings.manage` | شماره بعدی با یک الگو (`doc`، `pattern`) |
 | `GET /api/settings/payment-methods` | `settings.manage` | روش‌های پرداخت |
 | `PUT /api/settings/payment-methods/{key}` | `settings.manage` | روشن یا خاموش کردن یک روش پرداخت |
+| `GET /api/settings/printers` | `settings.manage` | نام چاپگرهای نصب‌شده در ویندوز |
+| `POST /api/settings/test-drawer` | `settings.manage` | باز کردن آزمایشی کشوی پول (`printer`) |
 | `GET /api/settings/branches` | `branches.manage` | شعبه‌ها |
 | `GET /api/settings/warehouses` | `branches.manage` | انبارها |
 | `POST /api/settings/warehouses` | `branches.manage` | انبار تازه |

@@ -33,6 +33,10 @@ var migrations = []func(*Tx) error{
 		_, err := tx.Exec(indexesV2)
 		return err
 	},
+	func(tx *Tx) error { // 1.0.0 looked for updates in the source repository, which is private; a stored token means someone set that up
+		_, err := tx.Exec("UPDATE system_settings SET value=? WHERE key='update_repo' AND value='chobakk/teb-yar' AND NOT EXISTS(SELECT 1 FROM system_settings WHERE key='update_token' AND value<>'')", releaseRepo)
+		return err
+	},
 }
 
 // The journal indexes carry the amounts, so balances are added up from the index alone.
@@ -84,6 +88,8 @@ type App struct {
 	Now     func() time.Time
 	// BeforeMigrate is called with the database file still in its old version.
 	BeforeMigrate func(path string) error
+	// OpenDrawer opens the cash drawer on a receipt printer; nil where that is not possible.
+	OpenDrawer func(printer string) error
 
 	mu     sync.RWMutex // write-locked while the database file is replaced
 	db     *sql.DB

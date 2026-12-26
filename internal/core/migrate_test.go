@@ -27,6 +27,9 @@ func TestUpgradeFromV1(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := old.Do(0, func(c *Ctx) error {
+		if err := c.SetSetting("update_repo", "chobakk/teb-yar"); err != nil {
+			return err
+		}
 		_, err := c.Post(Entry{Date: c.Today(), Desc: "سند قدیمی", SourceType: "test", SourceID: 7, Lines: []Line{Dr("cogs", 500), Cr("capital", 500)}})
 		return err
 	}); err != nil {
@@ -62,7 +65,12 @@ func TestUpgradeFromV1(t *testing.T) {
 			t.Error(q, plan, err)
 		}
 	}
-	if err := a.Do(0, func(c *Ctx) error { return c.CheckBooks() }); err != nil {
+	if err := a.Do(0, func(c *Ctx) error {
+		if r := c.Setting("update_repo"); r != releaseRepo {
+			t.Error("updates still come from", r)
+		}
+		return c.CheckBooks()
+	}); err != nil {
 		t.Error("books:", err)
 	}
 }

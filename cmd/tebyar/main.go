@@ -84,6 +84,8 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 	a.Version = version
 	admin.Hooks.PickFolder = desktop.PickFolder
 	admin.Hooks.OpenPath = desktop.OpenPath
+	admin.Hooks.Printers = desktop.Printers
+	a.OpenDrawer = desktop.OpenDrawer
 	admin.Hooks.DefaultBackupDir = desktop.DefaultBackupDir
 	var restart atomic.Bool
 	admin.Hooks.Quit = desktop.Quit

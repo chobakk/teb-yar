@@ -43,7 +43,7 @@ func registerUpdate(a *core.App) {
 		current.Lock()
 		p := current.progress
 		current.Unlock()
-		return core.M{"version": c.App.Version, "state": p, "last_check": c.Setting("update_last_check")}, nil
+		return core.M{"version": c.App.Version, "state": p, "last_check": c.Setting("update_last_check"), "auto": c.Setting("update_auto_check") == "1"}, nil
 	})
 	a.HandleRaw("POST /api/update/check", perm, func(c *core.Ctx) (any, error) {
 		rel, err := checkUpdate(c.R.Context(), c.App)

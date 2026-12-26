@@ -1,9 +1,11 @@
 package treasury
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"tebyar/internal/core"
 	"tebyar/internal/core/coretest"
@@ -171,6 +173,25 @@ func TestReceiptSettlesInvoices(t *testing.T) {
 	e.want("found by tracking", int64(l["total"].(float64)), 1)
 	e.want("sum without void", int64(e.get("/api/receipts?status=all")["sums"].(M)["amount"].(float64)), 600)
 	e.books()
+}
+
+func TestCashOpensDrawer(t *testing.T) {
+	e, opened := setup(t), make(chan string, 9)
+	e.a.OpenDrawer = func(printer string) error { opened <- printer; return errors.New("خاموش است") }
+	e.receive(nil, cash(100)) // no drawer set up
+	coretest.Must(t, e.a, func(c *core.Ctx) error { return c.SetSetting("drawer_printer", "POS-80") })
+	e.receive(nil, M{"method": "transfer", "fund_id": e.bank, "amount": 400})
+	id := e.receive(nil, cash(100))
+	if p := <-opened; p != "POS-80" {
+		t.Error(p)
+	}
+	e.api.Do("PUT", fmt.Sprintf("/api/receipts/%d", id), M{"doc_date": today, "party_type": "customer", "party_id": e.cust, "version": 1, "reason": "x", "parts": []M{cash(200)}}, 200, nil)
+	for e.num("SELECT COUNT(*) FROM system_logs WHERE source='drawer'") == 0 { // the failure is logged, the receipt stays
+		time.Sleep(time.Millisecond)
+	}
+	if len(opened) != 0 {
+		t.Error("the drawer opened without new cash:", len(opened))
+	}
 }
 
 func TestReceiptRules(t *testing.T) {

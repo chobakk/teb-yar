@@ -70,6 +70,9 @@ var chart = []acc{
 	{"7204", "مصرف داخلی کالا", "expense", "debit", "stock_issue"},
 }
 
+// releaseRepo is public and holds only TebYar.exe; the source stays in a private repository.
+const releaseRepo = "chobakk/teb-yar-release"
+
 // DefaultSettings are written once; later changes live in system_settings.
 var DefaultSettings = map[string]string{
 	"setup_done": "0", "shop_name": "طب یار", "shop_phone": "", "shop_address": "", "shop_economic_code": "",
@@ -81,8 +84,9 @@ var DefaultSettings = map[string]string{
 	"session_minutes":       "720", "print_paper": "a4", "print_footer": "از خرید شما سپاسگزاریم.", "print_template": "classic", "print_options": "", "logo_attachment_id": "",
 	"late_fee_rate": "0", "loyalty_enabled": "0", "loyalty_rial_per_point": "1000000", "loyalty_point_value": "10000",
 	"alert_check_days": "7", "alert_installment_days": "3", "alert_expiry_days": "90", "stagnant_days": "90", "require_shift": "0",
+	"scan_slow": "0", "drawer_printer": "", // the receipt printer the cash drawer hangs on; empty = no drawer
 	"backup_auto": "1", "backup_dir": "", "backup_dir2": "", "backup_keep": "30", "backup_last": "",
-	"update_repo": "chobakk/teb-yar", "update_token": "", "update_auto_check": "1",
+	"update_repo": releaseRepo, "update_token": "", "update_auto_check": "1",
 }
 
 // secretSettings never leave the server in API answers.

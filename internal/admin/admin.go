@@ -7,6 +7,7 @@ import "tebyar/internal/core"
 var Hooks = struct {
 	PickFolder       func(title string) (string, error)
 	OpenPath         func(path string) error
+	Printers         func() ([]string, error)
 	DefaultBackupDir func() string
 	Quit             func() // closes the window so that the program ends normally
 	Restart          func() // closes the window; the new version starts after the data is closed

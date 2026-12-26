@@ -122,7 +122,7 @@ export default {
     const sessionsTab = () => sessions = dataTable({
       title: 'ورودهای فعال', load: () => api.get('/api/sessions'),
       columns: [{ key: 'full_name', label: 'کاربر' }, { key: 'created_at', label: 'زمان ورود', type: 'datetime' }, { key: 'last_seen', label: 'آخرین کار', type: 'datetime' },
-        { key: 'device', label: 'رایانه', render: r => h('span', { class: 'ltr', title: r.device }, device(r)) },
+        { key: 'device', label: 'رایانه', render: r => h('span', { class: 'ltr', title: r.device }, [device(r), r.ip].filter(Boolean).join(' · ')) },
         { key: 'current', label: '', render: r => r.current ? badge('همین ورود شما', 'info') : null, sortable: false }],
       actions: [{ label: 'بیرون کردن', icon: 'logout', danger: true, show: r => !r.current, run: async r => {
         if (!await confirmBox(`«${r.full_name}» از برنامه بیرون برود؟ اگر کاری نیمه‌تمام داشته باشد، بعد از ورود دوباره می‌تواند ادامه دهد.`, { danger: true, okLabel: 'بیرون برود' })) return;

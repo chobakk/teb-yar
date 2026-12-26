@@ -20,6 +20,14 @@ func registerSettings(a *core.App) {
 		return c.Tx.Rows("SELECT key,name,active FROM payment_methods ORDER BY sort")
 	})
 	a.Handle("PUT /api/settings/payment-methods/{key}", perm, setPaymentMethod)
+	a.HandleRaw("GET /api/settings/printers", perm, func(*core.Ctx) (any, error) {
+		if Hooks.Printers == nil {
+			return []string{}, nil
+		}
+		names, err := Hooks.Printers()
+		return append([]string{}, names...), err
+	})
+	a.HandleRaw("POST /api/settings/test-drawer", perm, testDrawer)
 }
 
 // rule checks one setting and returns the value to store.
@@ -90,6 +98,7 @@ var rules = map[string]rule{
 	"alert_check_days": {"هشدار سررسید چک", between(0, 365)}, "alert_installment_days": {"هشدار سررسید قسط", between(0, 365)},
 	"alert_expiry_days": {"هشدار تاریخ انقضا", between(0, 1095)}, "stagnant_days": {"کالای راکد", between(1, 3650)},
 	"checklist_hidden": {"فهرست شروع کار", onOff},
+	"scan_slow":        {"سرعت بارکدخوان", onOff}, "drawer_printer": {"چاپگر کشوی پول", text(200, false)},
 }
 
 // rate is between for basis points, with the limits told in percent.
@@ -305,6 +314,22 @@ func setPaymentMethod(c *core.Ctx) (any, error) {
 	}
 	if on := core.I(m, "active") == 1; on != in.Active {
 		c.Audit("settings", "payment_method", core.I(m, "id"), map[bool]string{true: "روشن کردن", false: "خاموش کردن"}[in.Active]+" روش پرداخت "+core.S(m, "name"), core.M{"active": m["active"]}, core.M{"active": in.Active})
+	}
+	return nil, nil
+}
+
+func testDrawer(c *core.Ctx) (any, error) {
+	var in struct {
+		Printer string `json:"printer"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return nil, err
+	}
+	if c.App.OpenDrawer == nil {
+		return nil, core.Errf("کشوی پول فقط در ویندوز باز می‌شود.")
+	}
+	if err := c.App.OpenDrawer(in.Printer); err != nil {
+		return nil, core.Errf("%s.", err)
 	}
 	return nil, nil
 }

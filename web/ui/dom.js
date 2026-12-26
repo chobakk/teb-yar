@@ -1,5 +1,5 @@
 // Elements, icons, overlays and layout blocks.
-import { norm } from './format.js';
+import { norm, state } from './format.js';
 
 // '1405-1001' after a Persian word would be drawn as '1001-1405'; a left-to-right mark in front keeps the parts in order.
 const keepOrder = text => text.replace(/(?<![\w۰-۹\u200e-])[\d۰-۹]+(?:-[\d۰-۹]+)+/g, '\u200e$&');
@@ -56,7 +56,7 @@ const ICONS = {
   eye: 'M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6', ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M5.7 5.7l12.6 12.6', undo: 'M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3', refresh: 'M20 5v5h-5M19.5 10a8 8 0 1 0 .5 4',
   sort: 'M8 9l4-4 4 4M8 15l4 4 4-4', filter: 'M3 5h18l-7 8.5V20l-4-2v-4.5z', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', copy: 'M9 9h11v12H9zM5 15H4V3h11v2', tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01', barcode: 'M4 5v14M7 5v14M10.5 5v14M13 5v14M17 5v14M20 5v14',
   receipt: 'M5 3v18l2.5-2 2.3 2 2.2-2 2.2 2 2.3-2 2.5 2V3zM9 8h6M9 12h6', money: 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M5.5 12h.01M18.5 12h.01', percent: 'M19 5L5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
-  lock: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11', logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', alert: 'M12 3.5l9.5 17h-19zM12 10v4.5M12 17.5h.01', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5.5M12 7.5h.01',
+  lock: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11', logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', alert: 'M12 3.5l9.5 17h-19zM12 10v4.5M12 17.5h.01', help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M14.6 9.6a2.6 2.6 0 1 0-4.1 2.1c.9.6 1.5 1.1 1.5 2.1M12 16.9h.01', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5.5M12 7.5h.01',
   phone: 'M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2', star: 'M12 3l2.8 5.8 6.2.900-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.7l6.2-.9z', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', dot: 'M12 12h.01',
 };
 /** Stroke icon. Names: home cart truck box users user wallet bank book chart settings plus minus close check edit trash print search bell menu more
@@ -307,7 +307,9 @@ const keyChar = e => {
   const m = /^(Key|Digit|Numpad)(.)$/.exec(e.code);
   return m ? (m[1] === 'Key' && !e.shiftKey ? m[2].toLowerCase() : m[2]) : SYMBOLS[e.code] ?? norm(e.key);
 };
-/** Calls handler(code) when a barcode scanner types a code and Enter. Whatever the scanner typed into a focused field is taken out again.
+/** How fast a scanner types, in ms per key: average and longest pause. Speed alone tells it from a person. */
+export const scanLimits = () => state.settings.scan_slow === '1' ? { average: 80, pause: 200 } : { average: 45, pause: 90 };
+/** Calls handler(code) when a barcode scanner types a code and Enter or Tab. Whatever the scanner typed into a focused field is taken out again.
  *  Ignored while another modal is open above, and in inputs with a data-noscan attribute. Returns an unsubscribe function. */
 export function onScan(handler) {
   const scope = topDialog();
@@ -315,11 +317,10 @@ export function onScan(handler) {
   const listener = e => {
     if (e.key === 'Shift' || e.isComposing) return;
     const gap = e.timeStamp - last;
-    if (e.key === 'Enter') {
-      const code = text, typed = target;
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      const code = text, typed = target, limits = scanLimits();
       text = '';
-      // shortcut: speed alone tells a scanner from a person (4+ keys, 45 ms apart on average); make it a setting if a slow Bluetooth scanner turns up
-      if (code.length < 4 || gap > 90 || (e.timeStamp - first) / code.length > 45 || topDialog() !== scope || typed?.closest?.('[data-noscan]')) return;
+      if (code.length < 4 || gap > limits.pause || (e.timeStamp - first) / code.length > limits.average || topDialog() !== scope || typed?.closest?.('[data-noscan]')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (before !== undefined && typed.isConnected) { rawValue(typed, before); typed.dispatchEvent(new Event('input', { bubbles: true })); }
       if (typed.getAttribute?.('role') === 'combobox') { typed.blur(); typed.focus(); } // drops the picker search the scan started
@@ -327,7 +328,7 @@ export function onScan(handler) {
       return;
     }
     if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey || e.repeat) { text = ''; return; }
-    if (!text || gap > 90) {
+    if (!text || gap > scanLimits().pause) {
       text = ''; first = e.timeStamp; target = e.target;
       before = target.matches?.('input,textarea') ? rawValue(target) : undefined;
     }

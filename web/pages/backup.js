@@ -1,15 +1,14 @@
 import { state, h, api, fmt, icon, button, badge, busy, card, checkbox, confirmBox, dataTable, field, form, modal, numberInput, pageHead, tabs, textInput, toast } from '../ui.js';
+import { installing, line, size, updateCard } from './update-card.js';
 
 const KINDS = { manual: ['دستی', 'info'], start: ['خودکار (باز شدن برنامه)', 'muted'], exit: ['خودکار (بستن برنامه)', 'muted'], 'before-update': ['پیش از به‌روزرسانی', 'muted'], 'before-restore': ['پیش از بازیابی', 'muted'], unknown: ['نامشخص', 'muted'] };
 const WORD = 'بازیابی';
-const size = b => b >= 1048576 ? `${fmt.num(Math.round(b / 104857.6) / 10)} مگابایت` : `${fmt.num(Math.max(1, Math.round(b / 1024)))} کیلوبایت`;
-const line = (tone, name, ...text) => h('p', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', color: `var(--${tone})` } }, icon(name), h('span', { style: { minWidth: 0, overflowWrap: 'anywhere' } }, text));
 const path = p => h('span', { class: 'ltr', style: { overflowWrap: 'anywhere' } }, p);
 
 export default {
   title: 'پشتیبان‌گیری و به‌روزرسانی',
   async render(el, { query }) {
-    let alive = true, timer = 0, info = await api.get('/api/backup');
+    let alive = true, info = await api.get('/api/backup');
     const reloaders = [];
     const reload = async () => { info = await api.get('/api/backup'); reloaders.forEach(f => f()); };
 
@@ -141,43 +140,6 @@ export default {
 
     // ---------- update ----------
     async function updateTab(panel) {
-      let data = await api.get('/api/update');
-      const box = h('div', { class: 'stack' });
-      const refresh = async () => { data = await api.get('/api/update'); draw(); };
-      const installing = () => modal({ title: 'در حال نصب نسخه جدید', locked: true, width: 440, body: line('info', 'info', 'نسخه جدید نصب شد. برنامه خودش بسته و چند ثانیه بعد دوباره باز می‌شود. اگر باز نشد، آن را مثل همیشه اجرا کنید.') });
-      const check = button('بررسی نسخه جدید', { icon: 'refresh', run: async () => {
-        const { release } = await api.post('/api/update/check');
-        if (!release) toast('آخرین نسخه را دارید.', 'info');
-        await refresh();
-      } });
-      async function poll() {
-        clearTimeout(timer);
-        if (!alive || !box.isConnected) return;
-        await refresh().catch(() => {});
-      }
-      function draw() {
-        const { phase, release, done, total, error } = data.state;
-        const progress = h('progress', { max: total || 1, value: done, style: { width: '100%' }, 'aria-label': 'پیشرفت دریافت' });
-        progress.value = done;
-        box.replaceChildren(
-          h('dl', { class: 'kv' }, h('dt', 'نسخه فعلی'), h('dd', h('span', { class: 'ltr' }, data.version)), h('dt', 'آخرین بررسی'), h('dd', fmt.dateTime(data.last_check) || 'هنوز بررسی نشده')),
-          error ? line('bad', 'alert', error) : '',
-          release ? h('div', { class: 'stack' }, h('h3', 'نسخه ', h('span', { class: 'ltr' }, release.version), ' آماده است'), h('p', { class: 'hint' }, [fmt.date(release.published_at), size(release.size)].filter(Boolean).join(' · ')),
-            release.notes && h('div', { dir: 'auto', style: { whiteSpace: 'pre-line', maxHeight: '220px', overflow: 'auto' } }, release.notes)) : '',
-          phase === 'downloading' ? h('div', progress, h('p', { class: 'hint' }, `${size(done)} از ${size(total)}`)) : '',
-          phase === 'ready' ? line('ok', 'check', 'نسخه جدید دریافت و بررسی شد. پیش از نصب، از اطلاعات پشتیبان گرفته می‌شود.') : '',
-          h('div', { class: 'toolbar' }, phase === 'ready' ? button('نصب و اجرای دوباره برنامه', { primary: true, icon: 'check', run: async () => {
-            if (!await confirmBox('پیش از نصب، کارهای نیمه‌تمام را ذخیره کنید. برنامه بسته و دوباره باز می‌شود.', { title: 'نصب نسخه جدید', okLabel: 'نصب کن' })) return;
-            try { await api.post('/api/update/apply'); } catch (e) { await refresh(); throw e; }
-            installing();
-          } }) : phase === 'downloading' ? button('لغو دریافت', { icon: 'close', run: async () => { await api.post('/api/update/cancel'); await poll(); } })
-            : release ? button('دریافت نسخه جدید', { primary: true, icon: 'download', run: async () => { await api.post('/api/update/download'); await poll(); } }) : null,
-          phase !== 'downloading' && check));
-        clearTimeout(timer);
-        if (phase === 'downloading') timer = setTimeout(poll, 500);
-      }
-      const auto = checkbox('روزی یک بار خودکار بررسی شود (بدون اینترنت پیامی نشان نمی‌دهد)', { checked: info.settings.update_auto_check === '1' });
-      auto.addEventListener('change', () => busy(auto.control, async () => { try { await api.put('/api/backup/settings', { update_auto_check: auto.checked ? '1' : '0' }); toast('ذخیره شد.'); } catch (e) { auto.checked = !auto.checked; throw e; } }));
       function tokenCard() {
         const input = textInput({ type: 'password', dir: 'ltr', autocomplete: 'off' }), status = h('p');
         const send = async (value, text) => { await api.put('/api/backup/settings', { update_token: value }); input.value = ''; toast(text); info = await api.get('/api/backup'); paint(); };
@@ -191,9 +153,8 @@ export default {
         if (!await confirmBox(`برنامه با فایل «${f.name}» به‌روز شود؟ اول از اطلاعات پشتیبان گرفته می‌شود و بعد برنامه بسته و دوباره باز می‌شود.`, { title: 'نصب از فایل', okLabel: 'نصب کن' })) return;
         await api.post('/api/update/file', { path: f.path }); installing();
       } });
-      panel.append(h('div', { class: 'cols', style: { '--min': '400px' } }, card('نسخه برنامه', box, h('div', { style: { marginBlockStart: '10px' } }, auto)),
+      panel.append(h('div', { class: 'cols', style: { '--min': '400px' } }, await updateCard(),
         h('div', { class: 'stack' }, card('نصب بدون اینترنت', h('div', { class: 'stack' }, h('p', 'فایل TebYar.exe نسخه جدید را با فلش بیاورید و اینجا انتخاب کنید. فقط فایلی را نصب کنید که از سازنده برنامه گرفته‌اید.'), h('div', { class: 'toolbar' }, fromFile))), tokenCard())));
-      draw();
     }
 
     // ---------- health ----------
@@ -226,6 +187,6 @@ export default {
     el.append(pageHead('پشتیبان‌گیری و به‌روزرسانی', { sub: `نسخه برنامه: ${state.settings.app_version ?? ''}` }), tabs([
       { key: 'backup', label: 'پشتیبان‌گیری و بازیابی', render: backupTab }, { key: 'update', label: 'به‌روزرسانی', render: updateTab }, { key: 'health', label: 'سلامت اطلاعات', render: healthTab }, { key: 'log', label: 'سابقه', render: log },
     ], { value: query.tab ?? 'backup' }));
-    return () => { alive = false; clearTimeout(timer); };
+    return () => { alive = false; };
   },
 };

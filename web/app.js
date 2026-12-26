@@ -14,7 +14,8 @@ const MENU = [
   ['حسابداری', 'book', [['journal', 'اسناد حسابداری', 'accounting.view'], ['accounts', 'کدینگ حساب‌ها', 'accounting.view'], ['ledgers', 'دفاتر', 'accounting.view'], ['statements', 'صورت‌های مالی', 'accounting.reports'], ['periods', 'دوره‌های مالی', 'accounting.close']]],
   ['گزارش‌ها', 'chart', [['month-report', 'گزارش پایان ماه', 'reports.profit'], ['reports', 'همه گزارش‌ها', 'reports.view']]],
   ['مدیریت', 'settings', [['users', 'کاربران و دسترسی‌ها', 'users.manage'], ['settings', 'تنظیمات', 'settings.manage'], ['backup', 'پشتیبان‌گیری و به‌روزرسانی', 'backup.manage'], ['activity', 'تاریخچه فعالیت‌ها', 'audit.view']]],
-  ['راهنما', 'info', [['help', 'راهنما']]],
+  ['راهنما', 'help', [['help', 'راهنما']]],
+  ['درباره برنامه', 'info', [['about', 'درباره برنامه']]],
 ];
 const PAGES = Object.fromEntries(MENU.flatMap(g => g[2]).map(([page, title, permission]) => [page, { title, permission }]));
 const TYPES = { product: 'کالا', customer: 'مشتری', supplier: 'تأمین‌کننده', sale: 'فاکتور فروش', purchase: 'فاکتور خرید', receipt: 'دریافت', payment: 'پرداخت', check: 'چک', journal: 'سند حسابداری', page: 'صفحه' };
@@ -187,7 +188,7 @@ function startShell() {
   const paintShop = () => {
     const name = state.settings.shop_name || 'طب یار';
     shopName.textContent = name; frame.querySelector('.shop').textContent = name;
-    side.querySelector('.side-foot').textContent = state.settings.app_version ? `طب یار، نسخه ${state.settings.app_version}` : 'طب یار';
+    side.querySelector('.side-foot').replaceChildren(h('a', { href: '#/about' }, state.settings.app_version ? `طب یار، نسخه ${state.settings.app_version}` : 'طب یار'));
   };
 
   let notes = [], closeBell = null;

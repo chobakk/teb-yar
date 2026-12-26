@@ -224,6 +224,8 @@ AM      POST   /api/settings/branches
 AM      GET    /api/settings/number-preview
 AM      PUT    /api/settings/payment-methods/{key}
 AM      GET    /api/settings/payment-methods
+AM      GET    /api/settings/printers
+AM      POST   /api/settings/test-drawer
 AM      PUT    /api/settings/warehouses/{id}
 AM      GET    /api/settings/warehouses
 AM      POST   /api/settings/warehouses

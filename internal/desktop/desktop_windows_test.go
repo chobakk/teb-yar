@@ -62,3 +62,14 @@ func TestOpenExternalRefusesPrograms(t *testing.T) {
 		}
 	}
 }
+
+func TestPrinters(t *testing.T) {
+	names, err := Printers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Log(names)
+	if err := OpenDrawer("no such printer"); err == nil {
+		t.Error("a missing printer gives no error")
+	}
+}

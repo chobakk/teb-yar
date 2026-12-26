@@ -35,7 +35,7 @@ node --test web/
 
 ```sh
 build/build.sh 1.2.3        # dist/TebYar.exe روی هر سیستمی که Go دارد
-git tag v1.2.3 && git push origin v1.2.3
+gh release create v1.2.3 dist/TebYar.exe --repo chobakk/teb-yar-release --title "طب یار 1.2.3" --notes "چه چیزی عوض شد"
 ```
 
-با رسیدن تگ، GitHub Actions تست‌ها را اجرا می‌کند و `TebYar.exe` و `TebYar.exe.sha256` را در Releases می‌گذارد. برنامه نسخه جدید را از همان‌جا پیدا می‌کند. تگی مثل `v1.2.0-rc.1` نسخه آزمایشی است و به کاربران پیشنهاد نمی‌شود.
+سورس در همین مخزن خصوصی می‌ماند. مخزن [teb-yar-release](https://github.com/chobakk/teb-yar-release) عمومی است و فقط فایل برنامه را دارد؛ برنامه نسخه جدید را از Releases همان مخزن پیدا می‌کند. نام فایل باید `TebYar.exe` بماند. نسخه آزمایشی را با `--prerelease` بسازید تا به کاربران پیشنهاد نشود.

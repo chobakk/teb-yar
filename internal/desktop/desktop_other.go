@@ -35,6 +35,12 @@ func OnShow(f func()) {}
 
 func MessageBox(title, text string) { fmt.Fprintf(os.Stderr, "%s: %s\n", title, text) }
 
+func Printers() ([]string, error) { return nil, nil }
+
+func OpenDrawer(printer string) error {
+	return errors.New("کشوی پول فقط در ویندوز باز می‌شود")
+}
+
 func PickFolder(title string) (string, error) {
 	return "", errors.New("انتخاب پوشه فقط در ویندوز ممکن است؛ مسیر را دستی وارد کنید")
 }

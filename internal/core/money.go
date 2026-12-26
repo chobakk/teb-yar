@@ -139,6 +139,7 @@ func (c *Ctx) CreateReceipt(d MoneyDoc) (int64, error) { return c.saveMoney("rec
 func (c *Ctx) CreatePayment(d MoneyDoc) (int64, error) { return c.saveMoney("payment", 0, d) }
 
 func (c *Ctx) saveMoney(kind string, id int64, d MoneyDoc) (int64, error) {
+	created := id == 0
 	in, table, title := kind == "receipt", kind+"s", map[string]string{"receipt": "دریافت", "payment": "پرداخت"}[kind]
 	pt := d.Part
 	if pt.Amount <= 0 {
@@ -211,6 +212,15 @@ func (c *Ctx) saveMoney(kind string, id int64, d MoneyDoc) (int64, error) {
 		err = c.Allocate(d.AllocType, d.AllocID, kind, id, pt.Amount)
 	} else if d.AutoAllocate && d.Purpose == "party" {
 		err = c.autoAllocate(d.Party, kind, id, pt.Amount)
+	}
+	if printer := c.Setting("drawer_printer"); err == nil && created && pt.Method == "cash" && printer != "" && c.App.OpenDrawer != nil {
+		c.AfterCommit(func() {
+			go func() { // a printer that is switched off must not hold up the sale
+				if err := c.App.OpenDrawer(printer); err != nil {
+					c.App.Log("warn", "drawer", err.Error())
+				}
+			}()
+		})
 	}
 	return id, err
 }
