@@ -39,6 +39,7 @@
 
   window.fetch = async (input, o = {}) => {
     if (typeof input !== 'string' || !input.startsWith('/api/')) return real(input, o);
+    if (input === '/api/update/check') return Response.json({ error: 'به‌روزرسانی فقط در برنامهٔ اصلی روی ویندوز کار می‌کند، نه در این پیش‌نمایش.' }, { status: 400 });
     await started;
     const body = o.body === undefined || o.body === null ? new Uint8Array() : new Uint8Array(await new Response(o.body).arrayBuffer());
     const [status, headers, answer] = await window.tebyarRequest(o.method ?? 'GET', input, o.headers ?? {}, body);
