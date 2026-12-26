@@ -1,0 +1,110 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: gofmt
+        run: |
+          files=$(gofmt -l .)
+          echo "$files"
+          test -z "$files"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: node --test "web/**/*.test.js" "web/**/*.test.mjs"
+
+  # Windows minutes cost double on a private repository: a pull request gets this job only with the label "windows".
+  windows:
+    needs: test
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/claude/')) ||
+      github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'windows')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./internal/desktop ./internal/update
+      - name: Build
+        shell: bash
+        run: build/build.sh 0.0.0-ci
+      - name: Prepare an empty folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\smoke", "$env:RUNNER_TEMP\selftest", "$env:RUNNER_TEMP\shots" | Out-Null
+          Copy-Item dist\TebYar.exe "$env:RUNNER_TEMP\smoke"
+          Copy-Item dist\TebYar.exe "$env:RUNNER_TEMP\selftest"
+      - name: Self-test
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $dir = "$env:RUNNER_TEMP\selftest"
+          $p = Start-Process "$dir\TebYar.exe" --selftest -WorkingDirectory $dir -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
+      - name: Start the program, look at it, close it
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $dir = "$env:RUNNER_TEMP\smoke"
+          $p = Start-Process "$dir\TebYar.exe" -WorkingDirectory $dir -PassThru
+          $null = $p.Handle  # without this PowerShell loses the exit code
+          $answer = $null
+          foreach ($i in 1..60) {
+            if ($p.HasExited) { throw "the program ended with code $($p.ExitCode)" }
+            try { $answer = Invoke-WebRequest http://127.0.0.1:47800/api/health -TimeoutSec 5; break } catch { Start-Sleep 1 }
+          }
+          if (-not $answer) { throw "/api/health does not answer" }
+          "health: $($answer.StatusCode) $($answer.Content)"
+
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $image = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $image.Save("$env:RUNNER_TEMP\shots\desktop.png")
+
+          $files = (Get-ChildItem -Force $dir | Sort-Object Name).Name -join ' '
+          if ($files -ne 'TebYar.db TebYar.exe') { throw "files beside the program: $files" }
+
+          $p.Refresh()
+          if ($p.MainWindowHandle -ne 0) {
+            "window: WebView2, '$($p.MainWindowTitle)'"
+            $null = $p.CloseMainWindow()
+          } else {
+            "::warning::WebView2 was not used, closing the fallback browser window"
+            Get-Process msedge, chrome -ErrorAction Ignore | Where-Object MainWindowHandle -ne 0 | ForEach-Object { $null = $_.CloseMainWindow() }
+          }
+          if (-not $p.WaitForExit(30000)) { throw "the program is still running after its window was closed" }
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+          $files = (Get-ChildItem -Force $dir | Sort-Object Name).Name -join ' '
+          if ($files -ne 'TebYar.db TebYar.exe') { throw "files left after exit: $files" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshot
+          path: ${{ runner.temp }}/shots
+          retention-days: 7

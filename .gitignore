@@ -1,0 +1,6 @@
+dist/
+*.db
+*.db-journal
+*.exe
+*.old
+*.syso
