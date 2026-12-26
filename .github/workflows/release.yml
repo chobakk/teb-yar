@@ -1,0 +1,32 @@
+# The release button: Actions → release → Run workflow. Version and notes are the top section of docs/CHANGES.md.
+name: release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Version and notes
+        run: |
+          version=$(grep -m1 -oP '^## \K\d+\.\d+\.\d+$' docs/CHANGES.md)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          awk '/^## /{n++; next} n==1' docs/CHANGES.md > "$RUNNER_TEMP/notes.md"
+      - run: go vet ./... && go test ./...
+      - run: node --test web/
+      - run: build/build.sh "$VERSION"
+      # Fails when this version is already released, so a second press changes nothing.
+      - run: gh release create "v$VERSION" dist/TebYar.exe --target "$GITHUB_SHA" --title "TebYar $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

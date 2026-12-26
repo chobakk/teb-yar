@@ -66,7 +66,7 @@ func TestUpgradeFromV1(t *testing.T) {
 		}
 	}
 	if err := a.Do(0, func(c *Ctx) error {
-		if r := c.Setting("update_repo"); r != releaseRepo {
+		if r := c.Setting("update_repo"); r != "chobakk/teb-yar" {
 			t.Error("updates still come from", r)
 		}
 		return c.CheckBooks()

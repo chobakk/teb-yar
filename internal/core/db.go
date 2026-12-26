@@ -33,8 +33,8 @@ var migrations = []func(*Tx) error{
 		_, err := tx.Exec(indexesV2)
 		return err
 	},
-	func(tx *Tx) error { // 1.0.0 looked for updates in the source repository, which is private; a stored token means someone set that up
-		_, err := tx.Exec("UPDATE system_settings SET value=? WHERE key='update_repo' AND value='chobakk/teb-yar' AND NOT EXISTS(SELECT 1 FROM system_settings WHERE key='update_token' AND value<>'')", releaseRepo)
+	func(tx *Tx) error { // 1.1.0 looked for updates in a separate repository while the source was private; undone below
+		_, err := tx.Exec("UPDATE system_settings SET value='chobakk/teb-yar-release' WHERE key='update_repo' AND value='chobakk/teb-yar' AND NOT EXISTS(SELECT 1 FROM system_settings WHERE key='update_token' AND value<>'')")
 		return err
 	},
 	func(tx *Tx) error { // what a branch prints in place of the shop's own, and the keys of other programs
@@ -51,6 +51,10 @@ CREATE TABLE api_keys (
 	},
 	func(tx *Tx) error { // discount rules, and on each sold line whether its discount was automatic and which rule gave it
 		_, err := tx.Exec(discountRules)
+		return err
+	},
+	func(tx *Tx) error { // the source repository is public now and holds the releases
+		_, err := tx.Exec("UPDATE system_settings SET value='chobakk/teb-yar' WHERE key='update_repo' AND value='chobakk/teb-yar-release'")
 		return err
 	},
 }
