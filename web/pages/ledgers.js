@@ -1,5 +1,5 @@
 // دفاتر: روزنامه، حساب (کل و معین)، تفصیلی.
-import { h, api, go, fmt, can, badge, button, pageHead, dataTable, filterBar, picker, select, statTile, emptyState, plainTable, exportXLSX } from '../ui.js';
+import { h, state, api, go, fmt, can, badge, button, pageHead, dataTable, filterBar, picker, select, statTile, emptyState, plainTable, exportXLSX } from '../ui.js';
 import { printStatement } from '../print/accounting.js';
 import { KINDS, PARTY, accountPicker, branchField, sourceLink } from './journal.js';
 

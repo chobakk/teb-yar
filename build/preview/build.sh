@@ -13,7 +13,7 @@ gzip -9nc "$tmp/app" | base64 -w0 > "$out/app.txt"; gzip -9nc "$tmp/demo" | base
 node - "$out" "$version" <<'JS'
 const fs = require('fs'), [, , out, version] = process.argv, size = f => fs.statSync(`${out}/${f}`).size;
 const edit = (f, fn) => fs.writeFileSync(`${out}/${f}`, fn(fs.readFileSync(`${out}/${f}`, 'utf8')));
-for (const f of ['app.js', 'ui/print.js']) edit(f, s => s.replaceAll("'/img/", "'img/").replaceAll("'/style.css'", "'style.css'"));
+for (const f of ['app.js', 'ui/print.js', 'pages/about.js']) edit(f, s => s.replaceAll("'/img/", "'img/").replaceAll("'/fonts/", "'fonts/").replaceAll("'/style.css'", "'style.css'"));
 edit('style.css', s => s.replaceAll('/fonts/', 'fonts/'));
 edit('app.js', s => 'await window.previewStarted;\n' + s);
 edit('index.html', s => s.replace(/(href|src)="\//g, '$1="')

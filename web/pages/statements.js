@@ -1,5 +1,5 @@
 // صورت‌های مالی: تراز آزمایشی، ترازنامه، سود و زیان، جریان وجوه نقد.
-import { h, api, fmt, can, jalali, badge, button, pageHead, tabs, filterBar, select, dateInput, errorPanel, emptyState, exportXLSX, moneyUnit } from '../ui.js';
+import { h, state, api, fmt, can, jalali, badge, button, pageHead, tabs, filterBar, select, dateInput, errorPanel, emptyState, exportXLSX, moneyUnit } from '../ui.js';
 import { printStatement } from '../print/accounting.js';
 import { PARTY, branchField } from './journal.js';
 

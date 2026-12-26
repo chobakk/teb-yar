@@ -129,3 +129,15 @@ test('user guides: links open a page, labels in « » are in the program', () =>
     assert.doesNotMatch(text, /—/, file);
   }
 });
+
+test('modules import what they use from ui.js', () => {
+  const web = new URL('./', import.meta.url), read = f => readFileSync(new URL(f, web), 'utf8');
+  const names = (s, re) => [...s.matchAll(re)].flatMap(m => m[1].split(',').map(x => x.trim().split(' as ').pop())).filter(Boolean);
+  for (const f of readdirSync(web, { recursive: true }).filter(f => /^(pages|print)\/.*\.js$/.test(f) || f === 'app.js')) {
+    const s = read(f), known = names(s, /import\s*\{([^}]*)\}/g), code = s.replace(/^import.*$|\/\/.*$/gm, '');
+    for (const n of names(read('ui.js'), /export \{([^}]*)\}/g)) {
+      if (known.includes(n) || !RegExp(`(?<![\\w.'"$-])${n}[(.]`).test(code)) continue;
+      assert.match(code, RegExp(`(const|let|function|async)\\s[^;=]*\\b${n}\\b|[({,]\\s*${n}\\s*[,)}=]`), `${f}: ${n}`); // a name of the module's own
+    }
+  }
+});
