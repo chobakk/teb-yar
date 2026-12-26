@@ -110,6 +110,17 @@ func (l startLog) Write(p []byte) (int, error) {
 	return l.next.Write(p)
 }
 
+// roomy calls f with about 60 KB of free stack. Windows writes the record of a nil
+// pointer fault, over 10 KB on new processors, on the goroutine's own stack. A stack
+// that is still 8 KB overflows then, and Go ends the process instead of panicking.
+//
+//go:noinline
+func roomy(f func()) {
+	var room [64 << 10]byte // makes the stack 128 KB, and in use, so it does not shrink
+	f()
+	runtime.KeepAlive(&room)
+}
+
 // guarded calls start and then run on one thread of their own, because a window
 // belongs to the thread that made it. It reports false when start failed, by
 // runtime.Goexit or by log.Fatal: go-webview2 ends the whole process that way when
@@ -131,7 +142,7 @@ func guarded(start, run func()) bool {
 					ok = true
 				}
 			}()
-			start()
+			roomy(start)
 		}()
 		if !ok {
 			run()
