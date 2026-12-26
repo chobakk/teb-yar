@@ -18,7 +18,7 @@
 |---|---|---|---|
 | `system_settings` | تنظیمات برنامه، یک ردیف برای هر کلید | `key`، `value` |  |
 | `sequences` | آخرین شماره هر رشته شماره‌گذاری | `name`، `value` |  |
-| `branches` | شعبه‌ها | `name`، `active` |  |
+| `branches` | شعبه‌ها، با مشخصات چاپ خودشان؛ خالی یعنی مشخصات فروشگاه از `system_settings` | `name`، `active`، `shop_name`، `economic_code`، `logo_attachment_id`، `print_footer` | `attachments` |
 
 ### کاربران و تاریخچه
 
@@ -30,6 +30,7 @@
 | `users` | کاربران؛ `branch_id` خالی یعنی همه شعبه‌ها | `username`، `password_hash`، `branch_id`، `active`، `must_change_password`، `locked_until` | `branches` |
 | `user_roles` | نقش‌های هر کاربر | `user_id`، `role_id` | `roles`، `users` |
 | `sessions` | ورودهای باز؛ فقط اثر توکن نگه داشته می‌شود، نه خود آن | `token_hash`، `user_id`، `last_seen` | `users` |
+| `api_keys` | کلید اتصال نرم‌افزارهای دیگر؛ فقط اثر کلید نگه داشته می‌شود، نه خود آن | `name`، `key_hash`، `user_id`، `last_used_at` | `users` |
 | `audit_logs` | چه کسی، چه وقت، چه کاری کرد؛ فقط اضافه می‌شود | `at`، `user_id`، `action`، `entity`، `entity_id`، `before_json`، `after_json` |  |
 | `idempotency_keys` | جواب درخواست‌های ثبت‌شده، برای جلوگیری از ثبت دوباره | `key`، `response` |  |
 | `document_versions` | حالت هر سند پیش از هر ویرایش یا ابطال | `doc_type`، `doc_id`، `version`، `snapshot`، `reason` | `doc_type` و `doc_id` |

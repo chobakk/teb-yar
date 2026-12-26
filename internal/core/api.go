@@ -231,6 +231,7 @@ var lookups = map[string]string{
 	"customer_groups":    "SELECT id,name,discount_rate,price_level_id FROM customer_groups ORDER BY id",
 	"users":              "SELECT id,full_name AS name,username,branch_id FROM users WHERE active=1 ORDER BY full_name COLLATE FA",
 	"branches":           "SELECT id,name FROM branches WHERE active=1 {id} ORDER BY id",
+	"letterheads":        "SELECT id,shop_name,phone,address,economic_code,logo_attachment_id,print_footer FROM branches WHERE 1 {id} ORDER BY id",
 	"expense_categories": "SELECT id,name,kind,account_id FROM expense_categories WHERE active=1 ORDER BY id",
 	"payment_methods":    "SELECT key AS id,key,name,fund_type FROM payment_methods WHERE active=1 ORDER BY sort",
 	"suppliers":          "SELECT id,name,code FROM suppliers WHERE active=1 ORDER BY name COLLATE FA",

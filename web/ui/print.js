@@ -4,19 +4,23 @@ import { h, svg } from './dom.js';
 import { api, saveBlob } from './api.js';
 import { cellText } from './table.js';
 
-/** Shop logo as an object URL; the built-in logo when none is set. */
-export const logoUrl = async () => {
-  const id = Number(state.settings.logo_attachment_id);
-  if (id) { try { return await api.blobUrl(`/api/attachments/${id}`); } catch { /* deleted logo: use the built-in one */ } }
+/** A logo as an object URL, by default the one of the shop; the built-in logo when none is set. */
+export const logoUrl = async (id = state.settings.logo_attachment_id) => {
+  if (Number(id)) { try { return await api.blobUrl(`/api/attachments/${id}`); } catch { /* deleted logo: use the built-in one */ } }
   return new URL('/img/logo.jpg', location.href).href;
 };
-/** Logo, name and contact lines of the shop, for the top of a printed page. */
-export function printHeader() {
-  const s = state.settings, img = h('img', { alt: '', 'data-logo': '' });
-  logoUrl().then(u => { img.src = u; });
-  return h('header', { class: 'print-header' }, img, h('div', h('strong', s.shop_name || 'طب یار'),
-    h('div', [s.shop_phone && `تلفن: ${s.shop_phone}`, s.shop_economic_code && `کد اقتصادی: ${s.shop_economic_code}`].filter(Boolean).join('  |  ')),
-    s.shop_address && h('div', s.shop_address)));
+/** What papers show of the seller: a branch's own name, contacts, logo and footer; whatever it leaves empty is the shop's. Without a branch, the shop's. */
+export async function letterhead(branchId) {
+  const s = state.settings, b = branchId ? (await api.get('/api/lookups/letterheads')).find(x => x.id === branchId) : null;
+  return { name: b?.shop_name || s.shop_name || 'طب یار', phone: b?.phone || s.shop_phone, address: b?.address || s.shop_address, code: b?.economic_code || s.shop_economic_code, logo: b?.logo_attachment_id || s.logo_attachment_id || '', footer: b?.print_footer || s.print_footer };
+}
+/** Logo, name and contact lines for the top of a printed page. shop: from letterhead(branch of the document). */
+export function printHeader(shop) {
+  const img = h('img', { alt: '', 'data-logo': shop.logo });
+  logoUrl(shop.logo).then(u => { img.src = u; });
+  return h('header', { class: 'print-header' }, img, h('div', h('strong', shop.name),
+    h('div', [shop.phone && `تلفن: ${shop.phone}`, shop.code && `کد اقتصادی: ${shop.code}`].filter(Boolean).join('  |  ')),
+    shop.address && h('div', shop.address)));
 }
 
 const COLUMN_NUMBER = ['money', 'qty', 'percent', 'num', 'date', 'datetime'];
@@ -47,8 +51,7 @@ export async function printHTML({ title = '', body, paper = state.settings.print
   const rule = pageSize => { pageStyle.textContent = `@page{size:${pageSize};margin:${p.roll ? 0 : p.margin}} body.print{padding:${p.roll ? p.margin : 0}}`; };
   rule(p.roll ? `${p.roll}mm 200mm` : paper === 'label' ? size ?? p.page : `${p.page}${landscape ? ' landscape' : ''}`);
   doc.body.append(doc.importNode(body, true));
-  const logo = await logoUrl();
-  for (const i of doc.querySelectorAll('img[data-logo]')) i.src = logo;
+  for (const i of doc.querySelectorAll('img[data-logo]')) i.src = await logoUrl(i.dataset.logo);
   await loaded;
   await Promise.all([...doc.images].map(i => i.decode().catch(() => {})));
   await Promise.all(['400', '700'].map(w => doc.fonts.load(`${w} 12px Vazirmatn`)));

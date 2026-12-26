@@ -15,6 +15,7 @@ var Hooks = struct {
 func Register(a *core.App) {
 	registerUsers(a)
 	registerRoles(a)
+	registerKeys(a)
 	registerSettings(a)
 	registerPlaces(a)
 	registerBackup(a)

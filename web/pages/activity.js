@@ -9,7 +9,7 @@ const ENTITIES = {
   user: 'کاربر', role: 'نقش', settings: 'تنظیمات', payment_method: 'روش پرداخت', loyalty: 'باشگاه مشتریان', branch: 'شعبه', warehouse: 'انبار', backup: 'پشتیبان', program: 'برنامه', product: 'کالا', customer: 'مشتری', supplier: 'تأمین‌کننده', customer_group: 'گروه مشتری',
   sale: 'فاکتور فروش', sale_return: 'مرجوعی فروش', purchase: 'فاکتور خرید', purchase_return: 'برگشت از خرید', purchase_order: 'سفارش خرید', receipt: 'دریافت', payment: 'پرداخت', check: 'چک', expense: 'هزینه', income: 'درآمد', expense_category: 'دسته هزینه و درآمد', fund_transfer: 'انتقال وجه',
   cashbox: 'صندوق', bank: 'حساب بانکی', shift: 'شیفت صندوق', party_adjustment: 'سند بدهکار/بستانکار', stock_document: 'سند انبار', stock_count: 'انبارگردانی', transfer: 'انتقال انبار', consignment: 'کالای امانی', journal: 'سند حسابداری', account: 'حساب', period: 'دوره مالی',
-  product_categories: 'دسته کالا', brands: 'برند', units: 'واحد', price_levels: 'سطح قیمت', logo: 'لوگو',
+  product_categories: 'دسته کالا', brands: 'برند', units: 'واحد', price_levels: 'سطح قیمت', logo: 'لوگو', api_key: 'کلید اتصال',
 };
 const LINKS = { sale: 'sales', purchase: 'purchases', product: 'products', customer: 'customers', supplier: 'suppliers', check: 'checks' };
 // Field → [Persian name, how to show it]

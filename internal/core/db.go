@@ -33,6 +33,18 @@ var migrations = []func(*Tx) error{
 		_, err := tx.Exec(indexesV2)
 		return err
 	},
+	func(tx *Tx) error { // what a branch prints in place of the shop's own, and the keys of other programs
+		_, err := tx.Exec(`
+ALTER TABLE branches ADD COLUMN shop_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE branches ADD COLUMN economic_code TEXT NOT NULL DEFAULT '';
+ALTER TABLE branches ADD COLUMN logo_attachment_id INTEGER REFERENCES attachments(id) ON DELETE SET NULL;
+ALTER TABLE branches ADD COLUMN print_footer TEXT NOT NULL DEFAULT '';
+CREATE TABLE api_keys (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, key_hash TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL, last_used_at TEXT NOT NULL DEFAULT '');`)
+		return err
+	},
 }
 
 // The journal indexes carry the amounts, so balances are added up from the index alone.

@@ -486,3 +486,56 @@ func TestActivityAndHealth(t *testing.T) {
 		}
 	}
 }
+
+// A branch may print its own name, code, logo and footer; a logo in use is never thrown away.
+func TestBranchLetterhead(t *testing.T) {
+	a, admin, _ := setup(t)
+	logo := func(id int64) (n int64) {
+		coretest.Must(t, a, func(c *core.Ctx) (err error) {
+			if id == 0 {
+				n, err = c.Tx.Insert("attachments", core.M{"owner_type": "logo", "owner_id": 1, "name": "l", "mime": "image/png", "size": 1, "data": []byte{0}, "created_at": "x"})
+			} else {
+				n, err = c.Tx.Int("SELECT COUNT(*) FROM attachments WHERE id=?", id)
+			}
+			return err
+		})
+		return n
+	}
+	first := logo(0)
+	branch := core.M{"name": "شعبهٔ دو", "phone": "0214", "shop_name": " کلینیک ", "economic_code": "411", "print_footer": "سپاس", "logo_attachment_id": first}
+	var made struct{ ID int64 }
+	admin.Do("POST", "/api/settings/branches", branch, 200, &made)
+	path := "/api/settings/branches/" + strconv.FormatInt(made.ID, 10)
+
+	general := logo(0)
+	admin.Do("PUT", "/api/settings", core.M{"logo_attachment_id": strconv.FormatInt(general, 10)}, 200, nil)
+	if logo(first) != 1 {
+		t.Fatal("changing the logo of the shop removed the logo of the branch")
+	}
+	second := logo(0)
+	branch["logo_attachment_id"] = second
+	admin.Do("PUT", path, branch, 200, nil)
+	if logo(first) != 0 || logo(second) != 1 || logo(general) != 1 {
+		t.Fatal("logos", logo(first), logo(second), logo(general))
+	}
+	heads := get[[]core.M](admin, "/api/lookups/letterheads")
+	if h := heads[1]; len(heads) != 2 || h["shop_name"] != "کلینیک" || h["economic_code"] != "411" || h["print_footer"] != "سپاس" || h["phone"] != "0214" || h["logo_attachment_id"] != float64(second) {
+		t.Fatal(heads)
+	}
+	if h := heads[0]; h["shop_name"] != "" || h["logo_attachment_id"] != nil {
+		t.Fatal("a branch starts without its own identity", h)
+	}
+	for k, v := range map[string]any{"logo_attachment_id": 999, "shop_name": strings.Repeat("ن", 101), "economic_code": strings.Repeat("1", 51), "print_footer": strings.Repeat("ن", 501)} {
+		bad := core.M{"name": "شعبهٔ دو", k: v}
+		wantError(t, admin.Do("PUT", path, bad, 400, nil), "باید")
+	}
+	coretest.Must(t, a, func(c *core.Ctx) error { _, err := c.AddUser("two", "seller", &made.ID); return err })
+	if own := get[[]core.M](coretest.Login(t, a, "two", "secret1"), "/api/lookups/letterheads"); len(own) != 1 || own[0]["id"] != float64(made.ID) {
+		t.Fatal("a user of one branch sees", own)
+	}
+	delete(branch, "logo_attachment_id")
+	admin.Do("PUT", path, branch, 200, nil)
+	if logo(second) != 0 {
+		t.Fatal("the removed logo was kept")
+	}
+}

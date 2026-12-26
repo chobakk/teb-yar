@@ -1,7 +1,7 @@
 // Printed invoice, pre-invoice and return, for A4, A5 and receipt printers.
-// Settings used: print_paper, print_template (classic, modern, simple), print_footer, and print_options, a JSON object that
+// Settings used: print_paper, print_template (classic, modern, simple), print_footer (or that of the branch), and print_options, a JSON object that
 // switches parts on or off: logo, address, codes, seller, payments, balance, words, signature, note.
-import { h, fmt, api, state, amountInWords, moneyUnit, printHTML, printHeader } from '../ui.js';
+import { h, fmt, api, state, amountInWords, moneyUnit, printHTML, letterhead, printHeader } from '../ui.js';
 
 export const PRINT_DEFAULTS = { logo: true, address: true, codes: false, seller: true, payments: true, balance: false, words: true, signature: true, note: true };
 function options() {
@@ -33,13 +33,13 @@ function goods(rows, roll, o) {
   return h('table', { class: 'print-table' }, h('thead', h('tr', cols.map(c => h('th', c[0])))), h('tbody', rows.map((r, i) => h('tr', cols.map(c => h('td', { class: c[2] }, c[1](r, i)))))));
 }
 
-function page({ title, facts, voided, party, table, sums, more, signs, paper, o }) {
-  const roll = paper.startsWith('thermal'), head = printHeader();
+function page({ title, facts, voided, party, table, sums, more, signs, paper, o, shop }) {
+  const roll = paper.startsWith('thermal'), head = printHeader(shop);
   if (!o.logo) head.querySelector('img').remove();
   return h('div', { class: `doc ${['modern', 'simple'].includes(state.settings.print_template) && !roll ? state.settings.print_template : ''} ${roll ? 'roll' : ''}` }, head,
     h('div', { class: 'doc-title' }, h('h1', title), h('dl', facts.map(f => pair(...f)))), voided && h('div', { class: 'void' }, 'باطل شده'), party, table,
     h('div', { class: 'after' }, h('div', { class: 'more' }, roll ? null : more), sumTable(sums), roll ? h('div', { class: 'more' }, more) : null),
-    o.signature && h('div', { class: 'signs' }, signs.map(t => h('div', t))), state.settings.print_footer && h('p', { class: 'foot' }, state.settings.print_footer));
+    o.signature && h('div', { class: 'signs' }, signs.map(t => h('div', t))), shop.footer && h('p', { class: 'foot' }, shop.footer));
 }
 const print = (title, body, paper) => printHTML({ title, paper, css: CSS, body });
 
@@ -58,7 +58,7 @@ export async function printSale(id, { paper = state.settings.print_paper || 'a4'
   const table = goods(s.items.map(i => ({ name: i.product_name, sub: lineNote(i), code: i.product_code, qty: i.unit_qty, unit: i.unit_name, price: i.price, discount: i.discount, tax: i.tax, total: paper.startsWith('thermal') ? i.gross : i.gross - i.discount })), paper.startsWith('thermal'), o);
   const sums = [['جمع کالاها', s.gross], s.item_discount > 0 && ['تخفیف کالاها', -s.item_discount], s.invoice_discount > 0 && ['تخفیف فاکتور', -s.invoice_discount], s.tax > 0 && ['مالیات ارزش افزوده', s.tax], s.extra > 0 && ['حمل و خدمات', s.extra], s.installment_fee > 0 && ['کارمزد اقساط', s.installment_fee],
     [`قابل پرداخت (${moneyUnit()})`, s.total, 'grand'], s.status === 'posted' && s.remaining > 0 && s.paid > 0 && ['پرداخت‌شده', s.paid], s.status === 'posted' && s.remaining > 0 && ['مانده', s.remaining]];
-  await print(`${title} ${s.number}`, page({ title, facts: [['شماره', s.number], ['تاریخ', `${fmt.date(s.doc_date)} ${s.doc_time}`]], voided: s.status === 'void', party: buyer(s, o), table, sums, more, signs: ['مهر و امضای فروشنده', 'امضای خریدار'], paper, o }), paper);
+  await print(`${title} ${s.number}`, page({ title, facts: [['شماره', s.number], ['تاریخ', `${fmt.date(s.doc_date)} ${s.doc_time}`]], voided: s.status === 'void', party: buyer(s, o), table, sums, more, signs: ['مهر و امضای فروشنده', 'امضای خریدار'], paper, o, shop: await letterhead(s.branch_id) }), paper);
 }
 
 /** Prints a sales return. */
@@ -67,5 +67,5 @@ export async function printSaleReturn(id, { paper = state.settings.print_paper |
   const more = [o.words && h('p', h('span', 'مبلغ به حروف: '), h('span', { class: 'words' }, amountInWords(r.total))), h('p', `علت: ${r.reason}`), r.payments.length > 0 && h('p', `پرداخت به مشتری: ${r.payments.map(p => `${p.method_name} ${fmt.money(p.amount)}`).join('، ')}`)].filter(Boolean);
   const table = goods(r.items.map(i => ({ name: i.product_name, sub: [i.damaged ? 'معیوب' : '', i.serials?.length && `سریال ${i.serials.join('، ')}`].filter(Boolean).join(' · '), code: i.product_code, qty: i.qty, unit: i.unit_name, price: null, discount: 0, tax: 0, total: i.net })), paper.startsWith('thermal'), o);
   const sums = [['جمع کالاهای برگشتی', r.net], r.tax > 0 && ['مالیات', r.tax], [`جمع مرجوعی (${moneyUnit()})`, r.total, 'grand'], r.settled > 0 && ['کم‌شده از مانده فاکتور', r.settled], r.refund > 0 && ['پرداخت به مشتری', r.refund]];
-  await print(`مرجوعی ${r.number}`, page({ title: 'برگشت از فروش', facts: [['شماره', fmt.num(r.number)], ['تاریخ', fmt.date(r.doc_date)], ['فاکتور', r.sale_number]], voided: r.status === 'void', party: buyer(r, o), table, sums, more, signs: ['مهر و امضای فروشنده', 'امضای خریدار'], paper, o }), paper);
+  await print(`مرجوعی ${r.number}`, page({ title: 'برگشت از فروش', facts: [['شماره', fmt.num(r.number)], ['تاریخ', fmt.date(r.doc_date)], ['فاکتور', r.sale_number]], voided: r.status === 'void', party: buyer(r, o), table, sums, more, signs: ['مهر و امضای فروشنده', 'امضای خریدار'], paper, o, shop: await letterhead(r.branch_id) }), paper);
 }

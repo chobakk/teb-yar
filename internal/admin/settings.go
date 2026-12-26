@@ -238,12 +238,26 @@ func putSettings(c *core.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	if id, ok := in["logo_attachment_id"]; ok { // the replaced logo is of no use to anyone
-		if _, err := c.Tx.Exec("DELETE FROM attachments WHERE owner_type='logo' AND id<>?", id); err != nil {
+	if _, ok := in["logo_attachment_id"]; ok {
+		if err := dropUnusedLogos(c); err != nil {
 			return nil, err
 		}
 	}
 	return getSettings(c)
+}
+
+// dropUnusedLogos removes replaced logos: neither the shop nor a branch prints them any more.
+func dropUnusedLogos(c *core.Ctx) error {
+	_, err := c.Tx.Exec("DELETE FROM attachments WHERE owner_type='logo' AND id<>? AND id NOT IN(SELECT logo_attachment_id FROM branches WHERE logo_attachment_id IS NOT NULL)", c.SettingInt("logo_attachment_id"))
+	return err
+}
+
+// titled makes a sentence of the refusal of a rule: «نام فروشگاه» را خالی نگذارید.
+func titled(title string, err error) error {
+	if ue, ok := err.(*core.UserError); ok {
+		return core.Errf("«%s» %s.", title, ue.Msg)
+	}
+	return err
 }
 
 func saveSettings(c *core.Ctx, in map[string]string, allowed map[string]rule) error {
@@ -260,11 +274,8 @@ func saveSettings(c *core.Ctx, in map[string]string, allowed map[string]rule) er
 			return core.Errf("تنظیم «%s» از این بخش تغییر نمی‌کند.", k)
 		}
 		v, err := r.check(c, in[k])
-		if ue, ok := err.(*core.UserError); ok {
-			return core.Errf("«%s» %s.", r.title, ue.Msg)
-		}
 		if err != nil {
-			return err
+			return titled(r.title, err)
 		}
 		old := c.Setting(k)
 		if old == v {
