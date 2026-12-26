@@ -35,7 +35,11 @@ node --test web/
 
 ```sh
 build/build.sh 1.2.3        # dist/TebYar.exe روی هر سیستمی که Go دارد
-gh release create v1.2.3 dist/TebYar.exe --repo chobakk/teb-yar-release --title "طب یار 1.2.3" --notes "چه چیزی عوض شد"
 ```
 
-سورس در همین مخزن خصوصی می‌ماند. مخزن [teb-yar-release](https://github.com/chobakk/teb-yar-release) عمومی است و فقط فایل برنامه را دارد؛ برنامه نسخه جدید را از Releases همان مخزن پیدا می‌کند. نام فایل باید `TebYar.exe` بماند. نسخه آزمایشی را با `--prerelease` بسازید تا به کاربران پیشنهاد نشود.
+برای انتشار نسخه تازه:
+
+1. بالای [docs/CHANGES.md](docs/CHANGES.md) یک بخش با شماره نسخه و تغییرها اضافه و در `main` ادغام کنید.
+2. در [Actions، release](https://github.com/chobakk/teb-yar/actions/workflows/release.yml) دکمه «Run workflow» را بزنید.
+
+GitHub تست‌ها را اجرا می‌کند، `TebYar.exe` را می‌سازد و در [Releases](https://github.com/chobakk/teb-yar/releases) می‌گذارد. برنامه نسخه جدید را از همان‌جا پیدا می‌کند. شماره‌ای که قبلاً منتشر شده دوباره منتشر نمی‌شود.
