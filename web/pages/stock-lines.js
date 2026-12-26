@@ -1,5 +1,5 @@
 // Shared by the stock pages: labels, document links, the grid of goods and the printed document.
-import { h, api, fmt, can, button, badge, picker, qtyInput, moneyInput, textInput, textArea, dateInput, select, modal, toast, onScan, enterNext, searchProducts, printHTML, printHeader, plainTable, norm, moneyUnit } from '../ui.js';
+import { h, api, fmt, can, button, badge, picker, qtyInput, moneyInput, textInput, textArea, dateInput, select, modal, toast, onScan, enterNext, searchProducts, printHTML, letterhead, printHeader, plainTable, norm, moneyUnit } from '../ui.js';
 
 export const KINDS = {
   opening: 'موجودی اولیه', purchase: 'خرید', purchase_return: 'برگشت از خرید', sale: 'فروش', sale_return: 'برگشت از فروش', transfer_in: 'ورود از انبار دیگر', transfer_out: 'خروج به انبار دیگر',
@@ -197,9 +197,9 @@ export function goodsGrid({ mode, warehouse, items = [] }) {
   return el;
 }
 
-/** Prints a stock document. info: [[label, text]], signs: titles above the signature lines. */
-export const printDocument = ({ title, info, columns, rows, foot, note, signs = [] }) => printHTML({
-  title, body: h('div', printHeader(), h('h1', title), h('div', { class: 'doc-info' }, info.filter(([, v]) => v).map(([k, v]) => h('div', `${k}: `, h('strong', v)))),
+/** Prints a stock document. branch: whose name and logo stand on top; info: [[label, text]], signs: titles above the signature lines. */
+export const printDocument = async ({ branch, title, info, columns, rows, foot, note, signs = [] }) => printHTML({
+  title, body: h('div', printHeader(await letterhead(branch)), h('h1', title), h('div', { class: 'doc-info' }, info.filter(([, v]) => v).map(([k, v]) => h('div', `${k}: `, h('strong', v)))),
     columns.some(c => c.type === 'money') && h('p', { class: 'print-note' }, `مبالغ به ${moneyUnit()}`), plainTable(columns, rows, foot), note && h('p', `توضیح: ${note}`), h('div', { class: 'signs' }, signs.map(s => h('div', s)))),
   css: '.doc-info{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin-block-end:8px}.signs{display:flex;justify-content:space-around;margin-block-start:28px;padding-block-end:48px}.thermal .doc-info{grid-template-columns:1fr}.thermal .signs{gap:8px}',
 });

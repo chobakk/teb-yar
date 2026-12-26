@@ -1,5 +1,5 @@
 // Printed papers of the treasury pages, and the few labels and helpers those pages share.
-import { h, fmt, api, lookup, amountInWords, moneyUnit, printHTML, printHeader, plainTable, confirmBox, toast, state } from '../ui.js';
+import { h, fmt, api, lookup, amountInWords, moneyUnit, printHTML, letterhead, printHeader, plainTable, confirmBox, toast, state } from '../ui.js';
 
 export const METHOD = { cash: 'نقدی', card: 'کارت‌خوان', transfer: 'انتقال بانکی', check: 'چک' };
 export const PURPOSE = { party: 'تسویهٔ حساب', deposit: 'بیعانه / پیش‌پرداخت', other: 'سایر' };
@@ -35,12 +35,12 @@ export async function voidDoc(path, text) {
 }
 
 /** Prints the receipt of one or more documents of the same form (one per payment method). paper: a5, thermal80 or thermal58. */
-export function printMoney(kind, docs, paper = /^thermal/.test(state.settings.print_paper) ? state.settings.print_paper : 'a5') {
+export async function printMoney(kind, docs, paper = /^thermal/.test(state.settings.print_paper) ? state.settings.print_paper : 'a5') {
   const d = docs[0], total = docs.reduce((s, x) => s + x.amount, 0), title = kind === 'receipt' ? 'رسید دریافت وجه' : 'رسید پرداخت وجه', thermal = /^thermal/.test(paper);
   const who = d.party_name || d.account_name || 'مشتری متفرقه';
   const detail = x => x.check ? [`شماره ${x.check.number}`, x.check.bank_name || x.check.bank_account_name, `سررسید ${fmt.date(x.check.due_date)}`].filter(Boolean).join('، ') : [x.fund_name, x.tracking_no && `پیگیری ${x.tracking_no}`].filter(Boolean).join('، ');
   const invoices = [...new Set(docs.flatMap(x => (x.allocations ?? []).map(a => a.number)))].join('، ');
-  const body = h('div', printHeader(), h('h1', title),
+  const body = h('div', printHeader(await letterhead(d.branch_id)), h('h1', title),
     kv([['شماره', docs.map(x => x.number).join('، ')], ['تاریخ', fmt.date(d.doc_date)], [kind === 'receipt' ? 'دریافت از' : 'پرداخت به', who], ['بابت', d.description || PURPOSE[d.purpose]], ['فاکتور', invoices]]),
     thermal ? h('div', docs.map(x => h('p', `${METHOD[x.method]}: ${fmt.money(x.amount, { unit: true })}`, h('br'), detail(x))))
       : plainTable([{ label: 'روش' }, { label: 'مشخصات' }, { label: `مبلغ (${moneyUnit()})`, type: 'money' }], docs.map(x => [METHOD[x.method], detail(x), x.amount]), ['جمع', '', total]),
@@ -50,10 +50,10 @@ export function printMoney(kind, docs, paper = /^thermal/.test(state.settings.pr
 }
 
 /** Statement of a cash box or bank account with its opening and closing balance. */
-export function printStatement(fund, r, rows, range) {
+export async function printStatement(fund, r, rows, range) {
   const cols = [{ label: 'تاریخ', type: 'date' }, { label: 'شرح' }, { label: 'پیگیری' }, { label: 'ورود', type: 'money' }, { label: 'خروج', type: 'money' }, { label: 'مانده', type: 'money' }];
   const period = [range.from && `از ${fmt.date(range.from)}`, range.to && `تا ${fmt.date(range.to)}`].filter(Boolean).join(' ') || 'همه تاریخ‌ها';
-  const body = h('div', printHeader(), h('h1', `صورت گردش «${fund.name}»`), h('p', { class: 'print-note' }, `${period}، مبالغ به ${moneyUnit()}`),
+  const body = h('div', printHeader(await letterhead(fund.branch_id)), h('h1', `صورت گردش «${fund.name}»`), h('p', { class: 'print-note' }, `${period}، مبالغ به ${moneyUnit()}`),
     plainTable(cols, [['', 'مانده از قبل', '', '', '', r.opening], ...rows.map(x => [x.doc_date, x.description, x.tracking_no, x.amount_in || null, x.amount_out || null, x.balance])], ['', 'جمع', '', r.sums.amount_in, r.sums.amount_out, r.closing]));
   return printHTML({ title: `صورت گردش ${fund.name}`, body, paper: 'a4' });
 }

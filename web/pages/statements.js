@@ -26,7 +26,7 @@ async function panel(el, fields, load) {
   const branch = await branchField(), out = h('div');
   let shown = null, turn = 0;
   const filters = filterBar([...fields, branch].filter(Boolean), draw);
-  const print = button('چاپ', { icon: 'print', disabled: true, run: () => printStatement({ title: shown.title, sub: shown.sub, body: shown.print ?? shown.node, note: shown.note, landscape: shown.landscape }) });
+  const print = button('چاپ', { icon: 'print', disabled: true, run: () => printStatement({ title: shown.title, sub: shown.sub, body: shown.print ?? shown.node, note: shown.note, landscape: shown.landscape, branch: shown.branch }) });
   const excel = can('export.use') && button('فایل اکسل', { icon: 'excel', disabled: true, run: () => exportXLSX(`${shown.title} ${shown.sub}`, shown.columns, shown.rows) });
   el.append(h('div', { class: 'statement-bar' }, filters, h('div', { class: 'toolbar' }, print, excel || null)), out);
   async function draw() {
@@ -35,6 +35,7 @@ async function panel(el, fields, load) {
       const r = await load({ ...v, branch_id: v.branch_id ?? '' });
       if (me !== turn) return;
       if (branch && v.branch_id) r.sub += `، ${branch.options.find(b => b.id === v.branch_id)?.name}`;
+      r.branch = v.branch_id ?? state.user?.branch_id;
       shown = r;
       out.replaceChildren(h('div', { class: 'stack' }, h('div', h('h2', r.title), h('p', { class: 'hint' }, `${r.sub}، مبالغ به ${moneyUnit()}`)), r.check, r.node, r.note && h('p', { class: 'hint' }, r.note)));
     } catch (e) {

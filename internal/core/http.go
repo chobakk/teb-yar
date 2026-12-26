@@ -25,7 +25,9 @@ type Ctx struct {
 	R    *http.Request
 
 	sessionHash, lastSeen string
+	keyHash, keyName      string // set when another program works with a key
 	handled               bool
+	secret                bool // the answer must not be stored
 	after                 []func()
 	accounts              map[string]int64
 }
@@ -72,13 +74,20 @@ func (c *Ctx) allowed(perm string) error {
 	if perm == "-" {
 		return nil
 	}
-	if err := c.authenticate(c.R.Header.Get("X-Token")); err != nil {
+	if key := c.R.Header.Get("X-Api-Key"); key != "" {
+		if err := c.authenticateKey(key); err != nil {
+			return err
+		}
+		if closedToKeys(c.R.Pattern, perm) {
+			return errStatus(403, "این کار با کلید اتصال ممکن نیست. باید با نام کاربری وارد برنامه شوید.")
+		}
+	} else if err := c.authenticate(c.R.Header.Get("X-Token")); err != nil {
 		return err
 	}
 	if perm == "" {
 		return nil
 	}
-	if c.User.mustChange {
+	if c.User.mustChange && c.keyName == "" { // the key was not given out with the first password
 		return errStatus(403, "اول گذرواژهٔ خود را عوض کنید.")
 	}
 	return c.Need(strings.Split(perm, "|")...)
@@ -89,6 +98,9 @@ func (a *App) serveRaw(w http.ResponseWriter, r *http.Request, perm string, fn H
 	err := a.Do(0, func(d *Ctx) error {
 		d.R = r
 		err := d.allowed(perm)
+		if err == nil {
+			_, err = d.touch()
+		}
 		c.User = d.User
 		return err
 	})
@@ -126,15 +138,12 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, perm string, fn Hand
 		if err := c.allowed(perm); err != nil {
 			return err
 		}
-		// A last use in the future means that the clock was set back; the session would otherwise not end until then.
-		touch := c.sessionHash != "" && (c.lastSeen < c.Now.Add(-time.Minute).Format(stampFmt) || c.lastSeen > c.Stamp())
-		if touch {
-			if _, err := c.Tx.Exec("UPDATE sessions SET last_seen=? WHERE token_hash=?", c.Stamp(), c.sessionHash); err != nil {
-				return err
-			}
+		touched, err := c.touch()
+		if err != nil {
+			return err
 		}
 		if r.Method == http.MethodGet {
-			if touch { // keep the session alive, then read in a fresh transaction
+			if touched { // keep the session alive, then read in a fresh transaction
 				if err := stx.Commit(); err != nil {
 					return err
 				}
@@ -168,7 +177,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, perm string, fn Hand
 		if v == nil {
 			v = M{"ok": true}
 		}
-		if key != "" && !c.handled {
+		if key != "" && !c.handled && !c.secret {
 			b, err := json.Marshal(v)
 			if err != nil {
 				return err
@@ -432,6 +441,9 @@ func (c *Ctx) Audit(action, entity string, id int64, summary string, before, aft
 	name := "سیستم"
 	if c.User != nil {
 		name = c.User.Username
+	}
+	if c.keyName != "" { // in the text, so that every list that shows the event tells it
+		summary += " (با کلید «" + c.keyName + "»)"
 	}
 	c.Tx.Insert("audit_logs", M{"at": c.Stamp(), "user_id": c.UserID(), "username": name, "action": action, "entity": entity, "entity_id": id, "summary": summary, "before_json": toJSON(before), "after_json": toJSON(after), "ip": c.IP(), "device": c.Device()})
 }

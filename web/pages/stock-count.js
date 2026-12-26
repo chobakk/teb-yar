@@ -133,7 +133,7 @@ function count(el, d) {
     if (!left.length) return toast('همهٔ کالاها شمرده شده‌اند.', 'info');
     if (await confirmBox(`برای ${fmt.num(left.length)} کالای شمرده‌نشده عدد صفر ثبت شود؟ یعنی هیچ‌کدام در انبار نیست.`, { danger: true, okLabel: 'صفر ثبت شود' })) { for (const r of left) { r.counted_qty = 0; r.input.value = 0; touch(r); } }
   } });
-  const sheet = () => printDocument({ title: `برگهٔ شمارش ${d.warehouse_name}`, info: [['انبارگردانی', d.number], ['تاریخ', fmt.date(jalali.today())]], columns: [{ label: '#', type: 'num' }, { label: 'کد' }, { label: 'کالا' }, { label: 'واحد' }, { label: 'شمارش' }], rows: visible().map((r, i) => [i + 1, r.code, r.name, r.unit_name, '']), signs: ['شمارنده', 'ناظر'] });
+  const sheet = () => printDocument({ branch: d.branch_id, title: `برگهٔ شمارش ${d.warehouse_name}`, info: [['انبارگردانی', d.number], ['تاریخ', fmt.date(jalali.today())]], columns: [{ label: '#', type: 'num' }, { label: 'کد' }, { label: 'کالا' }, { label: 'واحد' }, { label: 'شمارش' }], rows: visible().map((r, i) => [i + 1, r.code, r.name, r.unit_name, '']), signs: ['شمارنده', 'ناظر'] });
   el.append(pageHead(`انبارگردانی شماره ${d.number}`, { sub: `${d.warehouse_name}، شروع ${fmt.dateTime(d.created_at)}`, actions: [
     { label: 'بازگشت به فهرست', icon: 'arrow-right', run: async () => { await flush(); go('#/stock-count'); } }, { label: 'چاپ برگهٔ شمارش', icon: 'print', run: sheet }, { label: 'لغو شمارش', icon: 'ban', danger: true, run: () => voidCount(d, true) },
     { label: 'ثبت نهایی', icon: 'check', primary: true, run: async () => { await flush(); await finish(d); } }] }),
@@ -182,7 +182,7 @@ function view(el, d) {
   draw(false);
   el.append(pageHead(title, { actions: [
     { label: 'بازگشت به فهرست', icon: 'arrow-right', run: () => go('#/stock-count') },
-    { label: 'چاپ', icon: 'print', run: () => printDocument({ title: `${title}: کسری و اضافه`, info: [['تاریخ', fmt.date(d.doc_date)], ['انبار', d.warehouse_name], ['ثبت‌کننده', d.user_name], ['شمرده‌شده', `${fmt.num(counted.length)} کالا`]], columns, rows: diff.map(r => columns.map(c => r[c.key])), foot: columns.map(c => c.key === 'name' ? 'جمع' : c.sum ? sum(1) - sum(-1) : ''), note: d.note, signs: ['شمارنده', 'انباردار', 'مدیر'] }) },
+    { label: 'چاپ', icon: 'print', run: () => printDocument({ branch: d.branch_id, title: `${title}: کسری و اضافه`, info: [['تاریخ', fmt.date(d.doc_date)], ['انبار', d.warehouse_name], ['ثبت‌کننده', d.user_name], ['شمرده‌شده', `${fmt.num(counted.length)} کالا`]], columns, rows: diff.map(r => columns.map(c => r[c.key])), foot: columns.map(c => c.key === 'name' ? 'جمع' : c.sum ? sum(1) - sum(-1) : ''), note: d.note, signs: ['شمارنده', 'انباردار', 'مدیر'] }) },
     live && { label: 'باز کردن و اصلاح شمارش', icon: 'edit', run: async () => {
       const ok = await confirmBox('اصلاح‌های این شمارش برمی‌گردد و می‌توانید تعدادها را درست کنید و دوباره ثبت نهایی بزنید.', { reason: true, okLabel: 'باز کردن شمارش' });
       if (!ok) return;

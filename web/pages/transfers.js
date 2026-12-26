@@ -59,7 +59,7 @@ async function view(el, id) {
   const title = `حوالهٔ انتقال شماره ${d.number}`, from = place(d.from_name, d.from_branch, d.to_branch), to = place(d.to_name, d.to_branch, d.from_branch);
   el.append(pageHead(title, { actions: [
     { label: 'بازگشت به فهرست', icon: 'arrow-right', run: () => go('#/transfers') },
-    { label: 'چاپ حواله', icon: 'print', run: () => printDocument({ title, info: [['تاریخ', fmt.date(d.doc_date)], ['ثبت‌کننده', d.user_name], ['از انبار', from], ['به انبار', to]], columns, rows: rows.map(r => columns.map(c => r[c.key])), foot: foot(columns), note: d.note, signs: ['تحویل‌دهنده', 'راننده', 'تحویل‌گیرنده'] }) },
+    { label: 'چاپ حواله', icon: 'print', run: () => printDocument({ branch: d.from_branch_id === d.to_branch_id && d.from_branch_id, title, info: [['تاریخ', fmt.date(d.doc_date)], ['ثبت‌کننده', d.user_name], ['از انبار', from], ['به انبار', to]], columns, rows: rows.map(r => columns.map(c => r[c.key])), foot: foot(columns), note: d.note, signs: ['تحویل‌دهنده', 'راننده', 'تحویل‌گیرنده'] }) },
     live && { label: 'ویرایش', icon: 'edit', run: () => go(`#/transfers/${id}/edit`) },
     live && { label: 'ابطال', icon: 'ban', danger: true, run: async () => {
       const ok = await confirmBox(`${title} باطل شود؟ کالاها به «${d.from_name}» برمی‌گردد.`, { danger: true, reason: true, okLabel: 'ابطال حواله' });

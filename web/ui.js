@@ -5,5 +5,5 @@ export { api, ApiError, newRequestId, lookup, clearLookups, applySettings, searc
 export { textInput, textArea, moneyInput, qtyInput, percentInput, numberInput, dateInput, select, checkbox, picker, field, form, filterBar, dateRange } from './ui/fields.js';
 export { dataTable } from './ui/table.js';
 export { barChart, lineChart, donut } from './ui/charts.js';
-export { printHTML, printHeader, plainTable, logoUrl, exportXLSX, exportCSV, barcodeSVG } from './ui/print.js';
+export { printHTML, letterhead, printHeader, plainTable, logoUrl, exportXLSX, exportCSV, barcodeSVG } from './ui/print.js';
 export { attachmentsBox, historyBox, paymentEditor } from './ui/blocks.js';

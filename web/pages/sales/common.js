@@ -1,5 +1,5 @@
 // Shared by the sales pages: labels, the discount box and sending an invoice to the customer.
-import { h, fmt, state, api, button, menu, moneyInput, percentInput, moneyUnit, toast, latin } from '../../ui.js';
+import { h, fmt, state, api, button, menu, moneyInput, percentInput, moneyUnit, toast, latin, letterhead } from '../../ui.js';
 
 export const SALE_STATUS = { posted: ['ثبت‌شده', 'ok'], draft: ['پیش‌فاکتور', 'info'], void: ['باطل', 'bad'] };
 /** Payment state of a posted invoice as [label, tone]. */
@@ -28,16 +28,16 @@ export function discountInput({ rate = null, amount = 0, disabled, label = 'تخ
   return el;
 }
 
-/** Invoice as a few lines of text for a message. */
-export function saleText(s) {
+/** Invoice as a few lines of text for a message. shop: from letterhead(). */
+export function saleText(s, shop) {
   const money = n => fmt.money(n, { unit: true });
   return [
-    state.settings.shop_name, `${s.status === 'draft' ? 'پیش‌فاکتور' : 'فاکتور فروش'} ${s.number} - ${fmt.date(s.doc_date)}`, s.customer_name && `خریدار: ${s.customer_name}`, '',
+    shop.name, `${s.status === 'draft' ? 'پیش‌فاکتور' : 'فاکتور فروش'} ${s.number} - ${fmt.date(s.doc_date)}`, s.customer_name && `خریدار: ${s.customer_name}`, '',
     ...s.items.map(i => `${i.product_name} - ${fmt.qty(i.unit_qty)} ${i.unit_name} × ${fmt.money(i.price)} = ${fmt.money(i.gross - i.discount)}`), '',
     s.invoice_discount > 0 && `تخفیف: ${money(s.invoice_discount)}`, s.tax > 0 && `مالیات: ${money(s.tax)}`, s.extra > 0 && `حمل و خدمات: ${money(s.extra)}`, s.installment_fee > 0 && `کارمزد اقساط: ${money(s.installment_fee)}`,
     `مبلغ کل: ${money(s.total)}`, s.status === 'posted' && s.remaining > 0 && `مانده: ${money(s.remaining)}`,
     ...(s.installments ?? []).filter(i => i.status !== 'void').map(i => `قسط ${i.seq}: ${fmt.date(i.due_date)} - ${money(i.amount - i.paid)}`),
-    state.settings.shop_phone && `تلفن: ${state.settings.shop_phone}`,
+    shop.phone && `تلفن: ${shop.phone}`,
   ].filter(x => x !== false && x !== null && x !== undefined && x !== '').join('\n');
 }
 
@@ -56,8 +56,8 @@ export function shareButton(sale) {
       document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
     }
   };
-  const btn = button('ارسال برای مشتری', { icon: 'phone', 'aria-haspopup': 'menu', onclick: () => {
-    const s = typeof sale === 'function' ? sale() : sale, text = saleText(s), to = mobile(s.customer_phone);
+  const btn = button('ارسال برای مشتری', { icon: 'phone', 'aria-haspopup': 'menu', run: async () => {
+    const s = typeof sale === 'function' ? sale() : sale, text = saleText(s, await letterhead(s.branch_id)), to = mobile(s.customer_phone);
     menu(btn, [
       { label: 'کپی متن فاکتور', icon: 'copy', run: async () => { await copy(text); toast('متن فاکتور کپی شد.'); } },
       { label: to ? 'واتساپ' : 'واتساپ (انتخاب مخاطب)', icon: 'phone', run: async () => { await copy(text); openLink(`https://wa.me/${to}?text=${encodeURIComponent(text)}`); } },

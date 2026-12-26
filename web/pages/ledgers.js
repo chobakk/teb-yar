@@ -63,7 +63,7 @@ export default {
       const cols = [{ label: 'تاریخ', type: 'date' }, { label: 'سند', type: 'num' }, { label: kind === 'account' ? 'طرف حساب' : 'حساب' }, { label: 'شرح' }, { label: 'بدهکار', type: 'money' }, { label: 'بستانکار', type: 'money' }, { label: 'مانده', type: 'money' }];
       const table = dataTable({
         pageSize: 100, onrow: open, empty: 'در این بازه گردشی ثبت نشده است. مانده همان مانده اول است.',
-        toolbar: [button('چاپ دفتر', { icon: 'print', run: async () => { const rows = await whole(), foot = rows.pop(); foot[0] = fmt.date(foot[0]); await printStatement({ title: name(), sub: period, body: plainTable(cols, rows, foot), note: 'مانده مثبت یعنی بدهکار و مانده منفی یعنی بستانکار.' }); } }),
+        toolbar: [button('چاپ دفتر', { icon: 'print', run: async () => { const rows = await whole(), foot = rows.pop(); foot[0] = fmt.date(foot[0]); await printStatement({ branch: params.branch_id || state.user?.branch_id, title: name(), sub: period, body: plainTable(cols, rows, foot), note: 'مانده مثبت یعنی بدهکار و مانده منفی یعنی بستانکار.' }); } }),
           can('export.use') && button('فایل اکسل', { icon: 'excel', run: async () => exportXLSX(name(), cols, await whole()) })],
         load: async p => {
           const r = await api.get('/api/books/ledger', { ...params, ...p });

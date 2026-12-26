@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"strconv"
 	"strings"
 
 	"tebyar/internal/core"
@@ -12,6 +13,11 @@ type place struct {
 	Address  string `json:"address"`
 	BranchID int64  `json:"branch_id"`
 	Active   *bool  `json:"active"`
+	// Only of a branch: what its papers show in place of the shop's own. Empty means the shop's.
+	ShopName     string `json:"shop_name"`
+	EconomicCode string `json:"economic_code"`
+	LogoID       *int64 `json:"logo_attachment_id"`
+	PrintFooter  string `json:"print_footer"`
 }
 
 // Branches and warehouses.
@@ -19,7 +25,7 @@ func registerPlaces(a *core.App) {
 	const perm = "branches.manage"
 	a.Handle("GET /api/settings/branches", perm, func(c *core.Ctx) (any, error) {
 		bs, args := c.BranchSQL("id")
-		return c.Tx.Rows("SELECT id,name,phone,address,active,(SELECT COUNT(*) FROM warehouses w WHERE w.branch_id=branches.id AND w.active=1) AS warehouses FROM branches WHERE 1"+bs+" ORDER BY active DESC,id", args...)
+		return c.Tx.Rows("SELECT id,name,phone,address,active,shop_name,economic_code,logo_attachment_id,print_footer,(SELECT COUNT(*) FROM warehouses w WHERE w.branch_id=branches.id AND w.active=1) AS warehouses FROM branches WHERE 1"+bs+" ORDER BY active DESC,id", args...)
 	})
 	a.Handle("GET /api/settings/warehouses", perm, func(c *core.Ctx) (any, error) {
 		bs, args := c.BranchSQL("w.branch_id")
@@ -84,7 +90,26 @@ func saveBranch(c *core.Ctx, id int64) (any, error) {
 			return nil, err
 		}
 	}
-	return savePlace(c, "branches", "branch", "شعبهٔ ", id, core.M{"name": in.Name, "phone": in.Phone, "address": in.Address, "active": active})
+	m := core.M{"name": in.Name, "phone": in.Phone, "address": in.Address, "active": active, "logo_attachment_id": nil}
+	for _, f := range []struct {
+		column, title, value string
+		limit                int
+	}{{"shop_name", "نام فروشگاه", in.ShopName, 100}, {"economic_code", "کد اقتصادی", in.EconomicCode, 50}, {"print_footer", "متن پایین فاکتور", in.PrintFooter, 500}} {
+		if m[f.column], err = text(f.limit, false)(c, f.value); err != nil {
+			return nil, titled(f.title, err)
+		}
+	}
+	if in.LogoID != nil {
+		if _, err := checkLogo(c, strconv.FormatInt(*in.LogoID, 10)); err != nil {
+			return nil, titled("لوگو", err)
+		}
+		m["logo_attachment_id"] = *in.LogoID
+	}
+	out, err := savePlace(c, "branches", "branch", "شعبهٔ ", id, m)
+	if err != nil {
+		return nil, err
+	}
+	return out, dropUnusedLogos(c)
 }
 
 func saveWarehouse(c *core.Ctx, id int64) (any, error) {

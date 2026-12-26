@@ -285,7 +285,11 @@ function makeInput({ type = 'text', name, label, options, value, input, required
     case 'picker': return picker({ value, ...o });
     case 'daterange': return dateRange({ value, ...o });
     case 'password': return textInput({ type: 'password', autocomplete: 'new-password', value, ...o });
-    case 'custom': return typeof input === 'function' ? input() : input;
+    case 'custom': {
+      const el = typeof input === 'function' ? input() : input;
+      if (value !== undefined) el.value = value;
+      return el;
+    }
     default: return textInput({ type, value, ...o });
   }
 }

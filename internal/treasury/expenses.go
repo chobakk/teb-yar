@@ -149,7 +149,7 @@ func (in *expenseItem) check(c *core.Ctx, kind string) (core.M, error) {
 		return nil, core.Errf("دستهٔ %s را انتخاب کنید.", expenseTitles[kind])
 	}
 	if in.BranchID == 0 {
-		if in.BranchID, err = c.DefaultBranch(); err != nil {
+		if in.BranchID, err = c.FundBranch(in.FundType == "cashbox", in.FundID); err != nil {
 			return nil, err
 		}
 	}

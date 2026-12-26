@@ -65,7 +65,7 @@ async function view(el, id) {
   const title = `${d.title} شماره ${d.number}`;
   el.append(pageHead(title, { actions: [
     { label: 'بازگشت به فهرست', icon: 'arrow-right', run: () => go('#/stock-docs') },
-    { label: 'چاپ', icon: 'print', run: () => printDocument({ title, info: [['تاریخ', fmt.date(d.doc_date)], ['انبار', d.warehouse_name], ['دلیل', d.reason], ['ثبت‌کننده', d.user_name]], columns, rows: rows.map(r => columns.map(c => r[c.key])), foot, note: d.note, signs: ['انباردار', 'تحویل‌گیرنده', 'مدیر'] }) },
+    { label: 'چاپ', icon: 'print', run: () => printDocument({ branch: d.branch_id, title, info: [['تاریخ', fmt.date(d.doc_date)], ['انبار', d.warehouse_name], ['دلیل', d.reason], ['ثبت‌کننده', d.user_name]], columns, rows: rows.map(r => columns.map(c => r[c.key])), foot, note: d.note, signs: ['انباردار', 'تحویل‌گیرنده', 'مدیر'] }) },
     live && { label: 'ویرایش', icon: 'edit', run: () => go(`#/stock-docs/${id}/edit`) },
     live && { label: 'ابطال', icon: 'ban', danger: true, run: async () => {
       const ok = await confirmBox(`${title} باطل شود؟ موجودی و سند حسابداری آن برمی‌گردد.`, { danger: true, reason: true, okLabel: 'ابطال سند' });

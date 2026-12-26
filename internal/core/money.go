@@ -153,7 +153,7 @@ func (c *Ctx) saveMoney(kind string, id int64, d MoneyDoc) (int64, error) {
 	}
 	if d.BranchID == 0 {
 		var err error
-		if d.BranchID, err = c.DefaultBranch(); err != nil {
+		if d.BranchID, err = c.FundBranch(pt.Method == "cash", pt.FundID); err != nil {
 			return 0, err
 		}
 	}
@@ -443,4 +443,14 @@ func (c *Ctx) DefaultBranch() (int64, error) {
 		return *c.User.BranchID, nil
 	}
 	return c.Tx.Int("SELECT id FROM branches WHERE active=1 ORDER BY id LIMIT 1")
+}
+
+// FundBranch is the branch of a document that names none: the one whose cash box the money goes through, or else the user's.
+func (c *Ctx) FundBranch(cash bool, fundID int64) (int64, error) {
+	if cash {
+		if id, err := c.Tx.Int("SELECT branch_id FROM cashboxes WHERE id=?", fundID); id != 0 || err != nil && err != ErrNotFound {
+			return id, err
+		}
+	}
+	return c.DefaultBranch()
 }

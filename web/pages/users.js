@@ -130,7 +130,37 @@ export default {
       } }],
     });
 
+    // ---------- keys of other programs ----------
+    let keys;
+    async function newKey() {
+      const list = await api.get('/api/users'), requestId = newRequestId();
+      const f = form([
+        { name: 'name', label: 'نام کلید', required: true, hint: 'نام نرم‌افزاری که از کلید استفاده می‌کند؛ در تاریخچه دیده می‌شود.' },
+        { name: 'user_id', label: 'با دسترسی کدام کاربر', type: 'select', required: true, placeholder: 'انتخاب کنید', options: list.filter(u => u.active).map(u => ({ value: u.id, label: u.full_name })), hint: 'بهتر است برای نرم‌افزار یک کاربر جدا با کمترین دسترسی لازم بسازید.' },
+      ], { columns: 1 });
+      modal({ title: 'کلید جدید', width: 440, body: f, actions: [{ label: 'ساخت کلید', primary: true, run: async close => {
+        if (!f.validate()) return;
+        const { key } = await api.post('/api/api-keys', f.values(), { requestId });
+        close(); keys.reload(); showKey(key);
+      } }, { label: 'انصراف' }] });
+    }
+    function showKey(key) {
+      const input = textInput({ value: key, readonly: true, dir: 'ltr', onfocus: () => input.select() });
+      modal({ title: 'کلید ساخته شد', width: 560, body: h('div', { class: 'stack' }, h('p', 'این کلید فقط همین یک بار نشان داده می‌شود. آن را کپی کنید و در نرم‌افزار دیگر بگذارید. هر کس کلید را داشته باشد، می‌تواند با دسترسی همان کاربر کار کند.'), field('کلید', input)),
+        actions: [{ label: 'کپی کلید', primary: true, run: async () => { await navigator.clipboard.writeText(key); toast('کلید کپی شد.'); } }, { label: 'بستن' }] });
+    }
+    const keysTab = () => h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'نرم‌افزار دیگری روی همین رایانه (مثلاً برنامه سایت یا حسابداری) با این کلید به طب یار وصل می‌شود و نام کاربری و رمز نمی‌خواهد. کلید نمی‌تواند کاربر، نقش، رمز، پشتیبان یا نسخه برنامه را عوض کند.'),
+      keys = dataTable({
+        title: 'کلیدهای اتصال', load: () => api.get('/api/api-keys'), empty: 'کلیدی ساخته نشده است.', toolbar: [button('کلید جدید', { primary: true, icon: 'plus', run: newKey })],
+        columns: [{ key: 'name', label: 'نام کلید' }, { key: 'full_name', label: 'کاربر', render: k => [k.full_name, !k.user_active && [' ', badge('کاربر غیرفعال', 'warn')]] }, { key: 'created_at', label: 'زمان ساخت', type: 'datetime' },
+          { key: 'last_used_at', label: 'آخرین استفاده', type: 'datetime', render: k => fmt.dateTime(k.last_used_at) || 'هنوز استفاده نشده' }],
+        actions: [{ label: 'حذف کلید', icon: 'trash', danger: true, run: async k => {
+          if (!await confirmBox(`کلید «${k.name}» حذف شود؟ نرم‌افزاری که از آن استفاده می‌کند همان لحظه قطع می‌شود.`, { danger: true, okLabel: 'حذف کلید' })) return;
+          await api.del(`/api/api-keys/${k.id}`); toast('کلید حذف شد.'); keys.reload();
+        } }],
+      }));
+
     el.append(pageHead('کاربران و دسترسی‌ها', { sub: 'هر نفر با نام خودش وارد شود تا معلوم باشد هر کار را چه کسی انجام داده است.' }),
-      tabs([{ key: 'users', label: 'کاربران', render: usersTab }, { key: 'roles', label: 'نقش‌ها', render: rolesTab }, { key: 'sessions', label: 'ورودهای فعال', render: sessionsTab }], { value: query.tab ?? 'users' }));
+      tabs([{ key: 'users', label: 'کاربران', render: usersTab }, { key: 'roles', label: 'نقش‌ها', render: rolesTab }, { key: 'sessions', label: 'ورودهای فعال', render: sessionsTab }, { key: 'keys', label: 'کلیدهای اتصال', render: keysTab }], { value: query.tab ?? 'users' }));
   },
 };

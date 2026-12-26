@@ -22,6 +22,9 @@ AMCSKHN DELETE /api/attachments/{id}
 AMCSKHN GET    /api/attachments/{id}
 AMCSKHN GET    /api/attachments
 AMCSKHN POST   /api/attachments
+A       DELETE /api/api-keys/{id}
+A       GET    /api/api-keys
+A       POST   /api/api-keys
 AM      GET    /api/audit/filters
 AM      GET    /api/audit/{id}
 AM      GET    /api/audit

@@ -1,5 +1,5 @@
 // The month report as text, as a sheet and on paper. Used by the page too, so all three say the same.
-import { h, fmt, moneyUnit, printHTML, printHeader, plainTable } from '../ui.js';
+import { h, fmt, moneyUnit, printHTML, letterhead, printHeader, plainTable } from '../ui.js';
 
 const MINUS = new Set(['discount', 'returns', 'cogs', 'variance', 'expense', 'loss']); // sections that lower the profit
 const money = v => fmt.money(v, { unit: true });
@@ -57,12 +57,12 @@ const CSS = `.month h1 { margin-block: 6px 2px; } .month .story { font-size: 12.
 .month { padding-inline: 1px; } .month .print-table { font-size: 8.5pt; } .month .print-table :is(td, th) { padding-block: 1.5px; } .month section { break-inside: avoid; } .month footer { margin-block-start: 10px; font-size: 8.5pt; color: #333; }`;
 
 /** Prints the report on A4. */
-export function printMonth(m) {
+export async function printMonth(m) {
   const text = label => ({ label, type: 'text' }), sum = label => ({ label, type: 'money' }), section = (title, ...body) => h('section', h('h2', title), body);
   const steps = stepRows(m), calc = plainTable([text(''), text('شرح'), sum(m.running ? 'تا امروز' : m.label), sum(m.previous.label), sum(m.last_year.label)], steps.map(s => [s.op, s.label, s.value, m.previous.empty ? null : s.previous, m.last_year.empty ? null : s.last_year]));
   steps.forEach((s, i) => { const row = calc.tBodies[0].rows[i]; row.cells[0].className = 'op'; if (s.total) row.className = 'total'; });
   const products = m.products.filter(p => p.profit > 0).slice(0, 5), customers = m.customers.slice(0, 5);
-  return printHTML({ title: `گزارش ${m.label}`, paper: 'a4', css: CSS, body: h('div', { class: 'month' }, printHeader(),
+  return printHTML({ title: `گزارش ${m.label}`, paper: 'a4', css: CSS, body: h('div', { class: 'month' }, printHeader(await letterhead(m.branch_id)),
     h('h1', `گزارش ${m.label}${m.branch ? `، ${m.branch}` : ''}`), h('p', { class: 'print-note' }, `از ${fmt.date(m.from)} تا ${fmt.date(m.to)}، مبالغ جدول‌ها به ${moneyUnit()}`),
     h('p', { class: 'story' }, monthStory(m)),
     section('محاسبه سود', calc),

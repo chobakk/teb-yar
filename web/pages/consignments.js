@@ -72,7 +72,7 @@ async function view(el, id) {
   const k = await api.get(`/api/consignments/${id}`), write = can('stock.docs') && k.status !== 'void', again = () => go(`#/consignments/${id}`), title = `کالای امانی شماره ${k.number}`;
   el.append(pageHead(title, { sub: DIRECTION[k.direction], actions: [
     { label: 'بازگشت به فهرست', icon: 'arrow-right', run: () => go('#/consignments') },
-    { label: 'چاپ رسید', icon: 'print', run: () => printDocument({ title: k.direction === 'out' ? `رسید تحویل امانی شماره ${k.number}` : `رسید دریافت امانی شماره ${k.number}`, info: [['تاریخ', fmt.date(k.doc_date)], ['مهلت برگشت', fmt.date(k.due_date)], ['طرف حساب', k.party_name], ['تلفن', k.party_phone]],
+    { label: 'چاپ رسید', icon: 'print', run: () => printDocument({ branch: k.branch_id, title: k.direction === 'out' ? `رسید تحویل امانی شماره ${k.number}` : `رسید دریافت امانی شماره ${k.number}`, info: [['تاریخ', fmt.date(k.doc_date)], ['مهلت برگشت', fmt.date(k.due_date)], ['طرف حساب', k.party_name], ['تلفن', k.party_phone]],
       columns: [{ label: 'کد' }, { label: 'کالا' }, { label: 'تعداد', type: 'qty' }, { label: 'برگشته', type: 'qty' }, { label: 'واحد' }], rows: [[k.code, k.name, k.qty, k.returned_qty, k.unit_name]], note: k.note, signs: ['تحویل‌دهنده', 'تحویل‌گیرنده'] }) },
     write && k.status === 'open' && { label: 'ثبت برگشت', icon: 'undo', primary: true, run: () => giveBack(k, again) }, write && { label: 'ویرایش', icon: 'edit', run: () => editBox(k, again) },
     write && { label: 'ابطال', icon: 'ban', danger: true, run: async () => {

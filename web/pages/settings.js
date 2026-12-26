@@ -1,4 +1,4 @@
-import { can, h, api, icon, button, field, busy, card, checkbox, clearLookups, applySettings, dataTable, form, go, logoUrl, lookup, modal, newRequestId, pageHead, plainTable, printHeader, printHTML, scanLimits, tabs, textInput, toast } from '../ui.js';
+import { can, h, api, icon, button, field, busy, card, checkbox, clearLookups, applySettings, dataTable, form, go, logoUrl, lookup, modal, newRequestId, pageHead, letterhead, plainTable, printHeader, printHTML, scanLimits, tabs, textInput, toast } from '../ui.js';
 import { PRINT_DEFAULTS } from '../print/sales.js';
 
 // How a stored text becomes the value of an input and back.
@@ -43,26 +43,34 @@ export default {
     }
 
     // ---------- shop ----------
-    function logoCard() {
-      const img = h('img', { alt: 'لوگوی فروشگاه', style: { maxWidth: '180px', maxHeight: '110px', objectFit: 'contain' } });
+    /** Picture with buttons to change it. .value: id of the image, or null. save(id) runs before a change is shown; what: whose picture stands there when there is none. */
+    function logoInput(save, what) {
+      let value = null;
+      const img = h('img', { alt: 'لوگو', style: { maxWidth: '180px', maxHeight: '110px', objectFit: 'contain' } });
       const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
-      const remove = button('حذف لوگو', { icon: 'trash', danger: true, run: async () => { await save({ logo_attachment_id: '' }); await draw(); toast('لوگوی برنامه جای لوگوی شما آمد.'); } });
-      const pick = button('انتخاب تصویر', { icon: 'upload', onclick: () => file.click() });
-      const draw = async () => { img.src = await logoUrl(); remove.hidden = !settings.logo_attachment_id; };
+      const set = async id => { await save?.(id); value = id; await draw(); };
+      const remove = button('حذف لوگو', { icon: 'trash', danger: true, run: () => set(null) });
+      const pick = button('انتخاب تصویر', { icon: 'upload', onclick: () => file.click() }), none = h('p', { class: 'hint' }, what);
+      const draw = async () => { remove.hidden = !value; none.hidden = !!value; img.src = await logoUrl(value ?? undefined); };
       file.addEventListener('change', () => busy(pick, async () => {
         const f = file.files[0];
         file.value = '';
-        if (!f) return;
-        const { id } = await api.upload('/api/attachments', f, { owner_type: 'logo', owner_id: 1 });
-        await save({ logo_attachment_id: id }); await draw(); toast('لوگو ذخیره شد.');
+        if (f) await set((await api.upload('/api/attachments', f, { owner_type: 'logo', owner_id: 1 })).id);
       }));
-      draw();
-      return card('لوگو', h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'بالای فاکتورها و گزارش‌های چاپی دیده می‌شود. تصویر PNG یا JPG با زمینه سفید بهتر است.'), img, h('div', { class: 'toolbar' }, pick, file, remove)));
+      const el = h('div', { class: 'stack', style: { gap: '8px' } }, img, none, h('div', { class: 'toolbar' }, pick, file, remove));
+      Object.defineProperty(el, 'value', { get: () => value, set: v => { value = Number(v) || null; draw(); } });
+      el.value = null;
+      return el;
+    }
+    function logoCard() {
+      const input = logoInput(async id => { await save({ logo_attachment_id: id }); toast(id ? 'لوگو ذخیره شد.' : 'لوگوی برنامه جای لوگوی شما آمد.'); });
+      input.value = settings.logo_attachment_id;
+      return card('لوگو', h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'بالای فاکتورها و گزارش‌های چاپی دیده می‌شود. تصویر PNG یا JPG با زمینه سفید بهتر است.'), input));
     }
     const shopTab = () => h('div', { class: 'stack' }, section('مشخصات فروشگاه', [
       { name: 'shop_name', label: 'نام فروشگاه', required: true }, { name: 'shop_phone', label: 'تلفن', dir: 'ltr' },
       { name: 'shop_address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }, { name: 'shop_economic_code', label: 'کد اقتصادی / شناسه ملی', dir: 'ltr' },
-    ], { intro: 'این مشخصات روی همه فاکتورها چاپ می‌شود.' }), logoCard(), section('واحد پول', [
+    ], { intro: 'این مشخصات روی فاکتورها چاپ می‌شود، مگر شعبه‌ای در برگه «شعبه و انبار» مشخصات خودش را داشته باشد.' }), logoCard(), section('واحد پول', [
       { name: 'currency', label: 'نمایش مبلغ‌ها به', type: 'select', required: true, options: [{ value: 'toman', label: 'تومان' }, { value: 'rial', label: 'ریال' }] },
       { name: 'date_format', label: 'شکل تاریخ', type: 'select', required: true, options: [{ value: 'jalali', label: '1405/10/05' }, { value: 'jalali_text', label: '5 دی 1405' }] },
       { name: 'decimals', label: 'یک ریال آخر هم با اعشار تومان دیده شود', type: 'checkbox', visible: v => v.currency === 'toman' },
@@ -124,7 +132,7 @@ export default {
     ]));
 
     // ---------- printer, cash drawer, scanner ----------
-    const testPage = () => printHTML({ title: 'صفحه آزمایشی', body: h('div', { class: 'stack' }, printHeader(), h('p', 'اگر این نوشته‌ها خوانا و خط زیر کامل است، چاپگر و اندازه کاغذ درست است.'),
+    const testPage = async () => printHTML({ title: 'صفحه آزمایشی', body: h('div', { class: 'stack' }, printHeader(await letterhead()), h('p', 'اگر این نوشته‌ها خوانا و خط زیر کامل است، چاپگر و اندازه کاغذ درست است.'),
       h('div', { style: { borderBlockStart: '1px solid #000' } }), plainTable([{ label: 'کالا' }, { label: 'تعداد', type: 'num' }, { label: 'قیمت', type: 'money' }], [['دستگاه فشارسنج', 1, 12500000], ['دستکش معاینه', 3, 1800000]])) });
     /** Shows what the scanner sent and how fast, whatever the speed setting is. */
     function scanTest() {
@@ -169,9 +177,9 @@ export default {
     ]));
 
     // ---------- branches, warehouses ----------
-    function placeForm(title, path, row, fields) {
+    function placeForm(title, path, row, fields, intro) {
       const requestId = newRequestId(), f = form(fields.map(x => ({ ...x, value: row?.[x.name] ?? x.value })));
-      modal({ title: row ? `ویرایش ${row.name}` : title, body: f, actions: [{ label: 'ذخیره', primary: true, run: async close => {
+      modal({ title: row ? `ویرایش ${row.name}` : title, body: h('div', { class: 'stack' }, intro && h('p', { class: 'hint' }, intro), f), actions: [{ label: 'ذخیره', primary: true, run: async close => {
         if (!f.validate()) return;
         const body = { ...f.values(), active: row ? !!row.active : true };
         if (row) await api.put(`/api/settings/${path}/${row.id}`, body, { requestId }); else await api.post(`/api/settings/${path}`, body, { requestId });
@@ -186,8 +194,10 @@ export default {
     } });
     const status = { key: 'active', label: 'وضعیت', type: 'badge', tones: { 1: ['فعال', 'ok'], 0: ['غیرفعال', 'muted'] } };
     function placesTab() {
-      const branchFields = [{ name: 'name', label: 'نام شعبه', required: true }, { name: 'phone', label: 'تلفن', dir: 'ltr' }, { name: 'address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }];
-      const editBranch = r => placeForm('شعبه جدید', 'branches', r, branchFields);
+      const editBranch = r => placeForm('شعبه جدید', 'branches', r, [{ name: 'name', label: 'نام شعبه', required: true }, { name: 'phone', label: 'تلفن', dir: 'ltr' }, { name: 'address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' },
+        { name: 'shop_name', label: 'نام فروشگاه در چاپ' }, { name: 'economic_code', label: 'کد اقتصادی / شناسه ملی', dir: 'ltr' }, { name: 'print_footer', label: 'متن پایین فاکتور', type: 'textarea', rows: 2, span: 'full' },
+        { name: 'logo_attachment_id', label: 'لوگوی شعبه', type: 'custom', span: 'full', input: logoInput(null, 'این شعبه لوگوی جدا ندارد و لوگوی فروشگاه چاپ می‌شود.') }],
+      'این مشخصات روی فاکتورها و رسیدهای همین شعبه چاپ می‌شود. هر کدام خالی باشد، مشخصات فروشگاه از برگه «فروشگاه» به جای آن می‌آید.');
       const editWarehouse = async r => { const list = await lookup('branches'); placeForm('انبار جدید', 'warehouses', r, [{ name: 'name', label: 'نام انبار', required: true }, { name: 'branch_id', label: 'شعبه', type: 'select', required: true, options: list, value: list[0]?.id }, { name: 'address', label: 'نشانی', type: 'textarea', rows: 2, span: 'full' }]); };
       branchTable = dataTable({ title: 'شعبه‌ها', load: () => api.get('/api/settings/branches'), onrow: editBranch, toolbar: [button('شعبه جدید', { icon: 'plus', onclick: () => editBranch() })],
         columns: [{ key: 'name', label: 'نام' }, { key: 'phone', label: 'تلفن', render: r => h('span', { class: 'ltr' }, r.phone) }, { key: 'warehouses', label: 'انبار فعال', type: 'num' }, status],

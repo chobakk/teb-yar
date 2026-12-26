@@ -147,6 +147,13 @@ func (c *Ctx) startSession(userID int64) (M, error) {
 	return m, nil
 }
 
+// CreateAPIKey makes a key for another program that works as the given user. The key is in the answer only; the database keeps its hash.
+func (c *Ctx) CreateAPIKey(name string, userID int64) (id int64, key string, err error) {
+	key, c.secret = randomHex(32), true
+	id, err = c.Tx.Insert("api_keys", M{"name": name, "key_hash": tokenHash(key), "user_id": userID, "created_at": c.Stamp()})
+	return id, key, err
+}
+
 func (c *Ctx) sessionInfo() (M, error) {
 	set, err := c.PublicSettings()
 	return M{"user": c.User, "permissions": c.User.permList(), "settings": set, "must_change_password": c.User.mustChange}, err
@@ -215,4 +222,40 @@ func (c *Ctx) authenticate(token string) error {
 	}
 	c.sessionHash, c.lastSeen = h, S(row, "last_seen")
 	return nil
+}
+
+// authenticateKey signs in another program by its key, with the rights of the user the key belongs to.
+func (c *Ctx) authenticateKey(key string) error {
+	h := tokenHash(key)
+	row, err := c.Tx.Row("SELECT name,user_id,last_used_at FROM api_keys WHERE key_hash=?", h)
+	if err == ErrNotFound {
+		return errStatus(401, "کلید اتصال درست نیست یا حذف شده است.")
+	}
+	if err != nil {
+		return err
+	}
+	if c.User, err = loadUser(c.Tx, I(row, "user_id")); err != nil {
+		return err
+	}
+	c.keyHash, c.keyName, c.lastSeen = h, S(row, "name"), S(row, "last_used_at")
+	return nil
+}
+
+// closedToKeys tells what a key may never do, whatever its user may: accounts, the database file, the program itself.
+func closedToKeys(pattern, perm string) bool {
+	return perm == "users.manage" || perm == "backup.manage" || pattern == "POST /api/me/password" || pattern == "POST /api/logout"
+}
+
+// touch keeps the time of the last use, at most once a minute, and tells whether it wrote something.
+func (c *Ctx) touch() (bool, error) {
+	// A last use in the future means that the clock was set back; the session would otherwise not end until then.
+	if c.sessionHash+c.keyHash == "" || c.lastSeen >= c.Now.Add(-time.Minute).Format(stampFmt) && c.lastSeen <= c.Stamp() {
+		return false, nil
+	}
+	q, hash := "UPDATE sessions SET last_seen=? WHERE token_hash=?", c.sessionHash
+	if c.keyHash != "" {
+		q, hash = "UPDATE api_keys SET last_used_at=? WHERE key_hash=?", c.keyHash
+	}
+	_, err := c.Tx.Exec(q, c.Stamp(), hash)
+	return true, err
 }
