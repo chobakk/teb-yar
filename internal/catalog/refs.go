@@ -15,8 +15,8 @@ type ref struct {
 }
 
 var refs = []ref{
-	{"categories", "product_categories", "دسته", "category_id", nil},
-	{"brands", "brands", "برند", "brand_id", nil},
+	{"categories", "product_categories", "دسته", "category_id", []string{"discount_rules.category_id"}},
+	{"brands", "brands", "برند", "brand_id", []string{"discount_rules.brand_id"}},
 	{"units", "units", "واحد", "unit_id", []string{"product_units.unit_id", "product_barcodes.unit_id", "sale_items.unit_id", "purchase_items.unit_id"}},
 	{"price-levels", "price_levels", "سطح قیمت", "", []string{"product_prices.level_id", "customers.price_level_id", "customer_groups.price_level_id", "sales.price_level_id"}},
 }

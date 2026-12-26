@@ -694,6 +694,13 @@ func deleteProduct(c *core.Ctx) (any, error) {
 	if u {
 		return nil, core.Errf("«%s» در سندها استفاده شده و حذف نمی‌شود. به جای حذف، آن را غیرفعال کنید تا در فروش و خرید دیده نشود.", core.S(p, "name"))
 	}
+	rule, err := c.Tx.Str("SELECT name FROM discount_rules WHERE product_id=?", id)
+	if err != nil {
+		return nil, err
+	}
+	if rule != "" {
+		return nil, core.Errf("تخفیف خودکار «%s» برای این کالاست. اول آن تخفیف را حذف یا برای کالای دیگری تنظیم کنید.", rule)
+	}
 	if _, err := c.Tx.Exec("DELETE FROM attachments WHERE owner_type='product' AND owner_id=?", id); err != nil {
 		return nil, err
 	}

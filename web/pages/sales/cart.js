@@ -44,7 +44,7 @@ export function addProduct(cart, p, qty = 1000) {
 /** What the server gets. pay: {payments, use_credit, installment, due_date}. */
 export const payload = (c, pay = {}) => ({
   id: c.id ?? 0, version: c.version, draft: c.draft, doc_date: c.doc_date ?? '', customer_id: c.customer?.id ?? 0, warehouse_id: c.warehouse_id, seller_id: c.seller_id ?? 0, price_level_id: c.price_level_id ?? 0,
-  items: c.items.map(i => ({ product_id: i.product.id, unit_id: i.unit_id, unit_qty: i.unit_qty ?? 0, price: i.price, discount: i.discount, discount_rate: i.discount_rate, lot_no: i.lot_no, serials: i.serials, note: i.note })),
+  items: c.items.map(i => ({ id: i.id ?? 0, product_id: i.product.id, unit_id: i.unit_id, unit_qty: i.unit_qty ?? 0, price: i.price, discount: i.discount, discount_rate: i.discount_rate, lot_no: i.lot_no, serials: i.serials, note: i.note })),
   invoice_discount: c.invoice_discount, invoice_discount_rate: c.invoice_discount_rate, redeem_points: c.redeem_points, extra: c.extra, note: c.note, reason: c.reason, due_date: c.due_date ?? '',
   ...(c.id && c.status === 'posted' ? {} : { payments: [] }), use_credit: c.use_credit, ...pay,
 });
@@ -57,8 +57,8 @@ async function unitsOf(i) { // the picker knows a product's units; one that is n
 export async function cartFrom(s, copy = false) {
   const items = await Promise.all(s.items.map(async i => ({
     product: { id: i.product_id, name: i.product_name, code: i.product_code, is_service: i.is_service, track_serial: i.track_serial, track_expiry: i.track_expiry, units: await unitsOf(i) },
-    unit_id: i.unit_id, unit_qty: copy && i.track_serial ? 0 : i.unit_qty, note: i.note,
-    ...(copy ? { price: null, discount: null, discount_rate: null, lot_no: '', serials: [] } : { price: i.price, discount: i.discount_rate === null ? i.discount : null, discount_rate: i.discount_rate, lot_no: i.lot_no, serials: i.serials }),
+    unit_id: i.unit_id, unit_qty: copy && i.track_serial ? 0 : i.unit_qty, note: i.note, discount: null, discount_rate: null,
+    ...(copy ? { price: null, lot_no: '', serials: [] } : { id: i.id, price: i.price, ...(i.discount_auto ? {} : { discount: i.discount_rate === null ? i.discount : null, discount_rate: i.discount_rate }), lot_no: i.lot_no, serials: i.serials }),
   })));
   const customer = s.customer_id ? { id: s.customer_id, name: s.customer_name, label: s.customer_name, phone: s.customer_phone } : null;
   if (copy) return newCart({ customer, items, warehouse_id: s.warehouse_id, note: s.note });

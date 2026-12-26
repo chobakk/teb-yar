@@ -21,7 +21,7 @@ const CSS = `
 .pos-lines .lines td { vertical-align: top; } .pos-lines .lines .name { min-width: 150px; padding-block: 9px; line-height: 1.5; } .pos-lines .lines .name small { display: block; color: var(--ink-2); }
 .pos-lines .lines .input { min-width: 0; } .pos-lines .lines input.input { padding-inline: 8px; } .pos-lines .lines .discount > input.input { padding-left: 42px; } .pos-lines .lines td { padding-inline: 4px; } .pos-lines .col-price { min-width: 112px; width: 116px; } .pos-lines .col-unit { min-width: 84px; width: 84px; } .pos-lines .col-disc { min-width: 100px; width: 100px; } .pos-lines .col-sum { width: 104px; padding-block: 11px; font-weight: 700; } .pos-lines .col-qty { min-width: 122px; width: 126px; } .pos-lines .col-del { width: 40px; }
 .pos-lines .extra { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 4px; } .pos-lines .extra .btn { min-height: 30px; padding: 2px 10px; } .pos-lines .extra select { width: auto; max-width: 210px; height: 30px; padding-block: 0; }
-.pos-lines .short { color: var(--bad); font-weight: 500; }
+.pos-lines .short { color: var(--bad); font-weight: 500; } .pos-lines .lines .name .rule { color: var(--ok); }
 .stepper { display: grid; grid-template-columns: 32px minmax(48px, 1fr) 32px; } .stepper .btn { min-width: 32px; padding: 0; } .stepper .input { text-align: center; border-radius: 0; border-inline-width: 0; } .stepper > .btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; } .stepper > .btn:last-child { border-start-start-radius: 0; border-end-start-radius: 0; }
 .discount { position: relative; } .discount > .input { padding-left: 54px; } .unit-switch { position: absolute; left: 4px; top: 4px; bottom: 4px; min-width: 32px; padding: 0 6px; border: 0; border-radius: 4px; background: #e6edee; font-size: 12.5px; line-height: 1; } .unit-switch:hover { background: #d9e3e5; } .unit-switch:disabled { background: none; }
 .pos-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; } .pos-options .wide { grid-column: span 2; }
@@ -124,7 +124,7 @@ export default {
       const price = moneyInput({ value: item.price, disabled: !can('sales.price'), 'aria-label': `قیمت ${p.name}`, onchange: () => { item.price = price.value; changed(); } });
       const disc = discountInput({ rate: item.discount_rate, amount: item.discount, label: `تخفیف ${p.name}`, disabled: !can('sales.discount'), onchange: v => { item.discount = v.amount; item.discount_rate = v.rate; changed(); } });
       for (const x of [price, ...disc.querySelectorAll('input')]) x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find.focus(); } });
-      const sum = h('td', { class: 'col-sum n' }), info = h('small'), extraBox = h('div', { class: 'extra' });
+      const sum = h('td', { class: 'col-sum n' }), info = h('small'), rule = h('small', { class: 'rule' }), extraBox = h('div', { class: 'extra' });
       if (tracked) extraBox.append(button('', { icon: 'barcode', onclick: () => chooseSerials(item) }));
       if (p.track_expiry) {
         const lot = select(api.get('/api/sales/batches', { product_id: p.id, warehouse_id: cart.warehouse_id, sale_id: cart.id }).then(b => b.lots.filter(l => l.lot_no).map(l => ({ value: l.lot_no, label: `${l.lot_no} · انقضا ${fmt.date(l.expiry_date)}${l.expiry_date < b.today ? ' (گذشته)' : ''} · موجودی ${fmt.qty(l.qty)}` }))),
@@ -132,7 +132,7 @@ export default {
         extraBox.append(lot);
       }
       const remove = () => { cart.items = cart.items.filter(i => i !== item); draw(); find.focus(); };
-      const tr = h('tr', { onkeydown: e => { if (e.key === 'Delete' && e.ctrlKey) { e.preventDefault(); remove(); } } }, h('td', { class: 'name' }, p.name, info, extraBox.childElementCount > 0 && extraBox),
+      const tr = h('tr', { onkeydown: e => { if (e.key === 'Delete' && e.ctrlKey) { e.preventDefault(); remove(); } } }, h('td', { class: 'name' }, p.name, info, rule, extraBox.childElementCount > 0 && extraBox),
         h('td', { class: 'col-qty' }, tracked ? qty : h('div', { class: 'stepper' }, button('', { icon: 'plus', title: 'یکی بیشتر', tabindex: -1, onclick: () => step(1) }), qty, button('', { icon: 'minus', title: 'یکی کمتر', tabindex: -1, onclick: () => step(-1) }))),
         h('td', { class: 'col-unit' }, unit), h('td', { class: 'col-price' }, price), h('td', { class: 'col-disc' }, disc), sum, h('td', { class: 'col-del' }, button('', { icon: 'trash', ghost: true, title: 'حذف از فاکتور', onclick: remove })));
       const row = {
@@ -144,7 +144,8 @@ export default {
         /** r: the server's figures for this row. */
         paint(r) {
           if (document.activeElement !== price) price.value = r.price;
-          disc.set(item.discount === null && item.discount_rate === null ? { rate: r.default_rate } : { rate: item.discount_rate, amount: item.discount });
+          disc.set(item.discount === null && item.discount_rate === null ? { rate: r.discount_rate, amount: r.discount } : { rate: item.discount_rate, amount: item.discount });
+          rule.textContent = r.discount_rule ? `تخفیف: ${r.discount_rule}` : '';
           sum.textContent = fmt.money(r.total);
           info.className = r.short ? 'short' : '';
           info.textContent = [p.code, r.service ? 'خدمت' : r.short ? `موجودی کافی نیست: ${fmt.qty(r.stock)}` : `موجودی ${fmt.qty(r.stock)}`, r.tax ? `مالیات ${fmt.money(r.tax)}` : ''].filter(Boolean).join(' · ');

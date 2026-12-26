@@ -80,7 +80,8 @@ func (d *doc) saveItems() error {
 	for i, l := range d.lines {
 		r := d.calc.Lines[i]
 		id, err := c.Tx.Insert("sale_items", M{"sale_id": d.id, "line_no": i + 1, "product_id": l.in.ProductID, "unit_id": l.in.UnitID, "unit_factor": l.factor, "unit_qty": l.in.UnitQty, "qty": l.qty, "price": r.Price, "gross": r.Gross,
-			"discount": r.Discount, "invoice_discount": r.InvoiceDiscount, "tax_rate": r.TaxRate, "tax": r.Tax, "net": r.Net, "lot_no": l.in.LotNo, "serials": l.serialsJSON, "note": l.in.Note})
+			"discount": r.Discount, "invoice_discount": r.InvoiceDiscount, "tax_rate": r.TaxRate, "tax": r.Tax, "net": r.Net, "lot_no": l.in.LotNo, "serials": l.serialsJSON, "note": l.in.Note,
+			"discount_auto": l.auto, "discount_rule_id": l.savedRule()})
 		if err != nil {
 			return err
 		}

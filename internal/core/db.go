@@ -49,6 +49,10 @@ CREATE TABLE api_keys (
   created_at TEXT NOT NULL, last_used_at TEXT NOT NULL DEFAULT '');`)
 		return err
 	},
+	func(tx *Tx) error { // discount rules, and on each sold line whether its discount was automatic and which rule gave it
+		_, err := tx.Exec(discountRules)
+		return err
+	},
 }
 
 // The journal indexes carry the amounts, so balances are added up from the index alone.
@@ -90,6 +94,20 @@ CREATE INDEX check_events_check ON check_events(check_id);
 CREATE INDEX stock_document_items_document ON stock_document_items(document_id);
 CREATE INDEX transfer_items_transfer ON transfer_items(transfer_id);
 CREATE INDEX stock_consumptions_layer ON stock_consumptions(layer_id);
+`
+
+// A rule covers one product, one brand, one category with its sub-categories, or everything when all three are NULL.
+const discountRules = `
+CREATE TABLE discount_rules (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('percent','amount','free')),
+  discount_rate INTEGER NOT NULL DEFAULT 0, amount INTEGER NOT NULL DEFAULT 0,             -- percent: basis points; amount: rial off each base unit
+  buy_qty INTEGER NOT NULL DEFAULT 0, free_qty INTEGER NOT NULL DEFAULT 0,                 -- free: base thousandths paid and given free
+  category_id INTEGER REFERENCES product_categories(id), brand_id INTEGER REFERENCES brands(id), product_id INTEGER REFERENCES products(id),
+  group_id INTEGER REFERENCES customer_groups(id), from_date TEXT NOT NULL DEFAULT '', to_date TEXT NOT NULL DEFAULT '', -- both days included
+  min_qty INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+ALTER TABLE sale_items ADD COLUMN discount_auto INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sale_items ADD COLUMN discount_rule_id INTEGER REFERENCES discount_rules(id);
+CREATE INDEX sale_items_discount_rule ON sale_items(discount_rule_id) WHERE discount_rule_id IS NOT NULL;
 `
 
 const appID = 0x54594231 // "TYB1", marks the file as a Teb Yar database

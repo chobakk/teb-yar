@@ -6,6 +6,7 @@ const parts = { // address → page
   new: (el, p) => renderForm(el, null, { copy: p.query.copy }),
   import: async el => (await import('./products/import.js')).renderImport(el),
   prices: async (el, p) => (await import('./products/prices.js')).renderBulkPrice(el, p.query),
+  discounts: async el => (await import('./products/discounts.js')).renderDiscounts(el),
   lists: async (el, p) => (await import('./products/lists.js')).renderLists(el, p.query),
 };
 export default {
@@ -65,6 +66,7 @@ function renderList(el, query) {
   const moreBtn = button('کارهای گروهی', { icon: 'more', 'aria-haspopup': 'menu', onclick: () => menu(moreBtn, [
     { label: 'ورود فهرست از اکسل', icon: 'excel', run: () => go('#/products/import') },
     { label: 'تغییر گروهی قیمت', icon: 'percent', run: () => go('#/products/prices') },
+    { label: 'تخفیف‌های خودکار', icon: 'percent', run: () => go('#/products/discounts') },
     { label: 'دسته، برند، واحد و سطح قیمت', icon: 'tag', run: () => go('#/products/lists') },
   ]) });
   el.append(pageHead('کالاها', { actions: [edit && button('کالای جدید', { primary: true, icon: 'plus', onclick: () => add() }), button('چاپ برچسب', { icon: 'barcode', onclick: () => go('#/labels') }), edit && moreBtn].filter(Boolean) }), filters, table);

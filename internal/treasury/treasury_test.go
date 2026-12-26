@@ -632,6 +632,8 @@ func TestBranchAndPermissions(t *testing.T) {
 	}
 	ali.Do("POST", "/api/receipts", M{}, 403, nil)
 
+	// a receipt that names no branch belongs to the one of its cash box
+	e.want("branch of the receipt", e.num("SELECT branch_id FROM receipts WHERE id=?", e.receive(nil, M{"method": "cash", "fund_id": box2, "amount": 5})), b2)
 	// money between the cashboxes of two branches: each branch's own ledger stays right
 	branch := func(key string, id int64) int64 {
 		return e.num("SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_lines l JOIN journal_entries x ON x.id=l.entry_id JOIN accounts a ON a.id=l.account_id WHERE a.sys_key=? AND x.branch_id=?", key, id)
