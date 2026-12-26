@@ -72,6 +72,10 @@ AMCSH   POST   /api/customers
 AMC     GET    /api/dashboard/series
 AMC     GET    /api/dashboard
 A       GET    /api/data-health
+AM      DELETE /api/discount-rules/{id}
+AMK     PUT    /api/discount-rules/{id}
+AMCSKH  GET    /api/discount-rules
+AMK     POST   /api/discount-rules
 AMC     DELETE /api/expense-categories/{id}
 AMC     PUT    /api/expense-categories/{id}
 AMC     GET    /api/expense-categories

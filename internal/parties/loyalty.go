@@ -81,6 +81,13 @@ func removeGroup(c *Ctx) (any, error) {
 	if n > 0 {
 		return nil, core.Errf("%d مشتری در گروه «%s» هستند. اول گروه آن‌ها را عوض کنید.", n, core.S(old, "name"))
 	}
+	rule, err := c.Tx.Str("SELECT name FROM discount_rules WHERE group_id=?", id)
+	if err != nil {
+		return nil, err
+	}
+	if rule != "" {
+		return nil, core.Errf("تخفیف خودکار «%s» برای گروه «%s» است. اول گروه آن تخفیف را عوض کنید.", rule, core.S(old, "name"))
+	}
 	c.Audit("delete", "customer_group", id, "حذف گروه مشتری «"+core.S(old, "name")+"»", old, nil)
 	_, err = c.Tx.Exec("DELETE FROM customer_groups WHERE id=?", id)
 	return nil, err

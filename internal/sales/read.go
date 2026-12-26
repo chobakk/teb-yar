@@ -33,9 +33,9 @@ func detail(c *core.Ctx, id int64) (M, error) {
 	s["points_earned"], s["redeem_points"] = earned, redeemed
 	s["points_value"] = min(redeemed*c.SettingInt("loyalty_point_value"), core.I(s, "invoice_discount"))
 	for key, q := range map[string]string{
-		"items": `SELECT i.id,i.line_no,i.product_id,i.unit_id,i.unit_factor,i.unit_qty,i.qty,i.price,i.gross,i.discount,i.invoice_discount,i.tax_rate,i.tax,i.net,i.lot_no,i.serials,i.note,
+		"items": `SELECT i.id,i.line_no,i.product_id,i.unit_id,i.unit_factor,i.unit_qty,i.qty,i.price,i.gross,i.discount,i.discount_auto,i.discount_rule_id,r.name AS discount_rule,i.invoice_discount,i.tax_rate,i.tax,i.net,i.lot_no,i.serials,i.note,
 			p.name AS product_name,p.code AS product_code,p.is_service,p.track_serial,p.track_expiry,u.name AS unit_name,bu.name AS base_unit_name,` + returnedSQL + ` AS returned_qty
-			FROM sale_items i JOIN products p ON p.id=i.product_id JOIN units u ON u.id=i.unit_id JOIN units bu ON bu.id=p.unit_id WHERE i.sale_id=? ORDER BY i.line_no`,
+			FROM sale_items i JOIN products p ON p.id=i.product_id JOIN units u ON u.id=i.unit_id JOIN units bu ON bu.id=p.unit_id LEFT JOIN discount_rules r ON r.id=i.discount_rule_id WHERE i.sale_id=? ORDER BY i.line_no`,
 		"payments": `SELECT r.id,r.number,r.doc_date,r.method,m.name AS method_name,r.fund_type,r.fund_id,r.amount,r.tracking_no,r.purpose,r.source_type='sale' AND r.source_id=s.id AND NOT EXISTS(SELECT 1 FROM installment_payments p WHERE p.receipt_id=r.id) AS own,
 			COALESCE((SELECT SUM(amount) FROM allocations a WHERE a.doc_type='sale' AND a.doc_id=s.id AND a.by_type='receipt' AND a.by_id=r.id),0) AS settled,
 			CASE r.fund_type WHEN 'cashbox' THEN (SELECT name FROM cashboxes WHERE id=r.fund_id) WHEN 'bank' THEN (SELECT name FROM bank_accounts WHERE id=r.fund_id) END AS fund_name,

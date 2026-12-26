@@ -113,6 +113,10 @@
 | `POST /api/price-levels` | `products.edit` | سطح قیمت تازه |
 | `PUT /api/price-levels/{id}` | `products.edit` | ویرایش سطح قیمت |
 | `DELETE /api/price-levels/{id}` | `products.delete` | حذف سطح قیمت، اگر جایی استفاده نشده باشد |
+| `GET /api/discount-rules` | `products.view` | فهرست تخفیف‌های خودکار؛ `used` یعنی با آن فاکتور ثبت شده است |
+| `POST /api/discount-rules` | `products.edit` | تخفیف خودکار تازه؛ `kind` یکی از `percent` (با `discount_rate`)، `amount` (ریال از هر واحد اصلی) و `free` (با `buy_qty` و `free_qty`) است |
+| `PUT /api/discount-rules/{id}` | `products.edit` | ویرایش، خاموش یا روشن کردن (`active`) تخفیف خودکار |
+| `DELETE /api/discount-rules/{id}` | `products.delete` | حذف تخفیف خودکار، اگر هیچ فاکتوری با آن ثبت نشده باشد |
 
 ### انبار
 
@@ -161,9 +165,9 @@
 | `GET /api/sales` | `sales.view` | فهرست فاکتورها؛ فیلترها: `q`، `from`، `to`، `status`، `pay`، `customer_id`، `seller_id`، `branch_id`، `min`، `max` |
 | `GET /api/sales/{id}` | `sales.view` | فاکتور با ردیف‌ها، دریافت‌ها، اقساط و مرجوعی‌ها |
 | `GET /api/sales/batches` | `sales.create` یا `sales.edit` | سری‌ها و سریال‌های قابل فروش یک کالا |
-| `POST /api/sales/quote` | `sales.create` یا `sales.edit` | حساب فاکتور بدون ذخیره؛ با `check` همه خطاها و هشدارهای ثبت هم گفته می‌شود |
+| `POST /api/sales/quote` | `sales.create` یا `sales.edit` | حساب فاکتور بدون ذخیره؛ با `check` همه خطاها و هشدارهای ثبت هم گفته می‌شود. ردیف بدون `discount` و `discount_rate` تخفیف خودکار می‌گیرد |
 | `POST /api/sales` | `sales.create` | ثبت فاکتور یا پیش‌فاکتور (`draft`) |
-| `PUT /api/sales/{id}` | `sales.create` یا `sales.edit` | ویرایش فاکتور، یا تبدیل پیش‌فاکتور به فاکتور؛ فاکتور ثبت‌شده `sales.edit` می‌خواهد |
+| `PUT /api/sales/{id}` | `sales.create` یا `sales.edit` | ویرایش فاکتور، یا تبدیل پیش‌فاکتور به فاکتور؛ فاکتور ثبت‌شده `sales.edit` می‌خواهد. ردیفی که با `id` قبلی خود و بدون تغییر بیاید، تخفیف خودکار قبلی‌اش را نگه می‌دارد |
 | `POST /api/sales/{id}/void` | `sales.void` یا `sales.create` | ابطال با دلیل؛ `refund` یعنی پول پس داده شد؛ فاکتور ثبت‌شده `sales.void` می‌خواهد |
 | `GET /api/sales-returns` | `sales.view` | فهرست مرجوعی فروش |
 | `GET /api/sales-returns/{id}` | `sales.view` | جزئیات یک مرجوعی فروش |

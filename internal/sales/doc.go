@@ -18,6 +18,10 @@ type line struct {
 	id, cost, taxRate  int64
 	hintQty, hintValue int64
 	serialsJSON        string
+	auto               bool  // no discount was typed
+	off                int64 // the automatic discount
+	rule               rule  // that gave it; zero when it is the normal rate
+	rate               any   // the automatic discount as a rate, for display; nil when it is an amount
 }
 
 type pay struct {
@@ -210,8 +214,11 @@ func (d *doc) loadLine(in itemIn) (*line, error) {
 		return nil, core.Errf("کالای انتخاب‌شده پیدا نشد.")
 	}
 	l := &line{in: in, name: core.S(p, "name"), service: core.I(p, "is_service") == 1, expiry: core.I(p, "track_expiry") == 1, base: core.I(p, "unit_id"), factor: 1000}
-	var old M // the same product and unit in the version being edited
+	var old, was M // the same product and unit in the version being edited; the very row, if its discount was automatic
 	for _, it := range d.oldItems {
+		if core.I(it, "id") == in.ID && core.I(it, "product_id") == in.ProductID && core.I(it, "discount_auto") == 1 {
+			was = it
+		}
 		if core.I(it, "product_id") == in.ProductID && (old == nil || core.I(it, "unit_id") == in.UnitID) {
 			old = it
 		}
@@ -256,7 +263,7 @@ func (d *doc) loadLine(in itemIn) (*line, error) {
 	}
 	l.defPrice = share(base, l.factor, 1000, d.unit)
 	l.defRate = max(core.I(p, "discount_rate"), core.I(d.customer, "discount_rate"), core.I(d.customer, "group_discount_rate"))
-	k := Line{Price: l.defPrice, UnitQty: in.UnitQty, Rate: &l.defRate}
+	k := Line{Price: l.defPrice, UnitQty: in.UnitQty}
 	if in.Price != nil {
 		k.Price = *in.Price
 		same := old != nil && core.I(old, "unit_id") == l.in.UnitID && core.I(old, "price") == k.Price
@@ -264,18 +271,25 @@ func (d *doc) loadLine(in itemIn) (*line, error) {
 			return nil, core.Errf("شما اجازهٔ تغییر قیمت «%s» را ندارید.", l.name)
 		}
 	}
-	if in.DiscountRate != nil {
-		k.Rate = in.DiscountRate
-	} else if in.Discount != nil {
-		k.Rate, k.Discount = nil, *in.Discount
+	if err := d.autoDiscount(l, p, was, k.Price); err != nil {
+		return nil, err
 	}
-	if !c.Can("sales.discount") {
+	switch {
+	case in.DiscountRate != nil:
+		k.Rate = in.DiscountRate
+	case in.Discount != nil:
+		k.Discount = *in.Discount
+	default:
+		l.auto, k.Discount = true, l.off
+	}
+	if !l.auto && !c.Can("sales.discount") {
 		gross := core.LineAmount(k.Price, k.UnitQty)
-		want, allowed := k.Discount, core.Rate(gross, l.defRate)
+		want, allowed := k.Discount, l.off
 		if k.Rate != nil {
 			want = core.Rate(gross, *k.Rate)
 		}
-		if old != nil {
+		// What a rule gave belongs to its quantity: it is no permission to give the same share on another one.
+		if old != nil && (old["discount_rule_id"] == nil || core.I(old, "unit_qty") == in.UnitQty) {
 			allowed = max(allowed, core.MulDiv(core.I(old, "discount"), gross, core.I(old, "gross")))
 		}
 		if want > allowed+d.unit {
@@ -518,8 +532,11 @@ func (d *doc) quote() M {
 	items := []M{}
 	for i, l := range d.lines {
 		r := k.Lines[i]
-		m := M{"product_id": l.in.ProductID, "unit_id": l.in.UnitID, "price": r.Price, "default_price": l.defPrice, "default_rate": l.defRate, "gross": r.Gross, "discount": r.Discount,
+		m := M{"product_id": l.in.ProductID, "unit_id": l.in.UnitID, "price": r.Price, "default_price": l.defPrice, "gross": r.Gross, "discount": r.Discount,
 			"invoice_discount": r.InvoiceDiscount, "net": r.Net, "tax_rate": r.TaxRate, "tax": r.Tax, "total": r.Gross - r.Discount, "lot_no": l.in.LotNo, "qty": l.qty, "service": l.service}
+		if l.auto {
+			m["discount_rate"], m["discount_rule"] = l.rate, l.rule.name
+		}
 		if !l.service {
 			m["stock"], m["short"] = l.stock, l.stock < l.qty
 		}

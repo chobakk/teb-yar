@@ -36,14 +36,16 @@ func Register(a *core.App) {
 	})
 	a.Handle("POST /api/sales/{id}/void", "sales.void|sales.create", voidSale)
 	registerReturns(a)
+	registerRules(a)
 }
 
 type itemIn struct {
+	ID           int64    `json:"id"` // edit only: the saved row this line came from, so that it keeps its automatic discount
 	ProductID    int64    `json:"product_id"`
 	UnitID       int64    `json:"unit_id"`
 	UnitQty      int64    `json:"unit_qty"`
 	Price        *int64   `json:"price"`         // null = the customer's normal price
-	Discount     *int64   `json:"discount"`      // both null = the normal discount
+	Discount     *int64   `json:"discount"`      // both null = the automatic discount
 	DiscountRate *int64   `json:"discount_rate"` // wins over discount
 	LotNo        string   `json:"lot_no"`
 	Serials      []string `json:"serials"`

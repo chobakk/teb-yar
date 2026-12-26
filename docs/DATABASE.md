@@ -58,6 +58,7 @@
 | `product_units` | واحدهای فرعی؛ `factor` هزارم واحد اصلی است | `product_id`، `unit_id`، `factor` | `products`، `units` |
 | `product_prices` | قیمت سطح‌های غیر از خرده | `product_id`، `level_id`، `price` | `price_levels`، `products` |
 | `price_history` | تاریخچه تغییر قیمت | `product_id`، `field`، `old_price`، `new_price`، `at` | `products` |
+| `discount_rules` | تخفیف‌های خودکار؛ وقتی کالا، برند و دسته خالی است برای همه کالاهاست | `name`، `kind`، `discount_rate`، `amount`، `buy_qty`، `free_qty`، `from_date`، `to_date`، `min_qty`، `active` | `brands`، `customer_groups`، `product_categories`، `products` |
 
 ### انبار
 
@@ -113,7 +114,7 @@
 | جدول | کار | ستون‌های مهم | وصل به |
 |---|---|---|---|
 | `sales` | فاکتورها و پیش‌فاکتورها؛ `customer_id` خالی یعنی مشتری متفرقه | `number`، `doc_date`، `customer_id`، `warehouse_id`، `total`، `cost`، `is_installment`، `status`، `version` | `branches`، `cash_shifts`، `customers`، `price_levels`، `users`، `warehouses` |
-| `sale_items` | ردیف‌های فاکتور؛ `net` درآمد ردیف پیش از مالیات است | `sale_id`، `product_id`، `unit_qty`، `qty`، `price`، `net`، `tax`، `cost` | `products`، `sales`، `units` |
+| `sale_items` | ردیف‌های فاکتور؛ `net` درآمد ردیف پیش از مالیات است و `discount_auto` یعنی تخفیف دستی نبوده است | `sale_id`، `product_id`، `unit_qty`، `qty`، `price`، `discount`، `discount_auto`، `discount_rule_id`، `net`، `tax`، `cost` | `discount_rules`، `products`، `sales`، `units` |
 | `sales_returns` | مرجوعی فروش | `number`، `sale_id`، `total`، `cost`، `refund`، `status` | `sales` |
 | `sales_return_items` | کالاهای برگشتی؛ `damaged` یعنی معیوب | `return_id`، `sale_item_id`، `qty`، `net`، `damaged` | `sale_items`، `sales_returns` |
 | `installments` | برنامه اقساط | `sale_id`، `customer_id`، `seq`، `due_date`، `amount`، `paid`، `status` | `customers`، `sales` |
