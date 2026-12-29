@@ -3,7 +3,7 @@ import { state, fmt } from './format.js';
 import { h, svg } from './dom.js';
 
 // Fixed order, checked for colour-blind separation and 3:1 on white. Text never uses these.
-const COLORS = ['#2a66b5', '#0f9d8c', '#b7791f', '#7a4fb0', '#c2475b'];
+const COLORS = ['#0f9d8c', '#2a66b5', '#b7791f', '#7a4fb0', '#c2475b'];
 const formatOf = f => typeof f === 'function' ? f : fmt[f] ?? fmt.num;
 function compact(v, format) {
   if (typeof format === 'function') return format(v);
