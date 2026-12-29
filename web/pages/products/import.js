@@ -3,7 +3,9 @@ import { h, api, pageHead, card, button, busy, select, dateInput, checkbox, fiel
 
 const STATUS = { new: ['کالای جدید', 'ok'], update: ['به‌روز می‌شود', 'info'], batch: ['سری دیگر', 'info'], skip: ['دست نمی‌خورد', 'muted'], error: ['ثبت نمی‌شود', 'bad'] };
 
-export function renderImport(el) {
+/** from: one sheet of a workbook that is brought in on the page #/start: {file, sheet, back(), done(text)}. */
+export async function renderImport(el, from) {
+  const other = () => from ? button('بازگشت به برگه‌ها', { onclick: from.back }) : button('فایل دیگر', { onclick: fileStep });
   const steps = h('ol', { class: 'toolbar', style: { marginBlockEnd: '16px', gap: '20px' } }), box = h('div', { class: 'stack' });
   const s = { data: null, header: 0, mapping: {}, unit: state.settings.currency === 'rial' ? 'rial' : 'toman', update: true, warehouse: null, date: jalali.today() };
   const show = (n, ...nodes) => {
@@ -12,17 +14,19 @@ export function renderImport(el) {
     document.getElementById('main')?.scrollTo(0, 0);
   };
 
+  async function load(f, sheet) {
+    if (!/\.xlsx$/i.test(f.name)) throw Object.assign(new Error('فقط فایل xlsx پذیرفته می‌شود. فایل را در اکسل باز کنید و با «Save As» از نوع Excel Workbook ذخیره کنید.'), { user: true });
+    s.data = await api.upload('/api/products/import/read', f, { sheet });
+    s.name = sheet ?? f.name; s.header = s.data.header_row; s.mapping = s.data.mapping;
+    if (s.data.amount_unit) s.unit = s.data.amount_unit;
+    return columnStep();
+  }
+
   // ---------- 1 ----------
   function fileStep() {
     const input = h('input', { type: 'file', accept: '.xlsx', hidden: true, onchange: () => { const f = input.files[0]; input.value = ''; if (f) read(f); } });
     const choose = button('انتخاب فایل اکسل', { primary: true, icon: 'upload', onclick: () => input.click() });
-    const read = f => busy(choose, async () => {
-      if (!/\.xlsx$/i.test(f.name)) throw Object.assign(new Error('فقط فایل xlsx پذیرفته می‌شود. فایل را در اکسل باز کنید و با «Save As» از نوع Excel Workbook ذخیره کنید.'), { user: true });
-      s.data = await api.upload('/api/products/import/read', f);
-      s.name = f.name; s.header = s.data.header_row; s.mapping = s.data.mapping;
-      if (s.data.amount_unit) s.unit = s.data.amount_unit;
-      return columnStep();
-    });
+    const read = f => busy(choose, () => load(f));
     const drop = h('div', { class: 'empty', style: { border: '2px dashed var(--line-strong)', borderRadius: '8px' }, ondragover: e => e.preventDefault(), ondrop: e => { e.preventDefault(); if (e.dataTransfer.files[0]) read(e.dataTransfer.files[0]); } },
       icon('excel', 32), h('p', 'فهرست کالاهایتان را اینجا رها کنید'), choose, input);
     const point = t => h('li', { style: { listStyle: 'disc', marginInlineStart: '20px' } }, t);
@@ -75,9 +79,9 @@ export function renderImport(el) {
       stockFields.hidden = !('stock' in s.mapping);
     }
     draw();
-    show(1, h('p', `فایل «${s.name}» با ${fmt.num(d.rows.length)} سطر خوانده شد. ببینید هر ستون درست شناخته شده است؛ اگر نه، از فهرست بالای همان ستون انتخاب کنید.`),
+    show(1, h('p', `«${s.name}» با ${fmt.num(d.rows.length)} سطر خوانده شد. ببینید هر ستون درست شناخته شده است؛ اگر نه، از فهرست بالای همان ستون انتخاب کنید.`),
       card(null, h('div', { class: 'form', style: { '--cols': 2 } }, field('عنوان ستون‌ها در کدام سطر است؟', headerSel), field('قیمت‌های این فایل به چه واحدی است؟', unit)), h('div', { style: { height: '12px' } }), stockFields, update),
-      missing, table, h('div', { class: 'toolbar' }, next, button('فایل دیگر', { onclick: fileStep })));
+      missing, table, h('div', { class: 'toolbar' }, next, other()));
   }
 
   // ---------- 3 ----------
@@ -107,14 +111,16 @@ export function renderImport(el) {
     } });
     show(2, h('div', { class: 'stats' }, statTile({ label: 'کالای جدید', value: fmt.num(c.new ?? 0), tone: 'ok' }), statTile({ label: 'به‌روز می‌شود', value: fmt.num(c.update ?? 0), tone: 'info' }), c.skip && statTile({ label: 'دست نمی‌خورد', value: fmt.num(c.skip) }), statTile({ label: 'دارای هشدار', value: fmt.num(warned), tone: warned ? 'warn' : '' }), statTile({ label: 'ثبت نمی‌شود', value: fmt.num(c.error ?? 0), tone: c.error ? 'bad' : '' })),
       created.length > 0 && card('این نام‌ها تازه ساخته می‌شود', h('dl', { class: 'kv' }, created.map(([k, label]) => [h('dt', label), h('dd', r.created[k].join('، '))])), h('p', { class: 'hint' }, 'اگر نامی فقط به خاطر غلط املایی تازه است، آن را در فایل درست کنید و دوباره بفرستید.')),
-      h('div', { class: 'toolbar' }, go2, button('برگشت به ستون‌ها', { run: columnStep }), button('فایل دیگر', { ghost: true, onclick: fileStep })), h('div', { style: { maxWidth: '320px' } }, field('نمایش', filter)), table);
+      h('div', { class: 'toolbar' }, go2, button('برگشت به ستون‌ها', { run: columnStep }), other()), h('div', { style: { maxWidth: '320px' } }, field('نمایش', filter)), table);
   }
   function finish({ counts, stock_lines }) {
     toast('فهرست کالا ثبت شد.');
+    if (from) return from.done(`${fmt.num((counts.new ?? 0) + (counts.update ?? 0))} کالا ثبت شد${counts.error ? `، ${fmt.num(counts.error)} سطر کنار گذاشته شد` : ''}`);
     box.replaceChildren(card('فهرست کالا ثبت شد', h('ul', { class: 'stack', style: { gap: '4px' } }, h('li', `${fmt.num(counts.new ?? 0)} کالای جدید ثبت شد.`), counts.update && h('li', `${fmt.num(counts.update)} کالا به‌روز شد.`), stock_lines > 0 && h('li', `موجودی اولیهٔ ${fmt.num(stock_lines)} ردیف وارد انبار شد.`), counts.error && h('li', `${fmt.num(counts.error)} سطر به خاطر مشکل کنار گذاشته شد.`)),
       h('div', { class: 'toolbar', style: { marginBlockStart: '14px' } }, button('دیدن کالاها', { primary: true, onclick: () => go('#/products') }), button('فایل دیگر', { onclick: fileStep }))));
   }
 
-  el.append(pageHead('ورود کالا از اکسل', { actions: [button('بازگشت به کالاها', { onclick: () => go('#/products') })] }), steps, box);
+  if (from) { el.append(steps, box); return load(from.file, from.sheet); }
+  el.append(pageHead('ورود کالا از اکسل', { actions: [button('فایل چند برگه‌ای', { icon: 'excel', onclick: () => go('#/start') }), button('بازگشت به کالاها', { onclick: () => go('#/products') })] }), steps, box);
   fileStep();
 }

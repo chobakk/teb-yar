@@ -130,7 +130,7 @@ func findHeader(fields []importField, rows [][]string) int {
 }
 
 func importRead(c *core.Ctx) (any, error) {
-	rows, err := xlsx.Read(c.R.Body)
+	rows, err := xlsx.Read(c.R.Body, c.Q("sheet"))
 	if err != nil {
 		return nil, core.Errf("%s.", err)
 	}

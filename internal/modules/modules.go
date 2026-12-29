@@ -18,4 +18,5 @@ func RegisterAll(a *core.App) {
 	for _, r := range []func(*core.App){catalog.Register, inventory.Register, sales.Register, purchases.Register, parties.Register, treasury.Register, accounting.Register, reports.Register, admin.Register} {
 		r(a)
 	}
+	a.HandleRaw("POST /api/import/sheets", "products.edit|customers.edit|suppliers.edit", sheets)
 }

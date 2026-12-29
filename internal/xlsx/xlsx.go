@@ -164,19 +164,43 @@ func sheetName(title string) string {
 	return cmp.Or(strings.Trim(name, " '"), "Sheet1")
 }
 
-// Read returns the first sheet that is not empty, as clean text: numbers
-// without separators in Latin digits, Arabic ي and ك turned into Persian ones.
+// Sheet is one sheet of a workbook, as clean text.
+type Sheet struct {
+	Name string
+	Rows [][]string
+}
+
+// Read returns the rows of the sheet with this name, or of the first sheet that is not empty when name is "".
+func Read(r io.Reader, name string) ([][]string, error) {
+	sheets, err := read(r, name, false)
+	if err != nil {
+		return nil, err
+	}
+	return sheets[0].Rows, nil
+}
+
+// ReadAll returns every sheet that is not empty.
+func ReadAll(r io.Reader) ([]Sheet, error) { return read(r, "", true) }
+
+// read gives clean text: numbers without separators in Latin digits, Arabic ي and ك turned into Persian ones.
 //
 // shortcut: a real Excel date cell comes back as its serial number, convert it
 // when an import needs a date column.
-func Read(r io.Reader) ([][]string, error) {
+func read(r io.Reader, only string, all bool) ([]Sheet, error) {
 	f, err := excelize.OpenReader(r, excelize.Options{UnzipSizeLimit: 512 << 20, UnzipXMLSizeLimit: 64 << 20})
 	if err != nil {
 		return nil, errors.New("فایل اکسل خوانده نشد؛ فقط فایل xlsx بدون رمز پذیرفته می‌شود")
 	}
 	defer f.Close()
+	var out []Sheet
 	for _, sheet := range f.GetSheetList() {
+		if only != "" && sheet != only {
+			continue
+		}
 		rows, err := f.GetRows(sheet, excelize.Options{RawCellValue: true})
+		if err != nil && strings.HasSuffix(err.Error(), "is not a worksheet") { // a chart that fills a sheet
+			continue
+		}
 		if err != nil {
 			return nil, fmt.Errorf("برگه %s خوانده نشد: %w", sheet, err)
 		}
@@ -196,8 +220,14 @@ func Read(r io.Reader) ([][]string, error) {
 			}
 		}
 		if !empty {
-			return rows, nil
+			out = append(out, Sheet{sheet, rows})
+			if !all {
+				break
+			}
 		}
+	}
+	if len(out) > 0 {
+		return out, nil
 	}
 	return nil, errors.New("فایل اکسل خالی است")
 }

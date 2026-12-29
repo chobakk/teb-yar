@@ -445,7 +445,7 @@ func TestImport(t *testing.T) {
 
 func TestImportTemplateRoundTrip(t *testing.T) {
 	a, tc := setup(t)
-	rows, err := xlsx.Read(strings.NewReader(tc.Do("GET", "/api/products/import/template", nil, 200, nil)))
+	rows, err := xlsx.Read(strings.NewReader(tc.Do("GET", "/api/products/import/template", nil, 200, nil)), "")
 	if err != nil {
 		t.Fatal(err)
 	}

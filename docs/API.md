@@ -95,6 +95,7 @@ Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:47800/api/customers' -Head
 | `GET /api/search` | هر کاربر واردشده | جستجوی سراسری بالای برنامه؛ فقط بخش‌هایی که کاربر دسترسی دارد |
 | `GET /api/history` | هر کاربر واردشده | نسخه‌های قبلی و تاریخچه یک سند (`doc_type`، `doc_id`)؛ دسترسی همان سند یا `audit.view` لازم است |
 | `POST /api/export/xlsx` | `export.use` | ساخت فایل اکسل از ستون‌ها و ردیف‌های فرستاده‌شده؛ جواب فایل است |
+| `POST /api/import/sheets` | `products.edit` یا `customers.edit` یا `suppliers.edit` | برگه‌های یک فایل اکسل و حدس اینکه هر کدام کالا (`products`)، مشتری (`customer`) یا تأمین‌کننده (`supplier`) است؛ چیزی ذخیره نمی‌شود. خواندن هر برگه با `sheet` در نشانی مسیرهای `import/read` و `party-import` است |
 | `POST /api/attachments` | هر کاربر واردشده | پیوست تصویر یا PDF تا 15 مگابایت؛ بدنه خود فایل است و `owner_type`، `owner_id` و `name` در نشانی می‌آید؛ دسترسی صاحب پیوست هم لازم است |
 | `GET /api/attachments` | هر کاربر واردشده | فهرست پیوست‌های یک مورد (`owner_type`، `owner_id`) |
 | `GET /api/attachments/{id}` | هر کاربر واردشده | خود فایل پیوست |

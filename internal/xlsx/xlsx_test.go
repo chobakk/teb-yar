@@ -22,7 +22,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := buf.Bytes()
-	got, err := Read(bytes.NewReader(data))
+	got, err := Read(bytes.NewReader(data), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestReadImport(t *testing.T) {
 	if err := f.Write(&buf); err != nil {
 		t.Fatal(err)
 	}
-	got, err := Read(&buf)
+	got, err := Read(&buf, "")
 	want := [][]string{{"کیف پزشکی", "125000", "12.5", "1403/05/01", "مدل ۳", "1250000", "1,5", "6260000000000", "021-123"}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %q %v\nwant %q", got, err, want)
@@ -76,12 +76,12 @@ func TestReadImport(t *testing.T) {
 }
 
 func TestReadRejects(t *testing.T) {
-	if _, err := Read(strings.NewReader("not a workbook")); err == nil {
+	if _, err := Read(strings.NewReader("not a workbook"), ""); err == nil {
 		t.Error("accepted text")
 	}
 	var buf bytes.Buffer
 	excelize.NewFile().Write(&buf)
-	if _, err := Read(&buf); err == nil {
+	if _, err := Read(&buf, ""); err == nil {
 		t.Error("accepted an empty workbook")
 	}
 }
