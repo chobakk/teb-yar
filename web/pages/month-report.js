@@ -4,7 +4,7 @@ import { monthStory, cashStory, stepRows, monthSheetRows, printMonth } from '../
 
 const STYLE = `
 .month-story { font-size: 19px; line-height: 2; font-weight: 500; max-width: 100ch; } .month-story b { font-weight: 700; white-space: nowrap; } .month-story b.good { color: var(--ok); } .month-story b.bad { color: var(--bad); }
-.month-lead { padding: 14px 18px 16px; background: var(--soft); border-radius: 8px; margin-block-end: 16px; } .month-lead p + p { margin-block-start: 4px; }
+.month-lead { padding: 16px 20px 18px; background: var(--paper); border-radius: 16px; margin-block-end: 16px; } .month-lead p + p { margin-block-start: 4px; }
 .month-offer { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 12px 8px 8px; margin-block-end: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .steps td, .steps th { white-space: nowrap; } .steps td:nth-child(2) { white-space: normal; } .steps .op { width: 28px; text-align: center; color: var(--ink-2); padding-inline: 8px 0; } .steps .total td { font-weight: 700; background: var(--soft); } .steps .final td { font-size: 16px; border-block-start: 2px solid var(--teal); }
 .steps a, .plain-links a { color: inherit; text-decoration: none; } .steps a:hover, .plain-links a:hover, .steps a:focus-visible, .plain-links a:focus-visible { color: var(--primary); text-decoration: underline; } .steps .side { color: var(--ink-2); font-weight: 400; }

@@ -9,7 +9,7 @@ import { printSale } from '../print/sales.js';
 const CSS = `
 .page-pos { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 12px 16px; align-items: start; }
 .pos-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pos-tab { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); }
+.pos-tab { display: inline-flex; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
 .pos-tab > button { display: inline-flex; gap: 6px; align-items: center; min-height: 34px; padding: 2px 12px; border: 0; background: none; border-radius: var(--radius); }
 .pos-tab > button + button { padding: 2px 8px; color: var(--ink-2); } .pos-tab.on { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
 .pos-tabs .hint { margin-inline-start: auto; }
@@ -17,7 +17,7 @@ const CSS = `
 .pos-find { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
 .pos-find .input { height: 44px; font-size: 15px; } .pos-find .field > label { display: flex; gap: 8px; }
 .pos-customer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .pos-customer .btn { height: 44px; }
-.pos-lines { border: 1px solid var(--line); border-radius: 8px; overflow: auto; min-height: 220px; max-height: max(260px, calc(100dvh - 372px)); }
+.pos-lines { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); overflow: auto; min-height: 220px; max-height: max(260px, calc(100dvh - 372px)); }
 .pos-lines .lines td { vertical-align: top; } .pos-lines .lines .name { min-width: 150px; padding-block: 9px; line-height: 1.5; } .pos-lines .lines .name small { display: block; color: var(--ink-2); }
 .pos-lines .lines .input { min-width: 0; } .pos-lines .lines input.input { padding-inline: 8px; } .pos-lines .lines .discount > input.input { padding-left: 42px; } .pos-lines .lines td { padding-inline: 4px; } .pos-lines .col-price { min-width: 112px; width: 116px; } .pos-lines .col-unit { min-width: 84px; width: 84px; } .pos-lines .col-disc { min-width: 100px; width: 100px; } .pos-lines .col-sum { width: 104px; padding-block: 11px; font-weight: 700; } .pos-lines .col-qty { min-width: 122px; width: 126px; } .pos-lines .col-del { width: 40px; }
 .pos-lines .extra { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 4px; } .pos-lines .extra .btn { min-height: 30px; padding: 2px 10px; } .pos-lines .extra select { width: auto; max-width: 210px; height: 30px; padding-block: 0; }
@@ -25,9 +25,9 @@ const CSS = `
 .stepper { display: grid; grid-template-columns: 32px minmax(48px, 1fr) 32px; } .stepper .btn { min-width: 32px; padding: 0; } .stepper .input { text-align: center; border-radius: 0; border-inline-width: 0; } .stepper > .btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; } .stepper > .btn:last-child { border-start-start-radius: 0; border-end-start-radius: 0; }
 .discount { position: relative; } .discount > .input { padding-left: 54px; } .unit-switch { position: absolute; left: 4px; top: 4px; bottom: 4px; min-width: 32px; padding: 0 6px; border: 0; border-radius: 4px; background: #e6edee; font-size: 12.5px; line-height: 1; } .unit-switch:hover { background: #d9e3e5; } .unit-switch:disabled { background: none; }
 .pos-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; } .pos-options .wide { grid-column: span 2; }
-.pos-side { display: grid; gap: 12px; position: sticky; top: 0; padding: 14px; border-radius: 8px; background: var(--soft); }
+.pos-side { display: grid; gap: 12px; position: sticky; top: 0; padding: 16px; border-radius: 20px; background: var(--paper); }
 .pos-side .totals { gap: 8px 12px; align-items: center; } .pos-side .totals > :nth-child(even) { text-align: end; } .pos-side .totals .discount, .pos-side .totals .input { width: 146px; }
-.pos-total { padding-block: 8px 4px; border-block-start: 2px solid var(--line-strong); } .pos-total span { display: block; } .pos-total strong { font-size: 27px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .pos-total strong small { font-size: 15px; font-weight: 500; }
+.pos-total { padding: 10px 16px; border-radius: 14px; background: var(--teal-night); color: #dcebec; } .pos-total strong { color: var(--turquoise); } .pos-total span { display: block; } .pos-total strong { font-size: 27px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .pos-total strong small { font-size: 15px; font-weight: 500; }
 .pos-side .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pos-side .buttons > :first-child { grid-column: 1 / -1; min-height: 50px; font-size: 16px; } .pos-side .buttons .btn { padding-inline: 6px; }
 .pos-who { font-size: 13px; }
 .pay-dialog { display: grid; gap: 14px; } .pay-due { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; } .pay-total { font-size: 28px; line-height: 1.3; } .pay-view { display: grid; gap: 12px; min-height: 96px; align-content: start; } .pay-dialog .input.big { height: 48px; font-size: 20px; font-weight: 700; }

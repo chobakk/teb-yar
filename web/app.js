@@ -1,21 +1,20 @@
 // Shell: login, first run, menu, router, header.
 import { state, can, h, icon, button, go, api, modal, confirmBox, toast, form, picker, menu, popover, fmt, errorPanel, emptyState } from './ui.js';
 import { setUnauthorizedHandler, clearBlobs } from './ui/api.js';
-import { closeModals } from './ui/dom.js';
+import { closeModals, svg } from './ui/dom.js';
 
-// [group, icon, [[page, title, permission], …]]
+// [group, icon, [[page, title, permission, icon], …]]
 const MENU = [
-  ['داشبورد', 'home', [['dashboard', 'داشبورد', 'dashboard.view']]],
-  ['فروش', 'cart', [['pos', 'صندوق فروش', 'sales.create'], ['sales', 'فاکتورهای فروش', 'sales.view'], ['sales-returns', 'مرجوعی فروش', 'sales.return'], ['installments', 'اقساط', 'installments.view'], ['shifts', 'شیفت صندوق', 'shifts.use']]],
-  ['خرید', 'truck', [['purchases', 'فاکتورهای خرید', 'purchases.view'], ['purchase-orders', 'سفارش خرید', 'purchases.view'], ['purchase-returns', 'برگشت از خرید', 'purchases.return']]],
-  ['کالا و انبار', 'box', [['products', 'کالاها', 'products.view'], ['labels', 'چاپ بارکد و برچسب', 'products.view'], ['stock', 'موجودی انبار', 'stock.view'], ['stock-docs', 'ورود، خروج و ضایعات', 'stock.docs'], ['transfers', 'انتقال بین انبارها', 'stock.docs'], ['stock-count', 'انبارگردانی', 'stock.count'], ['consignments', 'کالای امانی', 'stock.docs']]],
-  ['اشخاص', 'users', [['customers', 'مشتریان', 'customers.view'], ['suppliers', 'تأمین‌کنندگان', 'suppliers.view']]],
-  ['دریافت و پرداخت', 'wallet', [['receipts', 'دریافت‌ها', 'treasury.view'], ['payments', 'پرداخت‌ها', 'treasury.view'], ['funds', 'صندوق‌ها و بانک‌ها', 'treasury.view'], ['checks', 'چک‌ها', 'checks.view'], ['expenses', 'هزینه و درآمد', 'expenses.view']]],
-  ['حسابداری', 'book', [['journal', 'اسناد حسابداری', 'accounting.view'], ['accounts', 'کدینگ حساب‌ها', 'accounting.view'], ['ledgers', 'دفاتر', 'accounting.view'], ['statements', 'صورت‌های مالی', 'accounting.reports'], ['periods', 'دوره‌های مالی', 'accounting.close']]],
-  ['گزارش‌ها', 'chart', [['month-report', 'گزارش پایان ماه', 'reports.profit'], ['reports', 'همه گزارش‌ها', 'reports.view']]],
-  ['مدیریت', 'settings', [['users', 'کاربران و دسترسی‌ها', 'users.manage'], ['settings', 'تنظیمات', 'settings.manage'], ['backup', 'پشتیبان‌گیری و به‌روزرسانی', 'backup.manage'], ['activity', 'تاریخچه فعالیت‌ها', 'audit.view']]],
-  ['راهنما', 'help', [['help', 'راهنما']]],
-  ['درباره برنامه', 'info', [['about', 'درباره برنامه']]],
+  ['داشبورد', 'home', [['dashboard', 'داشبورد', 'dashboard.view', 'home']]],
+  ['فروش', 'cart', [['pos', 'صندوق فروش', 'sales.create', 'barcode'], ['sales', 'فاکتورهای فروش', 'sales.view', 'receipt'], ['sales-returns', 'مرجوعی فروش', 'sales.return', 'undo'], ['installments', 'اقساط', 'installments.view', 'calendar'], ['shifts', 'شیفت صندوق', 'shifts.use', 'clock']]],
+  ['خرید', 'truck', [['purchases', 'فاکتورهای خرید', 'purchases.view', 'receipt'], ['purchase-orders', 'سفارش خرید', 'purchases.view', 'file'], ['purchase-returns', 'برگشت از خرید', 'purchases.return', 'undo']]],
+  ['کالا و انبار', 'box', [['products', 'کالاها', 'products.view', 'tag'], ['labels', 'چاپ بارکد و برچسب', 'products.view', 'barcode'], ['stock', 'موجودی انبار', 'stock.view', 'box'], ['stock-docs', 'ورود، خروج و ضایعات', 'stock.docs', 'sort'], ['transfers', 'انتقال بین انبارها', 'stock.docs', 'swap'], ['stock-count', 'انبارگردانی', 'stock.count', 'check'], ['consignments', 'کالای امانی', 'stock.docs', 'lock']]],
+  ['اشخاص', 'users', [['customers', 'مشتریان', 'customers.view', 'users'], ['suppliers', 'تأمین‌کنندگان', 'suppliers.view', 'truck']]],
+  ['دریافت و پرداخت', 'wallet', [['receipts', 'دریافت‌ها', 'treasury.view', 'download'], ['payments', 'پرداخت‌ها', 'treasury.view', 'upload'], ['funds', 'صندوق‌ها و بانک‌ها', 'treasury.view', 'bank'], ['checks', 'چک‌ها', 'checks.view', 'money'], ['expenses', 'هزینه و درآمد', 'expenses.view', 'percent']]],
+  ['حسابداری', 'book', [['journal', 'اسناد حسابداری', 'accounting.view', 'file'], ['accounts', 'کدینگ حساب‌ها', 'accounting.view', 'filter'], ['ledgers', 'دفاتر', 'accounting.view', 'book'], ['statements', 'صورت‌های مالی', 'accounting.reports', 'chart'], ['periods', 'دوره‌های مالی', 'accounting.close', 'calendar']]],
+  ['گزارش‌ها', 'chart', [['month-report', 'گزارش پایان ماه', 'reports.profit', 'calendar'], ['reports', 'همه گزارش‌ها', 'reports.view', 'chart']]],
+  ['مدیریت', 'settings', [['users', 'کاربران و دسترسی‌ها', 'users.manage', 'user'], ['settings', 'تنظیمات', 'settings.manage', 'settings'], ['backup', 'پشتیبان‌گیری و به‌روزرسانی', 'backup.manage', 'refresh'], ['activity', 'تاریخچه فعالیت‌ها', 'audit.view', 'history']]],
+  ['راهنما', 'help', [['help', 'راهنما', undefined, 'help'], ['about', 'درباره برنامه', undefined, 'info']]],
 ];
 const PAGES = Object.fromEntries(MENU.flatMap(g => g[2]).map(([page, title, permission]) => [page, { title, permission }]));
 const TYPES = { product: 'کالا', customer: 'مشتری', supplier: 'تأمین‌کننده', sale: 'فاکتور فروش', purchase: 'فاکتور خرید', receipt: 'دریافت', payment: 'پرداخت', check: 'چک', journal: 'سند حسابداری', page: 'صفحه' };
@@ -58,7 +57,11 @@ function gate(title, sub, body, wide) {
   shell?.stop(); shell = null;
   closeModals();
   document.title = `${title} | طب یار`;
-  root.replaceChildren(h('main', { class: `gate ${wide ? 'wide' : ''}` }, h('img', { class: 'gate-logo', src: '/img/logo.jpg', alt: 'طب یار، همیار همیشگی شما' }), h('h1', title), sub && h('p', { class: 'hint' }, sub), body));
+  root.replaceChildren(h('div', { class: 'gate-back' },
+    h('main', { class: `gate ${wide ? 'wide' : ''}` }, h('div', { class: 'gate-badge' },
+      svg('svg', { viewBox: '0 0 200 400', 'aria-hidden': 'true' }, svg('path', { d: 'M150 -600V215C150 262 176 268 193 300A93 93 0 1 1 100 207A93 93 0 0 1 193 300', pathLength: 1 })),
+      h('img', { class: 'gate-logo', src: '/img/logo.jpg', alt: 'طب یار، همیار همیشگی شما' })),
+      h('div', { class: 'gate-card' }, h('h1', title), sub && h('p', { class: 'hint' }, sub), body))));
   body.querySelector('input')?.focus();
 }
 /** A form with one button and an error line above it. send(values) does the work. */
@@ -161,15 +164,45 @@ async function logout() {
 function startShell() {
   shell?.stop();
   const groups = MENU.map(([title, name, items]) => [title, name, items.filter(i => can(i[2]))]).filter(g => g[2].length);
-  const link = ([page, title]) => h('a', { href: `#/${page}` }, title);
-  const nav = h('nav', { 'aria-label': 'منوی برنامه' }, groups.map(([title, name, items]) => title === items[0][1]
-    ? h('a', { class: 'nav-top', href: `#/${items[0][0]}` }, icon(name), title)
-    : h('details', { name: 'nav' }, h('summary', { class: 'nav-top' }, icon(name), h('span', title), icon('chevron-down', 14)), items.map(link))));
-  const shopName = h('strong'), side = h('aside', { class: 'sidebar', id: 'sidebar' }, h('div', { class: 'brand' }, h('span', { class: 'mark' }, h('img', { src: '/img/mark.png', alt: '' })), shopName), nav, h('div', { class: 'side-foot' }));
+  // The rail holds the groups, the panel the pages of one group. The tube runs from the logo to the open group, like the stethoscope in the logo.
+  const tops = groups.map(([title, name, items], i) => items.length > 1
+    ? h('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-pages', onclick: e => { select(i); showNav(true); if (!e.detail) lists[i].querySelector('a').focus(); } }, icon(name, 20), h('span', title))
+    : h('a', { href: `#/${items[0][0]}` }, icon(name, 20), h('span', title)));
+  const lists = groups.map(([title, name, items]) => h('section', { hidden: true, 'aria-label': title }, h('h2', title),
+    items.map(([page, label, , pageIcon]) => h('a', { href: `#/${page}` }, icon(pageIcon), h('span', label))), h('div', { class: 'nav-art' }, icon(name, 230))));
+  const tube = svg('path', { class: 'tube' }), pulse = svg('path', { class: 'pulse', pathLength: 100 }), disc = svg('circle', { cx: 43, r: 14.5 });
+  const rail = h('div', { class: 'rail' }, h('span', { class: 'mark' }, h('img', { src: '/img/mark.png', alt: '' })), svg('svg', { class: 'tubes', 'aria-hidden': 'true' }, tube, pulse, disc), tops);
+  const foot = h('a', { class: 'side-foot', href: '#/about' });
+  const side = h('nav', { class: 'sidebar', id: 'sidebar', 'aria-label': 'منوی برنامه' }, rail, h('div', { class: 'nav-pages', id: 'nav-pages' }, lists, foot));
+  let shown = -1, current = -1;
+  function drawTube() {
+    tube.parentNode.style.display = tops[shown] ? '' : 'none'; // a page that is in no group
+    if (!tops[shown]) return;
+    const r = tops[shown].querySelector('.icon').getBoundingClientRect(), y = Math.round(r.top + r.height / 2 - rail.getBoundingClientRect().top + rail.scrollTop);
+    const d = `M70 40C82 40 88 46 88 58L88 ${y - 26}C88 ${y - 8} 78 ${y} 62 ${y}A19 19 0 0 0 24 ${y}A19 19 0 0 0 62 ${y}`;
+    tube.setAttribute('d', d); pulse.setAttribute('d', d); disc.setAttribute('cy', y);
+  }
+  function select(i) {
+    if (i === shown) return;
+    shown = i;
+    lists.forEach((l, k) => { l.hidden = k !== i; });
+    tops.forEach((t, k) => t.classList.toggle('on', k === i));
+    drawTube();
+    if (tops[i] && !matchMedia('(prefers-reduced-motion: reduce)').matches) pulse.animate([{ opacity: 1, strokeDashoffset: 14 }, { opacity: 1, strokeDashoffset: -100 }], { duration: 750, easing: 'ease-in-out' });
+  }
   const narrow = matchMedia('(max-width: 900px)');
-  const toggle = button('', { icon: 'menu', ghost: true, title: 'منو', class: 'nav-toggle', 'aria-controls': 'sidebar', onclick: () => showNav(!navOpen()) });
-  const navOpen = () => narrow.matches ? frame.classList.contains('nav-open') : !frame.classList.contains('nav-hidden');
-  const showNav = open => { frame.classList.toggle('nav-open', open && narrow.matches); frame.classList.toggle('nav-hidden', !open && !narrow.matches); toggle.setAttribute('aria-expanded', open); };
+  const toggle = button('', { icon: 'menu', ghost: true, title: 'منو', class: 'nav-toggle', 'aria-controls': 'sidebar', onclick: () => {
+    if (docked()) { frame.classList.add('nav-hidden'); showNav(false); } else if (narrow.matches) showNav(!navOpen()); else { frame.classList.remove('nav-hidden'); showNav(false); }
+  } });
+  // Docked: the panel stands beside the page. Otherwise it opens over the page (nav-open), and always so on a page that is alone in its group.
+  const docked = () => !narrow.matches && !frame.classList.contains('nav-hidden') && !frame.classList.contains('solo');
+  const navOpen = () => frame.classList.contains('nav-open');
+  const showNav = open => {
+    frame.classList.toggle('nav-open', open && !docked());
+    if (!open) select(current);
+    const visible = docked() || navOpen();
+    toggle.setAttribute('aria-expanded', visible); tops.forEach((t, k) => t.matches('button') && t.setAttribute('aria-expanded', visible && k === shown));
+  };
 
   const search = picker({
     placeholder: 'جستجو در برنامه (F3)', 'aria-label': 'جستجو در برنامه', class: 'global-search', clearOnPick: true,
@@ -195,9 +228,8 @@ function startShell() {
     h('header', { class: 'topbar' }, toggle, h('span', { class: 'shop' }), search, h('div', { class: 'top-actions' }, bell, userBtn)), main);
 
   const paintShop = () => {
-    const name = state.settings.shop_name || 'طب یار';
-    shopName.textContent = name; frame.querySelector('.shop').textContent = name;
-    side.querySelector('.side-foot').replaceChildren(h('a', { href: '#/about' }, state.settings.app_version ? `طب یار، نسخه ${state.settings.app_version}` : 'طب یار'));
+    frame.querySelector('.shop').textContent = state.settings.shop_name || 'طب یار';
+    foot.textContent = state.settings.app_version ? `طب یار، نسخه ${state.settings.app_version}` : 'طب یار';
   };
 
   let notes = [], closeBell = null;
@@ -223,16 +255,16 @@ function startShell() {
   async function route() {
     const me = ++turn;
     typed = false;
-    closeModals(); showNav(!narrow.matches && navOpen());
+    closeModals();
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
     const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
     const [page = '', ...rest] = path.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch { return s; } });
-    if (!page) { const first = ['dashboard', 'pos', 'stock'].find(x => can(PAGES[x].permission)) ?? groups[0][2][0][0]; return first !== 'help' ? location.replace(`#/${first}`) : main.replaceChildren(emptyState('هنوز هیچ دسترسی‌ای به شما داده نشده است. از مدیر فروشگاه بخواهید دسترسی بدهد.')); }
-    for (const a of nav.querySelectorAll('a')) {
-      const on = a.hash === `#/${page}`;
-      on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-      if (on && a.parentElement.matches('details')) a.parentElement.open = true;
-    }
+    if (!page) { showNav(false); const first = ['dashboard', 'pos', 'stock'].find(x => can(PAGES[x].permission)) ?? groups[0][2][0][0]; return first !== 'help' ? location.replace(`#/${first}`) : main.replaceChildren(emptyState('هنوز هیچ دسترسی‌ای به شما داده نشده است. از مدیر فروشگاه بخواهید دسترسی بدهد.')); }
+    for (const a of side.querySelectorAll('section a, .rail a')) a.hash === `#/${page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    current = groups.findIndex(g => g[2].some(i => i[0] === page));
+    tops.forEach((t, k) => t.classList.toggle('here', k === current));
+    frame.classList.toggle('solo', !(groups[current]?.[2].length > 1));
+    showNav(false);
     const el = h('div', { class: `page page-${page}` });
     const slow = setTimeout(() => el.replaceChildren(h('div', { class: 'loading' }, 'در حال بارگذاری…')), 250);
     main.replaceChildren(el); main.scrollTop = 0; main.focus({ preventScroll: true });
@@ -266,9 +298,9 @@ function startShell() {
     if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
     if (e.key === 'F2' && can('sales.create')) { e.preventDefault(); leave('#/pos'); }
     if (e.key === 'F3') { e.preventDefault(); search.focus(); search.control.select(); }
-    if (e.key === 'Escape' && narrow.matches) showNav(false);
+    if (e.key === 'Escape' && navOpen()) { const from = side.contains(document.activeElement) && tops[shown]; showNav(false); narrow.matches ? toggle.focus() : from && from.focus(); }
   };
-  const onNarrow = () => { frame.classList.remove('nav-open', 'nav-hidden'); toggle.setAttribute('aria-expanded', !narrow.matches); };
+  const onNarrow = () => { frame.classList.remove('nav-hidden'); showNav(false); };
   const poll = setInterval(loadNotes, 300000);
   addEventListener('hashchange', route); addEventListener('settingschange', paintShop); document.addEventListener('keydown', keys); document.addEventListener('click', links, true); narrow.addEventListener('change', onNarrow);
   shell = { stop() {
@@ -279,6 +311,7 @@ function startShell() {
   } };
   paintShop(); onNarrow();
   root.replaceChildren(frame);
+  new ResizeObserver(drawTube).observe(rail);
   loadNotes(); route();
 }
 
