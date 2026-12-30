@@ -83,7 +83,7 @@ const maxImportRows = 20000
 
 // importRead takes the raw xlsx file and answers with its rows and a guess of the columns. Nothing is stored.
 func (k kind) importRead(c *Ctx) (any, error) {
-	rows, err := xlsx.Read(c.R.Body)
+	rows, err := xlsx.Read(c.R.Body, c.Q("sheet"))
 	if err != nil {
 		return nil, core.Errf("%s.", err)
 	}
@@ -91,9 +91,14 @@ func (k kind) importRead(c *Ctx) (any, error) {
 	for first < len(rows) && strings.Join(rows[first], "") == "" {
 		first++
 	}
+	for i, best := first, len(k.guess(rows[first])); i < min(len(rows), 30); i++ { // a name or date may stand above the titles
+		if n := len(k.guess(rows[i])); n > best {
+			first, best = i, n
+		}
+	}
 	header, body := rows[first], rows[first+1:]
 	if len(body) == 0 {
-		return nil, core.Errf("در این فایل فقط یک سطر هست. سطر اول باید عنوان ستون‌ها باشد و از سطر دوم اطلاعات بیاید.")
+		return nil, core.Errf("در این فایل فقط یک سطر هست. اول باید سطر عنوان ستون‌ها بیاید و زیر آن اطلاعات.")
 	}
 	if len(body) > maxImportRows {
 		return nil, core.Errf("این فایل بیشتر از %d سطر دارد. آن را به چند فایل تقسیم کنید.", maxImportRows)
@@ -207,6 +212,11 @@ func (in *importRequest) duplicate(p party) string {
 func (in *importRequest) row(c *Ctx, k kind, cells []string) (M, error) {
 	p, note, err := in.parse(c, k, cells)
 	r := M{"name": p.Name, "phone": p.Phone, "opening": p.Opening, "status": "ok", "message": note}
+	switch core.Norm(p.Name) {
+	case "جمع", "جمع کل", "مجموع", "جمع صفحه":
+		r["status"], r["message"] = "error", "سطر جمع است."
+		return r, nil
+	}
 	if err == nil {
 		if dup := in.duplicate(p); dup != "" {
 			r["message"] = dup

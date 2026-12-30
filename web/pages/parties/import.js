@@ -5,7 +5,8 @@ import { side, abs } from './common.js';
 const ORDER = ['name', 'last_name', 'contact_name', 'phone', 'phone2', 'code', 'opening', 'side', 'debit', 'credit', 'national_id', 'economic_code'];
 const STATUS = { ok: ['ثبت می‌شود', 'ok'], duplicate: ['تکراری', 'warn'], error: ['خطا', 'bad'] };
 
-export function renderImport(el, k) {
+/** from: one sheet of a workbook that is brought in on the page #/start: {file, sheet, back(), done(text)}. */
+export async function renderImport(el, k, from) {
   if (!can(k.edit)) return void el.append(errorPanel('شما به این بخش دسترسی ندارید.'));
   const url = `/api/party-import/${k.key}`, step = h('div', { class: 'stack' });
   const input = h('input', { type: 'file', accept: '.xlsx', hidden: true, onchange: () => busy(choose, async () => {
@@ -14,7 +15,8 @@ export function renderImport(el, k) {
     if (file) mapping(file.name, await api.upload(`${url}/read`, file));
   }) });
   const choose = button('انتخاب فایل اکسل', { icon: 'excel', primary: true, onclick: () => input.click() });
-  el.append(pageHead(`ورود ${k.many} از اکسل`, { sub: 'سطر اول فایل باید عنوان ستون‌ها باشد. ترتیب ستون‌ها مهم نیست.', actions: [button('بازگشت', { ghost: true, onclick: () => go(`#/${k.page}`) })] }),
+  if (from) { el.append(step); return mapping(from.sheet, await api.upload(`${url}/read`, from.file, { sheet: from.sheet })); }
+  el.append(pageHead(`ورود ${k.many} از اکسل`, { sub: 'فایل باید سطر عنوان ستون‌ها داشته باشد. ترتیب ستون‌ها مهم نیست.', actions: [button('بازگشت', { ghost: true, onclick: () => go(`#/${k.page}`) })] }),
     h('div', { class: 'stack' }, card(null, h('div', { class: 'toolbar' }, choose, input, h('span', { class: 'hint' }, 'فقط فایل xlsx. فایل‌های قدیمی xls را در اکسل با «Save As» به xlsx تبدیل کنید.'))), step));
 
   function mapping(fileName, data) {
@@ -42,6 +44,7 @@ export function renderImport(el, k) {
         const done = await send(false, requestId);
         clearLookups();
         toast(`${fmt.num(done.counts.ok)} ${k.one} ثبت شد.`);
+        if (from) return from.done(`${fmt.num(done.counts.ok)} ${k.one} ثبت شد${n.duplicate + n.error ? `، ${fmt.num(n.duplicate + n.error)} سطر کنار گذاشته شد` : ''}`);
         go(`#/${k.page}`);
       } });
       result.replaceChildren(
@@ -56,7 +59,7 @@ export function renderImport(el, k) {
       card(`ستون‌های ${fileName}`, h('p', { class: 'hint', style: { marginBlockEnd: '10px' } }, `${fmt.num(data.rows.length)} سطر خوانده شد. ستون‌ها حدس زده شده‌اند؛ درست بودنشان را ببینید.`),
         h('div', { class: 'cols', style: { '--min': '170px', gap: '10px 16px' }, onchange: change }, fields.map(f => field(f.label, pick[f.key], { required: f.key === 'name' }))),
         h('hr', { style: { border: 0, borderTop: '1px solid var(--line)', margin: '14px 0' } }), options,
-        h('div', { class: 'toolbar', style: { marginBlockStart: '14px' } }, button('بررسی و پیش‌نمایش', { icon: 'eye', primary: true, run: check }))),
+        h('div', { class: 'toolbar', style: { marginBlockStart: '14px' } }, button('بررسی و پیش‌نمایش', { icon: 'eye', primary: true, run: check }), from && button('بازگشت به برگه‌ها', { onclick: from.back }))),
       result);
   }
 }

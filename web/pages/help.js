@@ -5,6 +5,7 @@ import { h, emptyState, field, norm, pageHead, printHTML, textInput } from '../u
 // [text](#/pos) is a link. Everything between « » must be a label of the program, word for word: ui.test.mjs checks it.
 export const GUIDE = [
   ['start', 'شروع کار در 10 قدم', [
+    'اگر کالاها، مشتریان یا تأمین‌کنندگان را در اکسل دارید، از صفحه [شروع با فایل اکسل](#/start) همه را یک‌جا وارد کنید. هر برگه فایل جدا بررسی می‌شود و تا دکمه ثبت آن را نزنید چیزی ذخیره نمی‌شود.',
     'این کارها را یک بار و به همین ترتیب انجام دهید. لازم نیست همه را در یک روز تمام کنید.',
     [
       'مشخصات فروشگاه: [تنظیمات](#/settings?tab=shop) را باز کنید. تلفن، نشانی و لوگو را وارد کنید و «ذخیره» را بزنید. این مشخصات بالای فاکتور چاپ می‌شود.',

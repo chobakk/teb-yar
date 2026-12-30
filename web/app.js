@@ -96,6 +96,12 @@ const newPassword = [
   { name: 'password', label: 'رمز عبور', type: 'password', required: true, dir: 'ltr', hint: 'دست‌کم 6 نویسه', validate: v => v.length < 6 ? 'رمز عبور باید دست‌کم 6 نویسه باشد.' : null },
   { name: 'repeat', label: 'تکرار رمز عبور', type: 'password', required: true, dir: 'ltr', validate: (v, all) => v !== all.password ? 'با رمز عبور یکی نیست.' : null },
 ];
+function excelInput() {
+  const name = h('span', { class: 'hint' }), input = h('input', { type: 'file', accept: '.xlsx', hidden: true, onchange: () => { name.textContent = input.files[0]?.name ?? ''; } });
+  const el = h('div', { class: 'toolbar' }, button('انتخاب فایل اکسل', { icon: 'excel', onclick: () => input.click() }), name, input);
+  Object.defineProperty(el, 'value', { get: () => input.files[0] ?? null });
+  return el;
+}
 function showSetup() {
   gate('راه‌اندازی طب یار', 'این چند مورد فقط همین یک بار پرسیده می‌شود.', submitForm([
     { name: 'shop_name', label: 'نام فروشگاه', required: true },
@@ -103,9 +109,12 @@ function showSetup() {
     { name: 'full_name', label: 'نام و نام خانوادگی مدیر', required: true },
     { name: 'username', label: 'نام کاربری', required: true, dir: 'ltr', autocapitalize: 'off', hint: 'برای ورود، با حروف انگلیسی یا عدد' },
     ...newPassword,
-  ], 'شروع کار', async ({ repeat, ...v }) => {
+    { name: 'excel', label: 'فایل اکسل فروشگاه (اگر دارید)', type: 'custom', span: 'full', input: excelInput, hint: 'کالاها، مشتریان و تأمین‌کنندگان از همین فایل وارد برنامه می‌شوند. بعداً هم می‌توانید این کار را بکنید.',
+      validate: f => f && !/\.xlsx$/i.test(f.name) ? 'فقط فایل xlsx پذیرفته می‌شود. فایل را در اکسل با «Save As» از نوع Excel Workbook ذخیره کنید.' : null },
+  ], 'شروع کار', async ({ repeat, excel, ...v }) => {
     const s = await api.post('/api/setup', v);
     openSession(s);
+    if (excel) { state.startFile = excel; history.replaceState(null, '', '#/start'); }
     await enter(s, v.password);
   }), true);
 }

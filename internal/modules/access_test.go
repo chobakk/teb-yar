@@ -101,6 +101,7 @@ AMCH    GET    /api/funds
 AMC     POST   /api/funds
 AMCSKHN GET    /api/health
 AM      GET    /api/history
+AMCSKH  POST   /api/import/sheets
 AMC     GET    /api/incomes/report
 AMC     POST   /api/incomes/{id}/void
 AMC     GET    /api/incomes/{id}
