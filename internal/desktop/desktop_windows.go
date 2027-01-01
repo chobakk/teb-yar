@@ -346,6 +346,25 @@ func SingleInstance(name string) (release func(), first bool) {
 	return func() {}, false
 }
 
+// MachineID is the id Windows gave this computer when it was installed; raw is empty when it cannot be read.
+func MachineID() (kind, raw string) {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Cryptography`, registry.QUERY_VALUE|registry.WOW64_64KEY)
+	if err != nil {
+		return "windows", ""
+	}
+	defer k.Close()
+	v, _, _ := k.GetStringValue("MachineGuid")
+	return "windows", strings.ToLower(strings.TrimSpace(v))
+}
+
+// OSName is Windows 11 or Windows 10; both call themselves version 10.
+func OSName() string {
+	if windows.RtlGetVersion().BuildNumber >= 22000 {
+		return "Windows 11"
+	}
+	return "Windows 10"
+}
+
 // MessageBox shows text on top of every window and blocks until it is closed.
 func MessageBox(title, text string) {
 	const right, rtl = 0x80000, 0x100000

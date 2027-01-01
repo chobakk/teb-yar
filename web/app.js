@@ -1,6 +1,7 @@
 // Shell: login, first run, menu, router, header.
 import { state, can, h, icon, button, go, api, modal, confirmBox, toast, form, picker, menu, popover, fmt, errorPanel, emptyState } from './ui.js';
 import { setUnauthorizedHandler, clearBlobs } from './ui/api.js';
+import { blockChanged, blockedText, showNews, signedIn, watchDeveloper } from './developer.js';
 import { closeModals, svg } from './ui/dom.js';
 
 // [group, icon, [[page, title, permission, icon], …]]
@@ -35,6 +36,8 @@ function closeSession() {
 const mustChange = s => s.must_change_password ?? !!s.user?.must_change_password;
 
 async function boot() {
+  const block = blockedText();
+  if (block) return gate('برنامه در دسترس نیست', null, block);
   state.token = sessionStorage.getItem('token') ?? '';
   try {
     if (state.token) {
@@ -253,6 +256,7 @@ function startShell() {
 
   let cleanup = null, turn = 0;
   async function route() {
+    if (blockChanged(true)) return;
     const me = ++turn;
     typed = false;
     closeModals();
@@ -287,6 +291,7 @@ function startShell() {
       if (!e.missing) console.error(e);
       el.replaceChildren(errorPanel(e.missing ? 'این صفحه پیدا نشد.' : e.name === 'ApiError' ? e.message : `این صفحه باز نشد. (${e.message})`, e.missing ? null : route));
     } finally { clearTimeout(slow); }
+    if (me === turn) showNews(); // not before: opening a page closes every dialog
   }
 
   const keys = e => {
@@ -312,7 +317,7 @@ function startShell() {
   paintShop(); onNarrow();
   root.replaceChildren(frame);
   new ResizeObserver(drawTube).observe(rail);
-  loadNotes(); route();
+  loadNotes(); signedIn(); route();
 }
 
-boot();
+watchDeveloper(boot).then(boot);

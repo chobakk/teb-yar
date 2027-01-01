@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -172,6 +173,10 @@ func TestPrivateDownloadAndApply(t *testing.T) {
 	if filepath.Dir(path) != dir {
 		t.Errorf("downloaded to %s", path)
 	}
+	CleanupOld()
+	if got := files(t, dir); got != "TebYar.exe TebYar.exe.2.0.0.next" {
+		t.Errorf("after Download: %s", got)
+	}
 	if err := Apply(path); err != nil {
 		t.Fatal(err)
 	}
@@ -264,6 +269,46 @@ func TestRestartRollsBack(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(exe); string(b) != "old version" {
 		t.Errorf("exe is now %q", b)
+	}
+}
+
+func TestInstallNext(t *testing.T) {
+	dir := install(t)
+	if started, err := InstallNext("1.0.0"); started || err != nil {
+		t.Fatal("nothing was downloaded", started, err)
+	}
+	// Not newer than the running version, or half written: never installed.
+	os.WriteFile(exe+".1.0.0.next", newExe, 0o755)
+	os.WriteFile(exe+".123.new", newExe[:1000], 0o755)
+	if started, err := InstallNext("1.0.0"); started || err != nil {
+		t.Fatal(started, err)
+	}
+	CleanupOld()
+	if got := files(t, dir); got != "TebYar.exe" {
+		t.Errorf("left behind %s", got)
+	}
+	// Damaged on the disk: refused, and the old version goes on.
+	os.WriteFile(exe+".1.1.0.next", []byte("damaged"), 0o755)
+	if started, err := InstallNext("1.0.0"); started || err == nil {
+		t.Fatal(started, err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "old version" || files(t, dir) != "TebYar.exe" {
+		t.Errorf("exe is now %q, files %s", b, files(t, dir))
+	}
+	// The newest of several wins. A Windows program does not start on other systems, so there the old one comes back.
+	os.WriteFile(exe+".1.9.0.next", []byte("damaged"), 0o755)
+	os.WriteFile(exe+".1.10.0.next", newExe, 0o755)
+	started, err := InstallNext("1.0.0")
+	if runtime.GOOS == "windows" {
+		if b, _ := os.ReadFile(exe); !started || err != nil || digest(b) != digest(newExe) {
+			t.Error("not installed", started, err)
+		}
+		CleanupOld()
+	} else if b, _ := os.ReadFile(exe); started || err == nil || string(b) != "old version" {
+		t.Errorf("started %v, error %v, exe is now %q", started, err, b)
+	}
+	if got := files(t, dir); got != "TebYar.exe" {
+		t.Errorf("left behind %s", got)
 	}
 }
 

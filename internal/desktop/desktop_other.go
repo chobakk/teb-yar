@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"syscall"
 )
 
@@ -32,6 +34,13 @@ func Run(url, title, dataDir string) error {
 func SingleInstance(name string) (release func(), first bool) { return func() {}, true }
 
 func OnShow(f func()) {}
+
+func MachineID() (kind, raw string) {
+	b, _ := os.ReadFile("/etc/machine-id")
+	return "linux", strings.TrimSpace(string(b))
+}
+
+func OSName() string { return runtime.GOOS }
 
 func MessageBox(title, text string) { fmt.Fprintf(os.Stderr, "%s: %s\n", title, text) }
 

@@ -114,7 +114,11 @@ func (a *App) serveRaw(w http.ResponseWriter, r *http.Request, perm string, fn H
 func protect(fn Handler, c *Ctx) (v any, err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			err = fmt.Errorf("panic: %v\n%s", p, debug.Stack())
+			stack := debug.Stack()
+			err = fmt.Errorf("panic: %v\n%s", p, stack)
+			if c.App.OnPanic != nil {
+				c.App.OnPanic(c.R.Pattern, p, stack)
+			}
 		}
 	}()
 	return fn(c)

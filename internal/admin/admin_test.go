@@ -381,8 +381,36 @@ func TestUpdate(t *testing.T) {
 	admin.Do("POST", "/api/update/download", nil, 400, nil)
 	admin.Do("POST", "/api/update/apply", nil, 400, nil)
 	admin.Do("PUT", "/api/backup/settings", core.M{"update_token": token}, 200, nil)
-	coretest.Must(t, a, func(c *core.Ctx) error { return c.SetSetting("setup_done", "1") })
-	autoCheck(a)
+	settled := func() (p progress) {
+		for range 200 {
+			current.Lock()
+			p = current.progress
+			current.Unlock()
+			if p.Phase != "downloading" {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		return p
+	}
+	a.Version = "0.0.0-dev"
+	autoUpdate(a, true)
+	if p := settled(); p.Release != nil {
+		t.Fatal("a development build looked for a release")
+	}
+	a.Version = "1.0.0"
+	for range 2 { // every opening looks and downloads, not only the first of the day
+		current.progress = progress{}
+		autoUpdate(a, true)
+		if p := settled(); p.Release == nil || p.Error == "" { // the test file is no Windows program
+			t.Fatal(p)
+		}
+	}
+	current.progress = progress{}
+	autoUpdate(a, false) // while it stays open, once a day is enough
+	if p := settled(); p.Release != nil {
+		t.Fatal(p)
+	}
 	coretest.Must(t, a, func(c *core.Ctx) error {
 		if v := c.Setting("update_available"); v != "1.2.0" {
 			t.Fatal(v)

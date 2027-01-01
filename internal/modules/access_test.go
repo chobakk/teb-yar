@@ -75,6 +75,9 @@ AMCSH   POST   /api/customers
 AMC     GET    /api/dashboard/series
 AMC     GET    /api/dashboard
 A       GET    /api/data-health
+AMCSKHN POST   /api/developer/feedback
+AMCSKHN POST   /api/developer/seen
+AMCSKHN GET    /api/developer
 AM      DELETE /api/discount-rules/{id}
 AMK     PUT    /api/discount-rules/{id}
 AMCSKH  GET    /api/discount-rules
@@ -376,7 +379,7 @@ func TestEveryRouteIsProtected(t *testing.T) {
 			if w.Code >= 500 {
 				t.Errorf("%s as %q: %s", p, r.role, w.Body)
 			}
-			if public := path == "/api/health" || path == "/api/setup" || path == "/api/login"; !public {
+			if public := path == "/api/health" || path == "/api/developer" || path == "/api/setup" || path == "/api/login"; !public {
 				if w := send(h, "", method, fill.Replace(path), "{}"); w.Code != 401 {
 					t.Errorf("%s without signing in: status %d, want 401", p, w.Code)
 				}

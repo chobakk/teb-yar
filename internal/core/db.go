@@ -124,6 +124,8 @@ type App struct {
 	BeforeMigrate func(path string) error
 	// OpenDrawer opens the cash drawer on a receipt printer; nil where that is not possible.
 	OpenDrawer func(printer string) error
+	// OnPanic is told about a fault in the program itself, inside the transaction of the request; nil when nobody listens.
+	OnPanic func(where string, p any, stack []byte)
 
 	mu     sync.RWMutex // write-locked while the database file is replaced
 	db     *sql.DB

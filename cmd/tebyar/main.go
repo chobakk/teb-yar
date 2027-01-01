@@ -18,6 +18,7 @@ import (
 	"tebyar/internal/demo"
 	"tebyar/internal/desktop"
 	"tebyar/internal/modules"
+	"tebyar/internal/report"
 	"tebyar/internal/update"
 	"tebyar/web"
 )
@@ -49,7 +50,8 @@ func main() {
 }
 
 func run(dbPath string, port int, webDir string, useDemo bool) error {
-	if dbPath == "" { // a custom database path is for development, where several copies may run
+	var notInstalled error // why the downloaded version is not running
+	if dbPath == "" {      // a custom database path is for development, where several copies may run
 		release, first := desktop.SingleInstance("TebYar")
 		if !first {
 			return nil
@@ -64,6 +66,11 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		if insideTemp(exe) {
 			return errors.New("برنامه از داخل فایل فشرده یا پوشهٔ موقت اجرا شده است و اطلاعات شما در آن پاک می‌شود.\n\nاول فایل TebYar.exe را در پوشه‌ای مثل D:\\TebYar کپی کنید و از همان‌جا اجرا کنید.")
 		}
+		started, err := update.InstallNext(version)
+		if started {
+			return nil
+		}
+		notInstalled = err
 		dbPath = filepath.Join(filepath.Dir(exe), "TebYar.db")
 	}
 	a, err := core.OpenWith(dbPath, func(path string) error {
@@ -82,6 +89,9 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 	defer a.Close()
 	update.CleanupOld() // only now: until the database opens, the old program may still be needed
 	a.Version = version
+	if notInstalled != nil {
+		a.Log("warn", "update", errors.Join(notInstalled, errors.Unwrap(notInstalled)).Error())
+	}
 	admin.Hooks.PickFolder = desktop.PickFolder
 	admin.Hooks.OpenPath = desktop.OpenPath
 	admin.Hooks.Printers = desktop.Printers
@@ -113,6 +123,7 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		}
 	}()
 	go admin.Background(a)
+	report.Start(desktop.DataDir())
 	err = desktop.Run("http://"+ln.Addr().String()+"/", appTitle, desktop.DataDir())
 	srv.Close()
 	if err != nil {
