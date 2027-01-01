@@ -156,7 +156,8 @@ func TestFeedback(t *testing.T) {
 	if len(s.kept.Waiting) != 0 {
 		t.Error("kept what the developer never takes")
 	}
-	d.reply = "400" // the same, from the server in front of the database
+	web.Do("POST", "/api/developer/feedback", core.M{"text": "سومی"}, 400, nil) // not "sent"
+	d.reply = "400"                                                             // the same, from the server in front of the database
 	s.keep(item{"feedback", uuid(), nil}, keepFeed)
 	s.flush()
 	if len(s.kept.Waiting) != 0 || cut("a\x00bc", 2) != "ab" {

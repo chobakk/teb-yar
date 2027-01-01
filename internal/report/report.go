@@ -72,7 +72,8 @@ type service struct {
 
 	mu      sync.Mutex
 	started bool
-	last    answer // the latest good answer
+	refused []string // items the developer will never have
+	last    answer   // the latest good answer
 	kept    struct {
 		Random  string  `json:"random,omitempty"`  // for a computer that does not tell its own id
 		Version string  `json:"version,omitempty"` // of the run before this one; that is the one crash.txt is about
@@ -102,11 +103,11 @@ func Start(dir string) {
 	}
 	s.open(dir)
 	go func() {
-		s.send("open", nil)
-		for {
-			s.flush()
+		for kind := "open"; ; kind = "beat" {
+			if s.send(kind, nil) {
+				s.flush()
+			}
 			time.Sleep(beat)
-			s.send("beat", nil)
 		}
 	}()
 }
@@ -184,7 +185,13 @@ func (s *service) send(kind string, it *item) (done bool) {
 	}
 	if !a.OK {
 		s.app.Log("warn", "report", "refused: "+cut(a.Error, 100))
-		return a.Error == "bad_request"
+		if a.Error != "bad_request" || it == nil {
+			return false
+		}
+		s.mu.Lock()
+		s.refused = append(s.refused, it.ID)
+		s.mu.Unlock()
+		return true
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -376,5 +383,8 @@ func (s *service) feedback(c *core.Ctx) (any, error) {
 	s.flush()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if slices.Contains(s.refused, it.ID) {
+		return nil, core.Errf("بازخورد پذیرفته نشد.")
+	}
 	return core.M{"sent": !slices.ContainsFunc(s.kept.Waiting, func(w item) bool { return w.ID == it.ID })}, nil
 }

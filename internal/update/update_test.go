@@ -174,13 +174,13 @@ func TestPrivateDownloadAndApply(t *testing.T) {
 		t.Errorf("downloaded to %s", path)
 	}
 	CleanupOld()
-	if got := files(t, dir); got != "TebYar.exe TebYar.exe.2.0.0.next" {
+	if got := files(t, dir); got != "TebYar.exe TebYar.exe.2.0.0.next TebYar.exe.fetched" || Fetched() != "2.0.0" {
 		t.Errorf("after Download: %s", got)
 	}
 	if err := Apply(path); err != nil {
 		t.Fatal(err)
 	}
-	if got := files(t, dir); got != "TebYar.exe TebYar.exe.old" {
+	if got := files(t, dir); got != "TebYar.exe TebYar.exe.fetched TebYar.exe.old" {
 		t.Errorf("after Apply: %s", got)
 	}
 	if b, _ := os.ReadFile(exe); digest(b) != digest(newExe) {
@@ -189,7 +189,7 @@ func TestPrivateDownloadAndApply(t *testing.T) {
 	os.WriteFile(exe+".123.new", nil, 0o644)
 	os.WriteFile(filepath.Join(dir, "TebYar.db"), nil, 0o644)
 	CleanupOld()
-	if got := files(t, dir); got != "TebYar.db TebYar.exe" {
+	if got := files(t, dir); got != "TebYar.db TebYar.exe TebYar.exe.fetched" {
 		t.Errorf("after CleanupOld: %s", got)
 	}
 }
@@ -322,8 +322,12 @@ func TestApplyFromFile(t *testing.T) {
 	if err := ApplyFromFile(other); err == nil || files(t, dir) != "TebYar.exe" {
 		t.Errorf("another program: error %v, files %s", err, files(t, dir))
 	}
+	os.WriteFile(exe+".9.0.0.next", newExe, 0o755)
 	if err := ApplyFromFile(good); err != nil {
 		t.Fatal(err)
+	}
+	if got := files(t, dir); got != "TebYar.exe TebYar.exe.old" {
+		t.Errorf("a waiting version would replace the picked one: %s", got)
 	}
 	if b, _ := os.ReadFile(exe); digest(b) != digest(newExe) {
 		t.Error("the new version is not in place")

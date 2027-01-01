@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"tebyar/internal/admin"
 	"tebyar/internal/core"
@@ -45,7 +47,24 @@ func main() {
 	}
 	if err := run(*dbPath, *port, *webDir, *useDemo); err != nil {
 		desktop.MessageBox(appTitle, err.Error())
+		if *dbPath == "" {
+			fetchFix()
+		}
 		os.Exit(1)
+	}
+}
+
+// fetchFix gets a newer version for a program that cannot open, so it cannot look for one on its update page either.
+// update.InstallNext installs it at the next start.
+func fetchFix() {
+	if strings.HasPrefix(version, "0.0.0") { // a development build
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	c := &update.Client{Repo: core.DefaultSettings["update_repo"], Current: version}
+	if rel, err := c.Check(ctx); err == nil && rel != nil {
+		_, _ = c.Download(ctx, rel, nil)
 	}
 }
 

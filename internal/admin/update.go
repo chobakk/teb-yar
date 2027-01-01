@@ -260,7 +260,7 @@ func autoUpdate(a *core.App, opening bool) {
 	}) != nil || !due {
 		return
 	}
-	if rel, err := checkUpdate(context.Background(), a); err != nil || rel == nil {
+	if rel, err := checkUpdate(context.Background(), a); err != nil || rel == nil || rel.Version == update.Fetched() {
 		return
 	}
 	current.Lock()

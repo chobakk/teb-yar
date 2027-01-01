@@ -176,7 +176,15 @@ func (c *Client) Download(ctx context.Context, rel *Release, progress func(done,
 		os.Remove(path)
 		return "", &userError{"نسخه جدید دریافت شد ولی در پوشه برنامه ذخیره نشد؛ آنتی‌ویروس را بررسی کنید", err}
 	}
+	_ = os.WriteFile(exe+".fetched", []byte(rel.Version), 0o644) // at worst the version is fetched once more
 	return next, nil
+}
+
+// Fetched is the version that Download got last. The program does not fetch it by itself a second time: it was
+// installed, or Windows refused it, or the user went back from it to the version before.
+func Fetched() string {
+	b, _ := os.ReadFile(exe + ".fetched")
+	return string(b)
 }
 
 // InstallNext installs the version that Download left in an earlier run and starts it. When it reports
@@ -333,7 +341,17 @@ func ApplyFromFile(path string) error {
 	if err != nil {
 		return err
 	}
-	return Apply(newPath)
+	if err := Apply(newPath); err != nil {
+		return err
+	}
+	// What the user picked stays, also when a newer version was waiting for the next start.
+	entries, _ := os.ReadDir(filepath.Dir(exe))
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), filepath.Base(exe)+".") && strings.HasSuffix(e.Name(), nextSuffix) {
+			os.Remove(filepath.Join(filepath.Dir(exe), e.Name()))
+		}
+	}
+	return nil
 }
 
 // CleanupOld deletes what an update left beside the exe. It retries for a few

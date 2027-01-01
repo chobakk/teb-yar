@@ -51,26 +51,30 @@ export function showNews() {
 
 function requireUpdate() {
   postponed = true; // asked once in each run
-  const status = h('p', { class: 'hint', role: 'status' }), later = button('فعلاً ادامه می‌دهم', { onclick: () => m.close() });
+  let stopped = false;
+  const status = h('p', { class: 'hint', role: 'status' }), later = button('فعلاً ادامه می‌دهم', { onclick: () => { stopped = true; m.close(); } });
   const may = can('backup.manage');
   later.hidden = may;
   const update = button('به‌روزرسانی', { primary: true, icon: 'download', run: async () => {
-    later.hidden = true;
-    try { await installNewest(text => { status.textContent = text; }); }
+    later.hidden = false; // a slow download must not lock anyone out; it goes on and is installed at the next start
+    try { await installNewest(text => { status.textContent = text; }, () => { if (!stopped) later.hidden = true; return stopped; }); }
     catch (e) { status.textContent = `${e.message} می‌توانید فعلاً با همین نسخه کار کنید.`; later.hidden = false; }
   } });
   const m = modal({ title: 'به‌روزرسانی لازم است', locked: true, width: 480, body: h('div', { class: 'stack' },
     plain(pick(data.update.message) || 'برای ادامه کار، نسخه جدید برنامه را نصب کنید.'), data.update.latest && h('p', { class: 'hint' }, 'نسخه جدید: ', h('span', { class: 'ltr' }, data.update.latest)), may ? status : plain('برنامه را ببندید و دوباره باز کنید تا نسخه جدید نصب شود، یا از مدیر برنامه بخواهید آن را نصب کند.'), h('div', { class: 'toolbar' }, may && update, later)) });
 }
-/** Runs the normal updater to its end; the program then restarts. */
-async function installNewest(say) {
+/** Runs the normal updater to its end; the program then restarts. stopped() is asked once, just before the installation. */
+async function installNewest(say, stopped) {
   const state = async () => (await api.get('/api/update')).state;
   let s = await state();
   if (s.phase !== 'ready' && s.phase !== 'downloading') {
     say('در حال بررسی نسخه جدید…');
     if (!(await api.post('/api/update/check')).release) throw new Error('نسخه جدید هنوز برای دریافت آماده نیست.');
-    await api.post('/api/update/download');
     s = await state();
+    if (s.phase !== 'ready' && s.phase !== 'downloading') { // the program may have begun by itself meanwhile
+      await api.post('/api/update/download');
+      s = await state();
+    }
   }
   while (s.phase === 'downloading') {
     say(`در حال دریافت نسخه جدید: ${fmt.num(Math.round(100 * s.done / (s.total || 1)))}٪`);
@@ -78,6 +82,7 @@ async function installNewest(say) {
     s = await state();
   }
   if (s.phase !== 'ready') throw new Error(s.error || 'نسخه جدید دریافت نشد.');
+  if (stopped()) return;
   say('در حال پشتیبان‌گیری و نصب…');
   await api.post('/api/update/apply');
   say('نسخه جدید نصب شد. برنامه بسته و چند ثانیه بعد دوباره باز می‌شود.');
