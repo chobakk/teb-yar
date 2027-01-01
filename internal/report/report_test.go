@@ -39,11 +39,12 @@ func setup(t *testing.T, reply string) (*developer, *service, *coretest.Client) 
 		d.got = append(d.got, body)
 		w.Write([]byte(d.reply))
 	}))
+	wasAddress, wasKey := address, apiKey
 	address, apiKey = srv.URL, "k"
 	a := coretest.New(t)
 	a.Version = "1.3.0"
 	Register(a)
-	t.Cleanup(func() { srv.Close(); address, apiKey = "", "" })
+	t.Cleanup(func() { srv.Close(); address, apiKey = wasAddress, wasKey })
 	return d, current, coretest.Login(t, a, "admin", "secret1")
 }
 
@@ -57,6 +58,9 @@ func TestDeviceID(t *testing.T) { // the examples of the contract
 }
 
 func TestSilentWithoutAddress(t *testing.T) {
+	was := address
+	address = ""
+	t.Cleanup(func() { address = was })
 	a := coretest.New(t)
 	a.Version = "1.3.0"
 	Register(a)
