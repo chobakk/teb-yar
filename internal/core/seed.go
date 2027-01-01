@@ -83,7 +83,7 @@ var DefaultSettings = map[string]string{
 	"alert_check_days": "7", "alert_installment_days": "3", "alert_expiry_days": "90", "stagnant_days": "90", "require_shift": "0",
 	"scan_slow": "0", "drawer_printer": "", // the receipt printer the cash drawer hangs on; empty = no drawer
 	"backup_auto": "1", "backup_dir": "", "backup_dir2": "", "backup_keep": "30", "backup_last": "",
-	"update_repo": "chobakk/teb-yar", "update_token": "", "update_auto_check": "1",
+	"update_repo": "chobakk/teb-yar", "update_token": "",
 }
 
 // secretSettings never leave the server in API answers.

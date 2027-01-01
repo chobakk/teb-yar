@@ -9,13 +9,14 @@ import (
 	"tebyar/internal/inventory"
 	"tebyar/internal/parties"
 	"tebyar/internal/purchases"
+	"tebyar/internal/report"
 	"tebyar/internal/reports"
 	"tebyar/internal/sales"
 	"tebyar/internal/treasury"
 )
 
 func RegisterAll(a *core.App) {
-	for _, r := range []func(*core.App){catalog.Register, inventory.Register, sales.Register, purchases.Register, parties.Register, treasury.Register, accounting.Register, reports.Register, admin.Register} {
+	for _, r := range []func(*core.App){catalog.Register, inventory.Register, sales.Register, purchases.Register, parties.Register, treasury.Register, accounting.Register, reports.Register, report.Register, admin.Register} {
 		r(a)
 	}
 	a.HandleRaw("POST /api/import/sheets", "products.edit|customers.edit|suppliers.edit", sheets)

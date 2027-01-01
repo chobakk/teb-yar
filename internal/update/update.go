@@ -27,6 +27,7 @@ const (
 	assetName = "TebYar.exe"
 	// afterUpdateFlag makes desktop.SingleInstance wait for the old process.
 	afterUpdateFlag = "--after-update"
+	nextSuffix      = ".next"
 )
 
 // The path is read once at start because it may name the .old file after Apply.
@@ -147,8 +148,8 @@ func (c *Client) Check(ctx context.Context) (*Release, error) {
 	return nil, fmt.Errorf("نسخه %s منتشر شده ولی فایل %s ندارد", version, assetName)
 }
 
-// Download fetches and verifies rel into the program's folder and returns the
-// file for Apply. It has no time limit of its own: cancel ctx to stop it.
+// Download fetches and verifies rel into the program's folder and returns the file for Apply or, when
+// the program closes first, for InstallNext. It has no time limit of its own: cancel ctx to stop it.
 func (c *Client) Download(ctx context.Context, rel *Release, progress func(done, total int64)) (path string, err error) {
 	res, err := c.get(ctx, rel.assetURL, "application/octet-stream")
 	if err != nil {
@@ -158,7 +159,7 @@ func (c *Client) Download(ctx context.Context, rel *Release, progress func(done,
 	hash := sha256.New()
 	// One byte more than expected is enough to notice a file that is too long.
 	body := io.TeeReader(io.LimitReader(res.Body, rel.Size+1), io.MultiWriter(hash, &counter{total: rel.Size, report: progress}))
-	return store(body, func(path string, size int64) error {
+	path, err = store(body, func(path string, size int64) error {
 		if size != rel.Size {
 			return errors.New("دانلود ناقص است؛ دوباره امتحان کنید")
 		}
@@ -167,6 +168,59 @@ func (c *Client) Download(ctx context.Context, rel *Release, progress func(done,
 		}
 		return checkPE(path)
 	})
+	if err != nil {
+		return "", err
+	}
+	next := exe + "." + rel.Version + nextSuffix // only a complete and verified file gets this name
+	if err := os.Rename(path, next); err != nil {
+		os.Remove(path)
+		return "", &userError{"نسخه جدید دریافت شد ولی در پوشه برنامه ذخیره نشد؛ آنتی‌ویروس را بررسی کنید", err}
+	}
+	_ = os.WriteFile(exe+".fetched", []byte(rel.Version), 0o644) // at worst the version is fetched once more
+	return next, nil
+}
+
+// Fetched is the version that Download got last. The program does not fetch it by itself a second time: it was
+// installed, or Windows refused it, or the user went back from it to the version before.
+func Fetched() string {
+	b, _ := os.ReadFile(exe + ".fetched")
+	return string(b)
+}
+
+// InstallNext installs the version that Download left in an earlier run and starts it. When it reports
+// true, this process must end. After an error the running version is still in place and can go on.
+func InstallNext(current string) (started bool, err error) {
+	if exeErr != nil {
+		return false, nil
+	}
+	entries, _ := os.ReadDir(filepath.Dir(exe))
+	newest, newestVersion := "", "v"+strings.TrimPrefix(current, "v")
+	for _, e := range entries {
+		version, ours := strings.CutPrefix(e.Name(), filepath.Base(exe)+".")
+		version, next := strings.CutSuffix(version, nextSuffix)
+		if !ours || !next {
+			continue
+		}
+		path := filepath.Join(filepath.Dir(exe), e.Name())
+		if semver.Compare("v"+version, newestVersion) <= 0 {
+			os.Remove(path)
+			continue
+		}
+		if newest != "" {
+			os.Remove(newest)
+		}
+		newest, newestVersion = path, "v"+version
+	}
+	if newest == "" {
+		return false, nil
+	}
+	if err := Apply(newest); err != nil {
+		return false, err
+	}
+	if err := Restart(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 type counter struct {
@@ -287,7 +341,17 @@ func ApplyFromFile(path string) error {
 	if err != nil {
 		return err
 	}
-	return Apply(newPath)
+	if err := Apply(newPath); err != nil {
+		return err
+	}
+	// What the user picked stays, also when a newer version was waiting for the next start.
+	entries, _ := os.ReadDir(filepath.Dir(exe))
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), filepath.Base(exe)+".") && strings.HasSuffix(e.Name(), nextSuffix) {
+			os.Remove(filepath.Join(filepath.Dir(exe), e.Name()))
+		}
+	}
+	return nil
 }
 
 // CleanupOld deletes what an update left beside the exe. It retries for a few

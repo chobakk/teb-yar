@@ -43,7 +43,7 @@ func registerUpdate(a *core.App) {
 		current.Lock()
 		p := current.progress
 		current.Unlock()
-		return core.M{"version": c.App.Version, "state": p, "last_check": c.Setting("update_last_check"), "auto": c.Setting("update_auto_check") == "1"}, nil
+		return core.M{"version": c.App.Version, "state": p, "last_check": c.Setting("update_last_check")}, nil
 	})
 	a.HandleRaw("POST /api/update/check", perm, func(c *core.Ctx) (any, error) {
 		rel, err := checkUpdate(c.R.Context(), c.App)
@@ -109,19 +109,21 @@ func checkUpdate(ctx context.Context, a *core.App) (*update.Release, error) {
 	})
 }
 
-func startDownload(c *core.Ctx) (any, error) {
-	u, err := client(c.App)
+func startDownload(c *core.Ctx) (any, error) { return nil, download(c.App) }
+
+func download(a *core.App) error {
+	u, err := client(a)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	current.Lock()
 	defer current.Unlock()
 	if current.Phase == "downloading" || current.Phase == "installing" {
-		return nil, core.Errf("یک به‌روزرسانی در حال انجام است.")
+		return core.Errf("یک به‌روزرسانی در حال انجام است.")
 	}
 	rel := current.Release
 	if rel == nil {
-		return nil, core.Errf("اول «بررسی نسخهٔ جدید» را بزنید.")
+		return core.Errf("اول «بررسی نسخهٔ جدید» را بزنید.")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	current.cancel = cancel
@@ -140,11 +142,11 @@ func startDownload(c *core.Ctx) (any, error) {
 		if err != nil {
 			current.progress = progress{Phase: "idle", Release: rel}
 			if ctx.Err() == nil {
-				current.Error = updateError(c.App, err).Error()
+				current.Error = updateError(a, err).Error()
 			}
 		}
 	}()
-	return nil, nil
+	return nil
 }
 
 // install backs up, then runs apply; the program restarts when both succeeded.
@@ -233,24 +235,38 @@ func applyFile(c *core.Ctx) (any, error) {
 	return nil, nil
 }
 
-// Background does the daily work while the program runs: the automatic backup and the check for a new version.
+// Background does the daily work while the program runs: the automatic backup and the search for a new version.
 func Background(a *core.App) {
 	dropAbandoned()
-	for {
+	for opening := true; ; opening = false {
 		AutoBackup(a, "start")
-		autoCheck(a)
+		autoUpdate(a, opening)
 		time.Sleep(time.Hour)
 	}
 }
 
-// autoCheck looks for a new version once a day. Without internet it stays silent and tries again an hour later.
-func autoCheck(a *core.App) {
-	due := false
+// autoUpdate looks for a new version every time the program opens, and once a day while it stays open, and downloads
+// it; update.InstallNext installs it at the next start. Without internet it stays silent and tries again an hour later.
+func autoUpdate(a *core.App, opening bool) {
+	if strings.HasPrefix(a.Version, "0.0.0") { // a development build must not replace itself with a release
+		return
+	}
+	current.Lock()
+	due := opening || current.Error != "" // the last download failed
+	current.Unlock()
 	if a.Do(0, func(c *core.Ctx) error {
-		due = c.Setting("update_auto_check") == "1" && c.Setting("setup_done") == "1" && !strings.HasPrefix(c.Setting("update_last_check"), c.Today())
+		due = due || !strings.HasPrefix(c.Setting("update_last_check"), c.Today())
 		return nil
 	}) != nil || !due {
 		return
 	}
-	_, _ = checkUpdate(context.Background(), a)
+	if rel, err := checkUpdate(context.Background(), a); err != nil || rel == nil || rel.Version == update.Fetched() {
+		return
+	}
+	current.Lock()
+	idle := current.Phase == "idle"
+	current.Unlock()
+	if idle {
+		_ = download(a) // the update page shows what went wrong
+	}
 }

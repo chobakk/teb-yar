@@ -49,7 +49,7 @@ var backupMu sync.Mutex
 var backupRules = map[string]rule{
 	"backup_auto": {"پشتیبان خودکار", onOff}, "backup_keep": {"تعداد پشتیبان خودکار", between(3, 365)},
 	"backup_dir": {"پوشهٔ پشتیبان", text(500, false)}, "backup_dir2": {"پوشهٔ دوم", text(500, false)},
-	"update_auto_check": {"بررسی خودکار نسخهٔ جدید", onOff}, "update_token": {"توکن به‌روزرسانی", text(300, false)},
+	"update_token": {"توکن به‌روزرسانی", text(300, false)},
 }
 
 type folders struct{ Main, Second string }
@@ -475,7 +475,7 @@ func dropUpload(path string) {
 }
 
 // machineSettings describe this computer, so a restored file must not bring its old values back.
-var machineSettings = []string{"backup_dir", "backup_dir2", "backup_auto", "backup_keep", "update_token", "update_auto_check", "backup_last"}
+var machineSettings = []string{"backup_dir", "backup_dir2", "backup_auto", "backup_keep", "update_token", "backup_last"}
 
 func restore(c *core.Ctx) (any, error) {
 	var in struct{ Path, Confirm string }

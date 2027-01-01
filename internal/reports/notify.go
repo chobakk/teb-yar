@@ -206,7 +206,7 @@ func updateAlerts(s scope) ([]alert, error) {
 	if v == "" || v == s.App.Version { // the program file may have been replaced by hand
 		return nil, nil
 	}
-	return []alert{{ref: "update:" + v, title: "نسخهٔ جدید برنامه آماده است", body: "نسخهٔ " + v + " را از بخش به‌روزرسانی نصب کنید.", link: "#/backup?tab=update"}}, nil
+	return []alert{{ref: "update:" + v, title: "نسخهٔ جدید برنامه منتشر شده است", body: "برنامه نسخهٔ " + v + " را خودش دریافت می‌کند و دفعهٔ بعد که باز شود نصب می‌کند.", link: "#/backup?tab=update"}}, nil
 }
 
 // refresh brings the notifications table in line with the present state. A matter that is settled disappears,

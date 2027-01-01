@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -12,12 +13,14 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"tebyar/internal/admin"
 	"tebyar/internal/core"
 	"tebyar/internal/demo"
 	"tebyar/internal/desktop"
 	"tebyar/internal/modules"
+	"tebyar/internal/report"
 	"tebyar/internal/update"
 	"tebyar/web"
 )
@@ -44,12 +47,30 @@ func main() {
 	}
 	if err := run(*dbPath, *port, *webDir, *useDemo); err != nil {
 		desktop.MessageBox(appTitle, err.Error())
+		if *dbPath == "" {
+			fetchFix()
+		}
 		os.Exit(1)
 	}
 }
 
+// fetchFix gets a newer version for a program that cannot open, so it cannot look for one on its update page either.
+// update.InstallNext installs it at the next start.
+func fetchFix() {
+	if strings.HasPrefix(version, "0.0.0") { // a development build
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	c := &update.Client{Repo: core.DefaultSettings["update_repo"], Current: version}
+	if rel, err := c.Check(ctx); err == nil && rel != nil {
+		_, _ = c.Download(ctx, rel, nil)
+	}
+}
+
 func run(dbPath string, port int, webDir string, useDemo bool) error {
-	if dbPath == "" { // a custom database path is for development, where several copies may run
+	var notInstalled error // why the downloaded version is not running
+	if dbPath == "" {      // a custom database path is for development, where several copies may run
 		release, first := desktop.SingleInstance("TebYar")
 		if !first {
 			return nil
@@ -64,6 +85,11 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		if insideTemp(exe) {
 			return errors.New("برنامه از داخل فایل فشرده یا پوشهٔ موقت اجرا شده است و اطلاعات شما در آن پاک می‌شود.\n\nاول فایل TebYar.exe را در پوشه‌ای مثل D:\\TebYar کپی کنید و از همان‌جا اجرا کنید.")
 		}
+		started, err := update.InstallNext(version)
+		if started {
+			return nil
+		}
+		notInstalled = err
 		dbPath = filepath.Join(filepath.Dir(exe), "TebYar.db")
 	}
 	a, err := core.OpenWith(dbPath, func(path string) error {
@@ -82,6 +108,9 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 	defer a.Close()
 	update.CleanupOld() // only now: until the database opens, the old program may still be needed
 	a.Version = version
+	if notInstalled != nil {
+		a.Log("warn", "update", errors.Join(notInstalled, errors.Unwrap(notInstalled)).Error())
+	}
 	admin.Hooks.PickFolder = desktop.PickFolder
 	admin.Hooks.OpenPath = desktop.OpenPath
 	admin.Hooks.Printers = desktop.Printers
@@ -113,6 +142,7 @@ func run(dbPath string, port int, webDir string, useDemo bool) error {
 		}
 	}()
 	go admin.Background(a)
+	report.Start(desktop.DataDir())
 	err = desktop.Run("http://"+ln.Addr().String()+"/", appTitle, desktop.DataDir())
 	srv.Close()
 	if err != nil {
